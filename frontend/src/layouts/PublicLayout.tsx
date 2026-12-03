@@ -7,12 +7,13 @@ const LINKS = [
   ['Virtual Rooms', 'rooms'], ['FAQs', 'faqs'], ['Contact', 'contact'],
 ];
 
+// The full artwork is unreadable at header height, so the header pairs the emblem with live text.
 const Logo = () => (
-  <Link to="/#home" className="flex items-center gap-2.5" aria-label="Virtual AI Event Summit 2027 home">
-    <img src="/favicon.svg" alt="" className="h-9 w-9" />
+  <Link to="/#home" className="flex shrink-0 items-center gap-2.5" aria-label="Beyond Virtual AI Summit home">
+    <img src="/logo-mark.png" alt="" width={320} height={206} className="h-10 w-auto" />
     <span className="font-display leading-tight">
-      <span className="block text-sm font-semibold">AI Summit</span>
-      <span className="block text-[10px] tracking-[0.3em] text-gold">2027</span>
+      <span className="block text-base font-bold tracking-[0.12em] text-white">BEYOND</span>
+      <span className="block whitespace-nowrap text-[9px] tracking-[0.18em] text-white/80">VIRTUAL AI SUMMIT</span>
     </span>
   </Link>
 );
@@ -71,7 +72,9 @@ export default function PublicLayout() {
 
       <footer className="border-t border-white/10 py-10 text-sm text-white/55">
         <div className="container-x flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <Logo />
+          <Link to="/#home" className="self-start sm:self-auto">
+            <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-32 w-auto" />
+          </Link>
           <p>Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
           <Link to="/admin/login" className="hover:text-gold">Organizer sign in</Link>
         </div>
