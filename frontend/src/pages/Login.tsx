@@ -1,10 +1,11 @@
 import { FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Alert, Field } from '../components/ui';
 import { errorMessage, post, saveBooking } from '../services/api';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -18,7 +19,7 @@ export default function Login() {
       const { registrationId, accessToken } = await post<{ registrationId: string; accessToken: string }>('/registrations/login', { email, password });
       saveBooking(registrationId, accessToken);
       // The token goes in the fragment so login still works when browser storage is blocked.
-      navigate(`/booking/${registrationId}#token=${accessToken}`);
+      navigate(params.get('next') === 'rooms' ? '/#rooms' : `/booking/${registrationId}#token=${accessToken}`);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

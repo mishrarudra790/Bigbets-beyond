@@ -58,6 +58,16 @@ While the event is unpublished, speakers, agenda, rooms and tickets return empty
 - Room: `name, description, qaInfo, leaderId, capacity, sessionId, meetingUrl`
 - Ticket: `name, benefits[], capacity, bookingDeadline, enabled, order`
 
+## Table cards
+| Method | Path | Auth |
+|---|---|---|
+| GET | /tables | Participant (`X-Registration-Id` and `X-Access-Token`); no meeting links |
+| GET | /tables/:id/join | Participant; returns `meetingUrl` |
+| GET | /admin/tables | Admin |
+| POST, PUT, DELETE | /admin/tables, /admin/tables/:id | Admin [manager] |
+
+Card: `name, designation, organization, description, image, meetingUrl, enabled, order`
+
 ## Event and contact
 | Method | Path | Auth |
 |---|---|---|

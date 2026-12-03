@@ -129,6 +129,28 @@ describe('end-to-end workflow', () => {
     expect((await Ticket.findById(id))!.available).toBe(0);
   });
 
+  it('lets only logged-in participants see and join tables, and admins manage them', async () => {
+    const card = { name: 'Asha Rao', designation: 'Investor', organization: 'Fund', meetingUrl: 'https://meet.example.com/table-1' };
+    await request(app).post('/api/admin/tables').send(card).expect(401);
+    const tableId = (await post('/api/admin/tables', card).expect(201)).body.data._id;
+    await request(app).get('/api/tables').expect(401);
+    await request(app).get(`/api/tables/${tableId}/join`).expect(401);
+
+    const session = (await request(app).post('/api/registrations/login').send({ email: 'guest@example.com', password: 'participant-pass' }).expect(200)).body.data;
+    const auth = { 'X-Registration-Id': session.registrationId, 'X-Access-Token': session.accessToken };
+    await request(app).get('/api/tables').set({ ...auth, 'X-Access-Token': 'forged' }).expect(401);
+    const list = await request(app).get('/api/tables').set(auth).expect(200);
+    expect(list.body.data[0]).toMatchObject({ name: 'Asha Rao', designation: 'Investor', open: true });
+    expect(JSON.stringify(list.body)).not.toContain('meet.example.com');
+    expect((await request(app).get(`/api/tables/${tableId}/join`).set(auth).expect(200)).body.data.meetingUrl).toBe(card.meetingUrl);
+
+    await admin.put(`/api/admin/tables/${tableId}`).set('X-CSRF-Token', csrf).send({ ...card, designation: 'SVP', enabled: false }).expect(200);
+    expect((await request(app).get('/api/tables').set(auth)).body.data).toHaveLength(0);
+    await request(app).get(`/api/tables/${tableId}/join`).set(auth).expect(404);
+    await admin.delete(`/api/admin/tables/${tableId}`).set('X-CSRF-Token', csrf).expect(200);
+    expect((await admin.get('/api/admin/tables')).body.data).toHaveLength(0);
+  });
+
   it('never assigns more people than a room holds', async () => {
     const id = (await post('/api/tickets', ticketBody('Bulk', 40)).expect(201)).body.data._id;
     const ids: string[] = [];

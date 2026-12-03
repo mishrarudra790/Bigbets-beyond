@@ -85,6 +85,16 @@ export const roomSchema = z.object({
   sessionId: nullableId.default(null),
   meetingUrl: optionalUrl,
 });
+export const tableSchema = z.object({
+  name: text(100),
+  designation: text(100),
+  organization: optionalText(150),
+  description: optionalText(500),
+  image: z.union([httpUrl, z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), z.literal('')]).default(''),
+  meetingUrl: optionalUrl,
+  enabled: z.boolean().default(true),
+  order: z.coerce.number().int().default(0),
+});
 export const assignSchema = z.object({ registrationId: objectId, remove: z.boolean().default(false) });
 
 export const ticketSchema = z.object({

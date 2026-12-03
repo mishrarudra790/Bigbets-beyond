@@ -63,6 +63,7 @@ export default function BookingPage() {
             <Confirmation booking={booking} />
             {booking.confirmed && (
               <div className="space-y-3 border-t border-white/10 pt-5">
+                <Link className="btn-ghost w-full" to="/#rooms">Visit virtual rooms</Link>
                 {!join && <button className="btn-primary w-full" onClick={joinRoom}>Join room</button>}
                 {joinError && <Alert tone="info">{joinError}</Alert>}
                 {join && (

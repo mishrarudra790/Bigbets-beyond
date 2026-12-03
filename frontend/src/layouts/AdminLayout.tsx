@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 
 const NAV = [
   ['', 'Overview'], ['registrations', 'Registrations'], ['speakers', 'Speakers'], ['event', 'Event & Agenda'],
-  ['rooms', 'Rooms'], ['tickets', 'Tickets'], ['reports', 'Reports'], ['activity', 'Activity'],
+  ['rooms', 'Rooms'], ['tables', 'Table cards'], ['tickets', 'Tickets'], ['reports', 'Reports'], ['activity', 'Activity'],
 ];
 
 export default function AdminLayout() {

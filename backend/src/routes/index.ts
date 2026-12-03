@@ -4,6 +4,7 @@ import * as auth from '../controllers/auth';
 import * as admin from '../controllers/admin';
 import * as booking from '../controllers/bookings';
 import * as content from '../controllers/content';
+import * as tables from '../controllers/tables';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
 import * as v from '../validators';
 
@@ -54,6 +55,13 @@ api.get('/rooms/:id', id, content.getRoom);
 api.post('/rooms', manager, validate(v.roomSchema), content.createRoom);
 api.put('/rooms/:id', manager, id, validate(v.roomSchema), content.updateRoom);
 api.post('/rooms/:id/assign', manager, id, validate(v.assignSchema), content.assignToRoom);
+
+api.get('/tables', limiter(300), tables.listTables);
+api.get('/tables/:id/join', limiter(60), id, tables.joinTable);
+api.get('/admin/tables', anyAdmin, tables.listAllTables);
+api.post('/admin/tables', manager, validate(v.tableSchema), tables.createTable);
+api.put('/admin/tables/:id', manager, id, validate(v.tableSchema), tables.updateTable);
+api.delete('/admin/tables/:id', manager, id, tables.deleteTable);
 
 api.get('/tickets', content.listTickets);
 api.post('/tickets', manager, validate(v.ticketSchema), content.createTicket);

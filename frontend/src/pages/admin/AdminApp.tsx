@@ -6,6 +6,7 @@ import { EventAdmin, RoomsAdmin, SpeakersAdmin, TicketsAdmin } from './Content';
 import { ActivityAdmin, Reports } from './Operations';
 import Overview from './Overview';
 import Registrations from './Registrations';
+import TablesAdmin from './Tables';
 
 export default function AdminApp() {
   return (
@@ -20,6 +21,7 @@ export default function AdminApp() {
           <Route path="speakers" element={<SpeakersAdmin />} />
           <Route path="event" element={<EventAdmin />} />
           <Route path="rooms" element={<RoomsAdmin />} />
+          <Route path="tables" element={<TablesAdmin />} />
           <Route path="tickets" element={<TicketsAdmin />} />
           <Route path="reports" element={<Reports />} />
           <Route path="activity" element={<ActivityAdmin />} />

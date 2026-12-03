@@ -95,6 +95,21 @@ const roomSchema = new Schema(
   { timestamps: true },
 );
 
+// A hosted table in the virtual rooms, shown to logged-in participants as a card.
+const tableSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    designation: { type: String, required: true },
+    organization: { type: String, default: '' },
+    description: { type: String, default: '' },
+    image: { type: String, default: '' },
+    meetingUrl: { type: String, default: '' }, // private: only sent when a participant joins
+    enabled: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+
 const ticketSchema = new Schema(
   {
     name: { type: String, required: true, unique: true },
@@ -142,6 +157,7 @@ export const Registration = model('Registration', registrationSchema);
 export const Speaker = model('Speaker', speakerSchema);
 export const Session = model('Session', sessionSchema);
 export const Room = model('Room', roomSchema);
+export const Table = model('Table', tableSchema);
 export const Ticket = model('Ticket', ticketSchema);
 export const EventSettings = model('EventSettings', eventSchema);
 export const AuditLog = model('AuditLog', auditSchema);
@@ -149,7 +165,7 @@ export const EmailLog = model('EmailLog', emailLogSchema);
 export const Upload = model('Upload', uploadSchema);
 export const ContactMessage = model('ContactMessage', messageSchema);
 
-export const all = { Admin, Registration, Speaker, Session, Room, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage };
+export const all = { Admin, Registration, Speaker, Session, Room, Table, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage };
 export type Id = Types.ObjectId | string;
 
 export async function getEvent() {

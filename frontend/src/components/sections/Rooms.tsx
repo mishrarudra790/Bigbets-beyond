@@ -5,6 +5,7 @@ import { savedBookings } from '../../services/api';
 import type { Room } from '../../types';
 import { time } from '../../utils/format';
 import AccessLinkForm from '../AccessLinkForm';
+import Tables from '../Tables';
 import { Async, Modal, Reveal, SectionHead } from '../ui';
 
 export default function Rooms() {
@@ -15,7 +16,11 @@ export default function Rooms() {
   return (
     <section id="rooms" className="section section-alt">
       <div className="container-x">
-        <SectionHead eyebrow="Virtual rooms" title="Leader-led, small by design" text="Each room is capped at 20–25 participants, so everyone has space to ask questions." />
+        <SectionHead eyebrow="Virtual rooms" title="Leader-led, small by design" text="Log in, pick a table and join the conversation with its host." />
+        <Tables />
+        {Boolean(data?.length || error) && (
+        <div className="mt-12">
+        <h3 className="mb-5 text-2xl font-semibold">Assigned rooms</h3>
         <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="Virtual rooms will be announced soon.">
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {data?.map((room) => (
@@ -43,6 +48,8 @@ export default function Rooms() {
             ))}
           </div>
         </Async>
+        </div>
+        )}
       </div>
       {joining && (
         <Modal title={`Join ${joining.name}`} onClose={() => setJoining(null)}>
