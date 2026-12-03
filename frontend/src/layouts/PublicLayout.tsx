@@ -44,6 +44,7 @@ export default function PublicLayout() {
             ))}
           </nav>
           <div className="flex items-center gap-2">
+            <Link to="/login" className="px-2 text-sm text-soft hover:text-gold">Log in</Link>
             <Link to="/register" className="btn-gold !min-h-[40px] !px-4">Book Your Seat</Link>
             <button className="h-11 w-11 rounded-lg border border-white/15 lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? '✕' : '☰'}

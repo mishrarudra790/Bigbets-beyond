@@ -26,6 +26,8 @@ const registrationSchema = new Schema(
     fullName: { type: String, required: true },
     email: { type: String, required: true, lowercase: true, trim: true },
     mobile: { type: String, required: true },
+    // Never selected by default, so it cannot leak into API responses or exports.
+    passwordHash: { type: String, select: false },
     country: { type: String, required: true },
     organization: { type: String, required: true },
     designation: { type: String, required: true },
@@ -34,7 +36,6 @@ const registrationSchema = new Schema(
     ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket', required: true },
     roomId: ref('Room'),
     registrationStatus: { type: String, enum: REG_STATUS, required: true },
-    requiresApproval: { type: Boolean, required: true },
     // True while this registration occupies one unit of ticket inventory.
     seatAllocated: { type: Boolean, default: false },
     // Only one active registration per email address.
@@ -102,7 +103,6 @@ const ticketSchema = new Schema(
     available: { type: Number, required: true, min: 0 },
     bookingDeadline: { type: Date, required: true },
     enabled: { type: Boolean, default: true },
-    requiresApproval: { type: Boolean, default: false },
     order: { type: Number, default: 0 },
     isSample: { type: Boolean, default: false },
   },

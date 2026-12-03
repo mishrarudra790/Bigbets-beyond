@@ -19,7 +19,7 @@ export interface Room {
 }
 export interface Ticket {
   _id: string; name: string; benefits: string[]; capacity: number; available: number;
-  bookingDeadline: string; enabled: boolean; requiresApproval: boolean; order: number;
+  bookingDeadline: string; enabled: boolean; order: number;
 }
 export interface Booking {
   registrationId: string; fullName: string; email: string; ticket: string;

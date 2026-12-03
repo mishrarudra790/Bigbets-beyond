@@ -32,9 +32,8 @@ export default function Overview() {
   const cards: [string, string | number][] = data
     ? [
         ['Total registrations', data.totalRegistrations],
-        ['Approved participants', data.approved],
-        ['Pending applications', data.pending],
-        ['Rejected applications', data.rejected],
+        ['Confirmed participants', data.approved],
+        ['Rejected registrations', data.rejected],
         ['Available seats', data.availableSeats],
         ['Room occupancy', `${data.rooms.reduce((n, r) => n + r.occupancy, 0)} / ${data.rooms.reduce((n, r) => n + r.capacity, 0)}`],
       ]

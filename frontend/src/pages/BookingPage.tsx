@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import AccessLinkForm from '../components/AccessLinkForm';
 import Confirmation from '../components/Confirmation';
 import { Alert, Spinner } from '../components/ui';
-import { errorMessage, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
+import { errorMessage, forgetBooking, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
 import { time } from '../utils/format';
 
@@ -52,7 +52,8 @@ export default function BookingPage() {
       <div className="glass p-5 sm:p-8">
         {!token || error ? (
           <div className="space-y-4">
-            <Alert>{error || 'Open this page from the private link in your email.'}</Alert>
+            <Alert>{error || 'Please log in to see your booking.'}</Alert>
+            <Link className="btn-gold w-full" to="/login">Log in</Link>
             <AccessLinkForm />
           </div>
         ) : !booking ? (
@@ -74,7 +75,10 @@ export default function BookingPage() {
                 )}
               </div>
             )}
-            <button className="btn-sm" onClick={load}>Refresh status</button>
+            <div className="flex gap-2">
+              <button className="btn-sm" onClick={load}>Refresh status</button>
+              <button className="btn-sm" onClick={() => { forgetBooking(id); navigate('/login'); }}>Log out</button>
+            </div>
           </div>
         )}
       </div>

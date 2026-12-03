@@ -11,8 +11,8 @@ export function Faqs() {
   const faqs = [
     ['Is the summit online?', 'Yes. It is a global virtual event, so you can join from anywhere.'],
     ['Who is it for?', 'Senior professionals, founders, AI experts and students.'],
-    ['How does approval work?', 'Some tickets need approval: those applications stay pending until the organizing team reviews them. Others are confirmed immediately. You will be emailed either way.'],
-    ['How do I join my virtual room?', 'Once you are confirmed and assigned to a room, open your private booking link and press "Join room".'],
+    ['When is my seat confirmed?', 'Immediately after you register. Log in with your email and password to see your booking.'],
+    ['How do I join my virtual room?', 'Once you are confirmed and assigned to a room, log in and press "Join room".'],
   ];
   return (
     <section id="faqs" className="border-t border-white/5 py-20">

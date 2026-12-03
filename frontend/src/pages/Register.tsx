@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
-import AccessLinkForm from '../components/AccessLinkForm';
 import Confirmation from '../components/Confirmation';
 import { Alert, Async, Field } from '../components/ui';
 import { useEvent } from '../context/EventContext';
@@ -23,6 +22,7 @@ const schema = z.object({
   designation: z.string().trim().min(1, 'Required').max(150),
   linkedin: z.string().trim().refine((v) => !v || /^https?:\/\/([a-z0-9-]+\.)*linkedin\.com\//i.test(v), 'Enter a full LinkedIn URL, e.g. https://www.linkedin.com/in/you'),
   category: z.enum(CATEGORIES, { error: 'Choose a category' }),
+  password: z.string().min(8, 'Use at least 8 characters').max(72),
 });
 type Details = z.infer<typeof schema>;
 
@@ -93,6 +93,7 @@ export default function Register() {
           <form noValidate onSubmit={handleSubmit(() => go(1))} className="grid gap-4 sm:grid-cols-2">
             <Field label="Full name" error={errors.fullName?.message}><input className="input" autoComplete="name" {...register('fullName')} /></Field>
             <Field label="Email address" error={errors.email?.message}><input className="input" type="email" autoComplete="email" {...register('email')} /></Field>
+            <Field label="Password (8+ characters)" error={errors.password?.message}><input className="input" type="password" autoComplete="new-password" {...register('password')} /></Field>
             <Field label="Mobile (with country code)" error={errors.mobile?.message}><input className="input" type="tel" autoComplete="tel" placeholder="+91 9876543210" {...register('mobile')} /></Field>
             <Field label="Country" error={errors.country?.message}><input className="input" autoComplete="country-name" {...register('country')} /></Field>
             <Field label="Organization" error={errors.organization?.message}><input className="input" autoComplete="organization" {...register('organization')} /></Field>
@@ -121,7 +122,6 @@ export default function Register() {
                     <ul className="mt-3 list-inside list-disc text-sm text-soft">{t.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
                     <span className="mt-3 text-xs text-white/50">
                       {t.available <= 0 ? 'Sold out' : new Date(t.bookingDeadline) < new Date() ? 'Booking closed' : `${t.available} seats available · book by ${day(t.bookingDeadline)}`}
-                      {t.requiresApproval && ' · approval required'}
                     </span>
                   </label>
                 ))}
@@ -130,13 +130,13 @@ export default function Register() {
             {error && (
               <div className="mt-4 space-y-3">
                 <Alert>{error}</Alert>
-                {duplicate && <AccessLinkForm />}
+                {duplicate && <Link className="btn-ghost" to="/login">Log in</Link>}
               </div>
             )}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
               <button className="btn-ghost" onClick={() => go(0)}>Back</button>
               <button className="btn-gold" disabled={!ticket || busy} onClick={submit}>
-                {busy ? 'Submitting…' : ticket?.requiresApproval ? 'Submit application' : 'Register'}
+                {busy ? 'Submitting…' : 'Register'}
               </button>
             </div>
           </div>

@@ -54,7 +54,7 @@ export default function Hero() {
           {[
             ['Leader-led rooms', '20–25 participants per room'],
             ['Global & virtual', 'Join from anywhere in the world'],
-            ['Approval-based', 'A curated community of participants'],
+            ['Instant confirmation', 'Register and your seat is yours'],
             ['For every stage', 'Leaders, founders, experts and students'],
           ].map(([title, text]) => (
             <li key={title} className="glass p-4">

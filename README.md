@@ -1,6 +1,6 @@
 # Virtual AI Event Summit 2027
 
-Full-stack event site for ABTalksOnAI × ABTech: public website, approval-based registration, free ticketing, virtual rooms, email notifications and an admin dashboard.
+Full-stack event site for ABTalksOnAI × ABTech: public website, instant registration, free ticketing, virtual rooms, email notifications and an admin dashboard.
 
 - `frontend/` React, Vite, TypeScript, Tailwind CSS, React Router, Framer Motion
 - `backend/` Express, TypeScript, MongoDB (Mongoose), JWT, Nodemailer
@@ -40,12 +40,7 @@ The event starts **unpublished**. Sign in, open **Event & Agenda**, tick **Publi
 
 ## How bookings work
 
-All tickets are free; the site takes no payments.
-
-| Ticket | On submit | Seat |
-|---|---|---|
-| No approval needed | `approved`, confirmed at once | taken immediately |
-| Needs approval | `pending` | taken when an admin approves |
+All tickets are free; the site takes no payments. There is no approval step: registering takes a seat and confirms it at once. Participants set a password (8+ characters) and log in at `/login`.
 
 - Rejecting a registration releases its seat and room.
 - One active registration per email address.
@@ -58,7 +53,7 @@ All tickets are free; the site takes no payments.
 
 bcrypt password hashes; JWT in an HTTP-only cookie with server-side revocation on logout; CSRF header on admin writes; role checks; Zod validation; Mongo operator sanitising; rate limits; Helmet; CORS allow-list; CSV formula-injection guard; image uploads checked by file signature; audit log.
 
-Participants have no password. Their booking page is opened with a private link sent by email, so anyone holding the link can view that booking and join its room.
+Participants log in with email and password, or open the private link sent by email; anyone holding that link can view the booking and join its room.
 
 ## Current limits
 

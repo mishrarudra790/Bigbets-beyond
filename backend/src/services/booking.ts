@@ -1,5 +1,7 @@
 import type { ClientSession } from 'mongoose';
 import { Registration, Room, Ticket, Id, getEvent } from '../models';
+import bcrypt from 'bcrypt';
+import { BCRYPT_ROUNDS } from '../controllers/auth';
 import { AppError, newRegistrationId, notFound, transaction } from '../utils';
 import { notifyRegistration, notifyRoom, queueMail } from './email';
 import type { RegistrationInput } from '../validators';
@@ -21,38 +23,36 @@ export async function createRegistration(input: RegistrationInput) {
   const event = await getEvent();
   if (!event.published) throw new AppError(403, 'Registration is not open yet', 'REGISTRATION_CLOSED');
 
+  const { password, ...details } = input;
+  const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
   try {
     const result = await transaction(async (session) => {
       const ticket = await Ticket.findById(input.ticketId).session(session);
       if (!ticket || !ticket.enabled) throw new AppError(400, 'This ticket is not available', 'TICKET_UNAVAILABLE');
       if (ticket.bookingDeadline < new Date()) throw new AppError(400, 'Booking for this ticket has closed', 'DEADLINE_PASSED');
 
-      // Applications that need approval consume a seat only once approved.
-      const needsApproval = ticket.requiresApproval;
-      if (needsApproval ? ticket.available <= 0 : !(await takeSeat(ticket._id, session))) {
-        throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
-      }
+      if (!(await takeSeat(ticket._id, session))) throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
 
       const [reg] = await Registration.create(
         [{
-          ...input,
+          ...details,
+          passwordHash,
           registrationId: newRegistrationId(),
-          registrationStatus: needsApproval ? 'pending' : 'approved',
-          requiresApproval: needsApproval,
-          seatAllocated: !needsApproval,
+          registrationStatus: 'approved',
+          seatAllocated: true,
         }],
         { session },
       );
       return reg;
     });
     queueMail(async () => {
-      await notifyRegistration('registration_received', result);
-      if (isConfirmed(result)) await notifyRegistration('booking_confirmation', result);
+      await notifyRegistration('booking_confirmation', result);
     });
     return result;
   } catch (err: any) {
     if (err?.code === 11000) {
-      throw new AppError(409, 'A registration already exists for this email address. Use "Email me my booking link" to open it.', 'DUPLICATE_REGISTRATION');
+      throw new AppError(409, 'A registration already exists for this email address. Please log in instead.', 'DUPLICATE_REGISTRATION');
     }
     throw err;
   }

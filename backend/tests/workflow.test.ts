@@ -20,16 +20,16 @@ const patch = (url: string, body: object) => admin.patch(url).set('X-CSRF-Token'
 
 const person = (email: string, ticketId: string) => ({
   fullName: 'Test Person', email, mobile: '+91 9876543210', country: 'India', organization: 'Test Org',
-  designation: 'Engineer', linkedin: '', category: 'Student', ticketId,
+  designation: 'Engineer', linkedin: '', category: 'Student', ticketId, password: 'participant-pass',
 });
 
-let reviewTicket = '';
+let mainTicket = '';
 let openTicket = '';
 let speakerId = '';
 let sessionId = '';
 let roomId = '';
-const ticketBody = (name: string, capacity: number, requiresApproval = false) => ({
-  name, capacity, benefits: ['Access'], bookingDeadline: '2099-01-01T00:00:00Z', enabled: true, requiresApproval,
+const ticketBody = (name: string, capacity: number) => ({
+  name, capacity, benefits: ['Access'], bookingDeadline: '2099-01-01T00:00:00Z', enabled: true,
 });
 
 beforeAll(async () => {
@@ -60,7 +60,7 @@ describe('end-to-end workflow', () => {
   });
 
   it('creates tickets, speaker, session and room', async () => {
-    reviewTicket = (await post('/api/tickets', ticketBody('Reviewed', 5, true)).expect(201)).body.data._id;
+    mainTicket = (await post('/api/tickets', ticketBody('Main', 5)).expect(201)).body.data._id;
     openTicket = (await post('/api/tickets', ticketBody('Open', 50)).expect(201)).body.data._id;
     speakerId = (await post('/api/speakers', { name: 'A Speaker', designation: 'CTO', organization: 'Org', country: 'India' }).expect(201)).body.data._id;
     sessionId = (await post('/api/agenda', { title: 'Keynote', category: 'Keynote', speakerId, startTime: '2027-01-23T04:30:00Z', endTime: '2027-01-23T05:30:00Z' }).expect(201)).body.data._id;
@@ -80,19 +80,25 @@ describe('end-to-end workflow', () => {
     expect(rooms[0].availableSeats).toBe(20);
   });
 
-  it('holds a reviewed application until approval, then assigns and emails', async () => {
-    const reg = (await request(app).post('/api/registrations').send(person('guest@example.com', reviewTicket)).expect(201)).body.data;
-    expect(reg.registrationStatus).toBe('pending');
-    expect(reg.confirmed).toBe(false);
-    expect((await Ticket.findById(reviewTicket))!.available).toBe(5);
-    const auth = { 'X-Access-Token': reg.accessToken };
+  it('confirms on registration and lets the participant log in again', async () => {
+    const res = await request(app).post('/api/registrations').send(person('guest@example.com', mainTicket)).expect(201);
+    const reg = res.body.data;
+    expect(reg.confirmed).toBe(true);
+    expect(JSON.stringify(res.body)).not.toContain('passwordHash');
+    expect((await Ticket.findById(mainTicket))!.available).toBe(4);
+    await request(app).post('/api/registrations').send({ ...person('short@example.com', mainTicket), password: '1234567' }).expect(422);
+    await request(app).post('/api/registrations').send(person('GUEST@example.com', mainTicket)).expect(409);
+
+    const login = (email: string, pw: string) => request(app).post('/api/registrations/login').send({ email, password: pw });
+    await login('guest@example.com', 'wrong-password').expect(401);
+    await login('nobody@example.com', 'participant-pass').expect(401);
+    const session = (await login('GUEST@example.com', 'participant-pass').expect(200)).body.data;
+    expect(session.registrationId).toBe(reg.registrationId);
+    const auth = { 'X-Access-Token': session.accessToken };
     await request(app).get(`/api/registrations/${reg.registrationId}`).expect(401);
-    await request(app).post('/api/registrations').send(person('GUEST@example.com', reviewTicket)).expect(409);
+    await request(app).get(`/api/registrations/${reg.registrationId}`).set(auth).expect(200);
 
     const dbReg = (await Registration.findOne({ registrationId: reg.registrationId }))!;
-    await post(`/api/rooms/${roomId}/assign`, { registrationId: dbReg.id }).expect(409); // not approved yet
-    await patch(`/api/registrations/${dbReg.id}/status`, { status: 'approved' }).expect(200);
-    expect((await Ticket.findById(reviewTicket))!.available).toBe(4);
     await request(app).get(`/api/registrations/${reg.registrationId}/join`).set(auth).expect(403); // no room yet
     await post(`/api/rooms/${roomId}/assign`, { registrationId: dbReg.id }).expect(200);
     const join = (await request(app).get(`/api/registrations/${reg.registrationId}/join`).set(auth).expect(200)).body.data;
@@ -100,7 +106,7 @@ describe('end-to-end workflow', () => {
 
     await flushMail();
     const types = await EmailLog.find({ to: 'guest@example.com' }).distinct('type');
-    expect(types).toEqual(expect.arrayContaining(['registration_received', 'registration_approved', 'booking_confirmation', 'room_assignment']));
+    expect(types).toEqual(expect.arrayContaining(['booking_confirmation', 'room_assignment']));
   });
 
   it('confirms at once when no approval is needed, and releases the seat on rejection', async () => {
@@ -124,7 +130,7 @@ describe('end-to-end workflow', () => {
   });
 
   it('never assigns more people than a room holds', async () => {
-    const id = (await post('/api/tickets', ticketBody('Bulk', 40, true)).expect(201)).body.data._id;
+    const id = (await post('/api/tickets', ticketBody('Bulk', 40)).expect(201)).body.data._id;
     const ids: string[] = [];
     for (let i = 0; i < 24; i++) {
       const reg = (await request(app).post('/api/registrations').send(person(`bulk${i}@example.com`, id)).expect(201)).body.data;

@@ -171,7 +171,7 @@ function Participants({ room, onClose, onChanged }: { room: Room; onClose: () =>
       <p className="mb-3 text-sm text-white/50">{detail.data?.occupancy ?? room.occupancy} of {room.capacity} seats filled</p>
       {can('manager') && (
         <select aria-label="Assign participant" className="input mb-4" value="" onChange={(e) => e.target.value && change(e.target.value)}>
-          <option value="">Assign an approved participant…</option>
+          <option value="">Assign a participant…</option>
           {unassigned.map((r) => <option key={r._id} value={r._id}>{r.fullName} ({r.email})</option>)}
         </select>
       )}
@@ -243,7 +243,6 @@ export function TicketsAdmin() {
     { name: 'bookingDeadline', label: 'Booking deadline', type: 'datetime', required: true },
     { name: 'benefits', label: 'Benefits (one per line)', type: 'lines' },
     { name: 'order', label: 'Display order', type: 'number' },
-    { name: 'requiresApproval', label: 'Registrations need admin approval', type: 'checkbox' },
     { name: 'enabled', label: 'Enabled (on sale)', type: 'checkbox' },
   ];
   const blank = async () => {

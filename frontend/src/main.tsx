@@ -7,6 +7,7 @@ import { EventProvider } from './context/EventContext';
 import PublicLayout from './layouts/PublicLayout';
 import BookingPage from './pages/BookingPage';
 import Home from './pages/Home';
+import Login from './pages/Login';
 import Register from './pages/Register';
 import SpeakerPage from './pages/SpeakerPage';
 import './index.css';
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
               <Route element={<PublicLayout />}>
                 <Route index element={<Home />} />
                 <Route path="register" element={<Register />} />
+                <Route path="login" element={<Login />} />
                 <Route path="speakers/:id" element={<SpeakerPage />} />
                 <Route path="booking/:id" element={<BookingPage />} />
                 <Route path="*" element={<NotFound />} />

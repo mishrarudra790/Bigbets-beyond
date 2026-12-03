@@ -28,7 +28,8 @@ While the event is unpublished, speakers, agenda, rooms and tickets return empty
 ## Registrations
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| POST | /registrations | Public | `fullName, email, mobile, country, organization, designation, linkedin?, category, ticketId` |
+| POST | /registrations | Public | `fullName, email, mobile, country, organization, designation, linkedin?, category, ticketId, password` (8+ characters) |
+| POST | /registrations/login | Public | `email, password` → `registrationId, accessToken` |
 | GET | /registrations/:id | Participant (public ID) or Admin | |
 | GET | /registrations/:id/join | Participant | confirmed and assigned only |
 | POST | /registrations/access-link | Public | `email`; sends the private link |
@@ -55,7 +56,7 @@ While the event is unpublished, speakers, agenda, rooms and tickets return empty
 - Speaker: `name, designation, organization, country, image, biography, linkedin, order, sessionIds[]`
 - Session: `title, description, category, speakerId, roomId, startTime, endTime` (ISO 8601)
 - Room: `name, description, qaInfo, leaderId, capacity, sessionId, meetingUrl`
-- Ticket: `name, benefits[], capacity, bookingDeadline, enabled, requiresApproval, order`
+- Ticket: `name, benefits[], capacity, bookingDeadline, enabled, order`
 
 ## Event and contact
 | Method | Path | Auth |

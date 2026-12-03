@@ -29,6 +29,7 @@ api.put('/event', manager, validate(v.eventSchema), content.updateEvent);
 api.post('/contact', limiter(5), validate(v.contactSchema), content.contact);
 
 api.post('/registrations', limiter(20), validate(v.registrationSchema), booking.register);
+api.post('/registrations/login', limiter(10), validate(v.participantLoginSchema), booking.participantLogin);
 api.post('/registrations/access-link', limiter(5), validate(v.accessLinkSchema), booking.accessLink);
 api.get('/registrations', anyAdmin, validate(v.registrationQuery, 'query'), booking.listRegistrations);
 api.get('/registrations/:id', limiter(300), booking.getRegistration);

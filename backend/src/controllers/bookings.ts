@@ -1,7 +1,9 @@
+import bcrypt from 'bcrypt';
 import type { Request } from 'express';
 import { Registration, Room, Session, getEvent } from '../models';
 import { audit, readAdmin } from '../middleware';
 import { createRegistration, isConfirmed, setRegistrationStatus } from '../services/booking';
+import { BCRYPT_ROUNDS } from './auth';
 import { sendMail } from '../services/email';
 import { AppError, accessToken, bookingUrl, escapeRegex, handler, notFound, ok, safeEqual } from '../utils';
 
@@ -46,6 +48,16 @@ export const getRegistration = handler(async (req, res) => {
   }
   await authorise(req, id);
   ok(res, await publicView(id));
+});
+
+// Compared against when there is no account, so timing does not reveal which emails are registered.
+const NO_ACCOUNT_HASH = bcrypt.hashSync('no-such-participant', BCRYPT_ROUNDS);
+
+export const participantLogin = handler(async (req, res) => {
+  const reg = await Registration.findOne({ email: req.body.email }).sort({ active: -1, createdAt: -1 }).select('+passwordHash');
+  const valid = await bcrypt.compare(req.body.password, reg?.passwordHash ?? NO_ACCOUNT_HASH);
+  if (!reg || !valid) throw new AppError(401, 'Incorrect email or password', 'INVALID_CREDENTIALS');
+  ok(res, { registrationId: reg.registrationId, accessToken: accessToken(reg.registrationId) });
 });
 
 export function registrationFilter(q: { search?: string; country?: string; ticketId?: string; status?: string; unassigned?: string }) {

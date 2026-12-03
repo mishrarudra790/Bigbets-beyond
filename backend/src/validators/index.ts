@@ -31,6 +31,7 @@ export const registrationSchema = z.object({
   linkedin,
   category: z.enum(CATEGORIES),
   ticketId: objectId,
+  password: z.string().min(8, 'Use at least 8 characters').max(72),
 });
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
@@ -45,6 +46,7 @@ export const registrationQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 export const accessLinkSchema = z.object({ email });
+export const participantLoginSchema = z.object({ email, password: z.string().min(1).max(72) });
 
 export const loginSchema = z.object({ email, password: z.string().min(1).max(200) });
 export const forgotSchema = z.object({ email });
@@ -91,7 +93,6 @@ export const ticketSchema = z.object({
   capacity: z.coerce.number().int().min(0).max(100000),
   bookingDeadline: date,
   enabled: z.boolean().default(true),
-  requiresApproval: z.boolean().default(false),
   order: z.coerce.number().int().default(0),
 });
 

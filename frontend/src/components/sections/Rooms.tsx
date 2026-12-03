@@ -15,7 +15,7 @@ export default function Rooms() {
   return (
     <section id="rooms" className="border-t border-white/5 bg-gradient-to-b from-charcoal/30 to-transparent py-20">
       <div className="container-x">
-        <SectionHead eyebrow="Virtual rooms" title="Leader-led, small by design" text="Each room is capped at 20–25 approved participants, so everyone has space to ask questions." />
+        <SectionHead eyebrow="Virtual rooms" title="Leader-led, small by design" text="Each room is capped at 20–25 participants, so everyone has space to ask questions." />
         <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="Virtual rooms will be announced soon.">
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {data?.map((room) => (
@@ -46,7 +46,7 @@ export default function Rooms() {
       </div>
       {joining && (
         <Modal title={`Join ${joining.name}`} onClose={() => setJoining(null)}>
-          <p className="mb-5 text-sm text-soft">Only approved participants assigned to a room can join, from their private booking page.</p>
+          <p className="mb-5 text-sm text-soft">Only participants assigned to a room can join, after logging in.</p>
           {bookings.length > 0 && (
             <div className="mb-6 space-y-2">
               {bookings.map((id) => (

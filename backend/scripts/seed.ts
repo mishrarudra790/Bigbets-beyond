@@ -59,13 +59,13 @@ async function seed() {
   await Room.updateOne({ _id: rooms[0]._id }, { sessionId: sessions[4]._id });
 
   const deadline = at('09:00');
-  const tickets: [string, number, boolean, string[]][] = [
-    ['General Admission', 200, false, ['Main-stage sessions', 'Digital certificate']],
-    ['Leader-led Room', 80, true, ['Main-stage sessions', 'Leader-led virtual room', 'Reviewed by the organizing team']],
+  const tickets: [string, number, string[]][] = [
+    ['General Admission', 200, ['Main-stage sessions', 'Digital certificate']],
+    ['Leader-led Room', 80, ['Main-stage sessions', 'Leader-led virtual room']],
   ];
-  for (const [order, [name, capacity, requiresApproval, benefits]] of tickets.entries()) {
+  for (const [order, [name, capacity, benefits]] of tickets.entries()) {
     if (await Ticket.exists({ name })) continue;
-    await Ticket.create({ name, capacity, available: capacity, requiresApproval, benefits, order, bookingDeadline: deadline, isSample: true });
+    await Ticket.create({ name, capacity, available: capacity, benefits, order, bookingDeadline: deadline, isSample: true });
   }
 
   await getEvent();

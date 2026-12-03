@@ -4,9 +4,7 @@ import { day, label } from '../utils/format';
 export default function Confirmation({ booking }: { booking: Booking }) {
   const heading = booking.confirmed
     ? 'Your seat is confirmed'
-    : booking.registrationStatus === 'pending'
-      ? 'Application received, awaiting approval'
-      : `Registration ${label(booking.registrationStatus).toLowerCase()}`;
+    : `Registration ${label(booking.registrationStatus).toLowerCase()}`;
   const rows = [
     ['Registration ID', booking.registrationId],
     ['Participant', booking.fullName],

@@ -42,4 +42,12 @@ export function saveBooking(id: string, token: string) {
     /* private browsing: the emailed link still works */
   }
 }
+export function forgetBooking(id: string) {
+  try {
+    const { [id]: _removed, ...rest } = savedBookings();
+    localStorage.setItem(KEY, JSON.stringify(rest));
+  } catch {
+    /* nothing was stored */
+  }
+}
 export const tokenHeader = (token: string) => ({ headers: { 'X-Access-Token': token } });

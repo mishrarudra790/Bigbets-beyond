@@ -1,0 +1,45 @@
+import { FormEvent, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Alert, Field } from '../components/ui';
+import { errorMessage, post, saveBooking } from '../services/api';
+
+export default function Login() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const { registrationId, accessToken } = await post<{ registrationId: string; accessToken: string }>('/registrations/login', { email, password });
+      saveBooking(registrationId, accessToken);
+      // The token goes in the fragment so login still works when browser storage is blocked.
+      navigate(`/booking/${registrationId}#token=${accessToken}`);
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="container-x max-w-md py-12">
+      <p className="eyebrow">Participants</p>
+      <h1 className="h-section mb-8">Log in</h1>
+      <form onSubmit={submit} className="glass space-y-4 p-5 sm:p-8">
+        <Field label="Email address">
+          <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </Field>
+        <Field label="Password">
+          <input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </Field>
+        {error && <Alert>{error}</Alert>}
+        <button className="btn-gold w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+        <p className="text-center text-sm text-soft">Not registered yet? <Link className="text-gold underline" to="/register">Register</Link></p>
+      </form>
+    </div>
+  );
+}
