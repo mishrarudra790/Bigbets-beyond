@@ -1,0 +1,45 @@
+import axios from 'axios';
+
+// Leave VITE_API_URL empty to use same-origin /api (Vite proxy locally, Vercel rewrite in production).
+export const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+export const api = axios.create({ baseURL: `${API_ORIGIN}/api`, withCredentials: true, timeout: 30_000 });
+
+let csrfToken = '';
+export const setCsrf = (t: string) => (csrfToken = t);
+api.interceptors.request.use((config) => {
+  if (csrfToken && config.method !== 'get') config.headers.set('X-CSRF-Token', csrfToken);
+  return config;
+});
+
+export const get = async <T>(url: string, config = {}) => (await api.get<{ data: T }>(url, config)).data.data;
+export const post = async <T>(url: string, body?: unknown, config = {}) => (await api.post<{ data: T }>(url, body, config)).data.data;
+
+export const assetUrl = (path: string) => (path.startsWith('/api/') ? `${API_ORIGIN}${path}` : path);
+
+export interface FieldError { field: string; message: string }
+export function errorMessage(err: unknown): string {
+  if (axios.isAxiosError(err)) {
+    const e = err.response?.data?.error;
+    if (e?.code === 'VALIDATION' && Array.isArray(e.details)) return e.details.map((d: FieldError) => `${d.field}: ${d.message}`).join('; ');
+    if (e?.message) return e.message;
+    return 'We could not reach the server. Check your connection and try again.';
+  }
+  return err instanceof Error ? err.message : 'Something went wrong';
+}
+
+const KEY = 'summit.bookings';
+export function savedBookings(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
+export function saveBooking(id: string, token: string) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ ...savedBookings(), [id]: token }));
+  } catch {
+    /* private browsing: the emailed link still works */
+  }
+}
+export const tokenHeader = (token: string) => ({ headers: { 'X-Access-Token': token } });

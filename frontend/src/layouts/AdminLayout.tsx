@@ -1,0 +1,44 @@
+import { useState } from 'react';
+import { Link, Navigate, NavLink, Outlet } from 'react-router-dom';
+import { Spinner } from '../components/ui';
+import { useAuth } from '../context/AuthContext';
+
+const NAV = [
+  ['', 'Overview'], ['registrations', 'Registrations'], ['speakers', 'Speakers'], ['event', 'Event & Agenda'],
+  ['rooms', 'Rooms'], ['tickets', 'Tickets'], ['payments', 'Payments'], ['reports', 'Reports'], ['activity', 'Activity'],
+];
+
+export default function AdminLayout() {
+  const { user, loading, logout } = useAuth();
+  const [open, setOpen] = useState(false);
+  if (loading) return <Spinner />;
+  if (!user) return <Navigate to="/admin/login" replace />;
+  return (
+    <div className="min-h-screen lg:flex">
+      <aside className="border-b border-white/10 bg-charcoal lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <div className="flex h-16 items-center justify-between px-4">
+          <Link to="/" className="font-display font-semibold">AI Summit <span className="text-gold">Admin</span></Link>
+          <button className="btn-sm lg:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
+        </div>
+        <div className={`${open ? 'block' : 'hidden'} px-3 pb-4 lg:block`}>
+          <nav className="space-y-1">
+            {NAV.map(([path, name]) => (
+              <NavLink key={path} to={path ? `/admin/dashboard/${path}` : '/admin/dashboard'} end onClick={() => setOpen(false)}
+                className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm ${isActive ? 'bg-gold font-semibold text-navy' : 'text-soft hover:bg-white/5'}`}>
+                {name}
+              </NavLink>
+            ))}
+          </nav>
+          <div className="mt-6 border-t border-white/10 px-3 pt-4 text-sm">
+            <p className="truncate">{user.name}</p>
+            <p className="mb-3 text-xs capitalize text-white/45">{user.role}</p>
+            <button className="btn-sm w-full" onClick={logout}>Log out</button>
+          </div>
+        </div>
+      </aside>
+      <main className="min-w-0 flex-1 p-4 sm:p-6 xl:p-8">
+        <Outlet />
+      </main>
+    </div>
+  );
+}

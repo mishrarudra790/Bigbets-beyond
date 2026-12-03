@@ -1,0 +1,45 @@
+import { MotionConfig } from 'framer-motion';
+import { lazy, StrictMode, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { Spinner } from './components/ui';
+import { EventProvider } from './context/EventContext';
+import PublicLayout from './layouts/PublicLayout';
+import BookingPage from './pages/BookingPage';
+import Home from './pages/Home';
+import Register from './pages/Register';
+import SpeakerPage from './pages/SpeakerPage';
+import './index.css';
+
+// The admin area is a separate chunk that public visitors never download.
+const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
+
+const NotFound = () => (
+  <div className="container-x py-24 text-center">
+    <h1 className="h-section">Page not found</h1>
+    <Link to="/" className="btn-gold mt-6">Go home</Link>
+  </div>
+);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <MotionConfig reducedMotion="user">
+        <EventProvider>
+          <Suspense fallback={<Spinner />}>
+            <Routes>
+              <Route element={<PublicLayout />}>
+                <Route index element={<Home />} />
+                <Route path="register" element={<Register />} />
+                <Route path="speakers/:id" element={<SpeakerPage />} />
+                <Route path="booking/:id" element={<BookingPage />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+              <Route path="admin/*" element={<AdminApp />} />
+            </Routes>
+          </Suspense>
+        </EventProvider>
+      </MotionConfig>
+    </BrowserRouter>
+  </StrictMode>,
+);

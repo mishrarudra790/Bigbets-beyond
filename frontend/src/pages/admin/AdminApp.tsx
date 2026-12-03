@@ -1,0 +1,32 @@
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider } from '../../context/AuthContext';
+import AdminLayout from '../../layouts/AdminLayout';
+import { AdminLogin, ForgotPassword, ResetPassword } from './AuthPages';
+import { EventAdmin, RoomsAdmin, SpeakersAdmin, TicketsAdmin } from './Content';
+import { ActivityAdmin, PaymentsAdmin, Reports } from './Operations';
+import Overview from './Overview';
+import Registrations from './Registrations';
+
+export default function AdminApp() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="login" element={<AdminLogin />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="dashboard" element={<AdminLayout />}>
+          <Route index element={<Overview />} />
+          <Route path="registrations" element={<Registrations />} />
+          <Route path="speakers" element={<SpeakersAdmin />} />
+          <Route path="event" element={<EventAdmin />} />
+          <Route path="rooms" element={<RoomsAdmin />} />
+          <Route path="tickets" element={<TicketsAdmin />} />
+          <Route path="payments" element={<PaymentsAdmin />} />
+          <Route path="reports" element={<Reports />} />
+          <Route path="activity" element={<ActivityAdmin />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/admin/login" replace />} />
+      </Routes>
+    </AuthProvider>
+  );
+}
