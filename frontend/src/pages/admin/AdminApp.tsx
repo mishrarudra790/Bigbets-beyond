@@ -3,7 +3,7 @@ import { AuthProvider } from '../../context/AuthContext';
 import AdminLayout from '../../layouts/AdminLayout';
 import { AdminLogin, ForgotPassword, ResetPassword } from './AuthPages';
 import { EventAdmin, RoomsAdmin, SpeakersAdmin, TicketsAdmin } from './Content';
-import { ActivityAdmin, PaymentsAdmin, Reports } from './Operations';
+import { ActivityAdmin, Reports } from './Operations';
 import Overview from './Overview';
 import Registrations from './Registrations';
 
@@ -21,7 +21,6 @@ export default function AdminApp() {
           <Route path="event" element={<EventAdmin />} />
           <Route path="rooms" element={<RoomsAdmin />} />
           <Route path="tickets" element={<TicketsAdmin />} />
-          <Route path="payments" element={<PaymentsAdmin />} />
           <Route path="reports" element={<Reports />} />
           <Route path="activity" element={<ActivityAdmin />} />
         </Route>

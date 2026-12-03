@@ -3,7 +3,6 @@ import { env } from '../config/env';
 import { audit, readAdmin } from '../middleware';
 import { sendMail } from '../services/email';
 import { assignRoom } from '../services/booking';
-import { providersInfo } from '../services/payments';
 import { AppError, handler, notFound, ok, transaction } from '../utils';
 import type { Request } from 'express';
 
@@ -19,7 +18,7 @@ export const getEventDetails = handler(async (_req, res) => {
   const e = await getEvent();
   ok(res, {
     name: e.name, tagline: e.tagline, startTime: e.startTime, endTime: e.endTime, organizers: e.organizers,
-    about: e.about, contactEmail: e.contactEmail, published: e.published, payments: providersInfo(),
+    about: e.about, contactEmail: e.contactEmail, published: e.published,
   });
 });
 
@@ -211,12 +210,12 @@ export const assignToRoom = handler(async (req, res) => {
 export const listTickets = handler(async (req, res) => {
   const { admin, visible } = await visibility(req);
   if (!visible) return ok(res, []);
-  ok(res, await Ticket.find(admin ? {} : { enabled: true }).sort({ order: 1, price: 1 }));
+  ok(res, await Ticket.find(admin ? {} : { enabled: true }).sort({ order: 1, name: 1 }));
 });
 
 export const createTicket = handler(async (req, res) => {
   const ticket = await Ticket.create({ ...req.body, available: req.body.capacity });
-  await audit(req, 'ticket.create', ticket.id, { name: ticket.name, price: ticket.price });
+  await audit(req, 'ticket.create', ticket.id, { name: ticket.name });
   ok(res, ticket, 201);
 });
 
@@ -229,7 +228,7 @@ export const updateTicket = handler(async (req, res) => {
     ticket.set({ ...req.body, available });
     return ticket.save({ session });
   });
-  await audit(req, 'ticket.update', ticket.id, { price: ticket.price, enabled: ticket.enabled });
+  await audit(req, 'ticket.update', ticket.id, { enabled: ticket.enabled });
   ok(res, ticket);
 });
 

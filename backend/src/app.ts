@@ -7,7 +7,6 @@ import { env } from './config/env';
 import { errorHandler, limiter } from './middleware';
 import { api } from './routes';
 import { AppError, clientUrls } from './utils';
-import { paymentWebhook } from './webhooks/payments';
 
 export function createApp() {
   const app = express();
@@ -21,9 +20,6 @@ export function createApp() {
       exposedHeaders: ['Content-Disposition'],
     }),
   );
-
-  // Signature verification needs the exact bytes, so this precedes express.json().
-  app.post('/api/payments/webhook', express.raw({ type: '*/*', limit: '1mb' }), paymentWebhook);
 
   app.use('/api', limiter(1000));
   app.use(express.json({ limit: '100kb' }));

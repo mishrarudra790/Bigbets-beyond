@@ -11,11 +11,8 @@ export function Faqs() {
   const faqs = [
     ['Is the summit online?', 'Yes. It is a global virtual event, so you can join from anywhere.'],
     ['Who is it for?', 'Senior professionals, founders, AI experts and students.'],
-    ['How does approval work?', 'Free applications stay pending until the organizing team reviews them. Some paid passes also need approval. You will be emailed either way.'],
-    ['How long is my seat held while paying?', `A paid seat is held for ${event?.payments.holdMinutes ?? 15} minutes. If payment is not completed, the seat is released.`],
-    ['Which payment methods are accepted?', 'UPI, debit cards, credit cards and net banking, plus international cards where the payment provider supports them. Card details are handled by the provider and never stored by us.'],
+    ['How does approval work?', 'Some tickets need approval: those applications stay pending until the organizing team reviews them. Others are confirmed immediately. You will be emailed either way.'],
     ['How do I join my virtual room?', 'Once you are confirmed and assigned to a room, open your private booking link and press "Join room".'],
-    ['Can I get a refund?', 'Refunds are reviewed and issued by the organizers. Use the contact form with your Registration ID.'],
   ];
   return (
     <section id="faqs" className="border-t border-white/5 py-20">

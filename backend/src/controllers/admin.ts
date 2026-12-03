@@ -1,8 +1,7 @@
 import bcrypt from 'bcrypt';
 import ExcelJS from 'exceljs';
-import { Admin, AuditLog, ContactMessage, EmailLog, Payment, Registration, Room, Ticket } from '../models';
+import { Admin, AuditLog, ContactMessage, EmailLog, Registration, Room, Ticket } from '../models';
 import { audit } from '../middleware';
-import { expireHolds, PAID_OK } from '../services/booking';
 import { broadcast } from '../services/scheduler';
 import { AppError, handler, ok } from '../utils';
 import { BCRYPT_ROUNDS } from './auth';
@@ -18,17 +17,9 @@ async function roomCounts() {
 }
 
 export const dashboard = handler(async (_req, res) => {
-  await expireHolds();
-  const [total, byStatus, confirmed, paid, revenue, tickets, rooms, countries] = await Promise.all([
+  const [total, byStatus, tickets, rooms, countries] = await Promise.all([
     Registration.countDocuments(),
     countBy('$registrationStatus'),
-    Registration.countDocuments({ registrationStatus: 'approved', paymentStatus: { $in: PAID_OK } }),
-    Registration.countDocuments({ paymentStatus: { $in: ['paid', 'partially_refunded'] } }),
-    // Net revenue per currency: money received minus money returned.
-    Payment.aggregate<{ _id: string; total: number }>([
-      { $match: { status: { $in: ['successful', 'partially_refunded', 'refunded'] } } },
-      { $group: { _id: '$currency', total: { $sum: { $subtract: ['$amount', '$refundedAmount'] } } } },
-    ]),
     Ticket.find().sort({ order: 1 }),
     roomCounts(),
     countBy('$country', activeMatch),
@@ -38,11 +29,7 @@ export const dashboard = handler(async (_req, res) => {
     totalRegistrations: total,
     approved: status.approved ?? 0,
     pending: status.pending ?? 0,
-    awaitingPayment: status.pending_payment ?? 0,
     rejected: status.rejected ?? 0,
-    confirmedBookings: confirmed,
-    paidBookings: paid,
-    revenue: revenue.map((r) => ({ currency: r._id, amount: r.total })),
     availableSeats: tickets.reduce((n, t) => n + t.available, 0),
     tickets: tickets.map((t) => ({ name: t.name, capacity: t.capacity, available: t.available })),
     rooms,
@@ -62,15 +49,8 @@ async function buildReport(type: string): Promise<Table> {
   if (type === 'registrations') {
     const regs = await Registration.find().sort({ createdAt: 1 }).populate<{ ticketId: any }>('ticketId', 'name').populate<{ roomId: any }>('roomId', 'name');
     return {
-      columns: ['Registration ID', 'Name', 'Email', 'Mobile', 'Country', 'Organization', 'Designation', 'Category', 'LinkedIn', 'Ticket', 'Room', 'Registration status', 'Payment status', 'Amount', 'Currency', 'Created'],
-      rows: regs.map((r) => [r.registrationId, r.fullName, r.email, r.mobile, r.country, r.organization, r.designation, r.category, r.linkedin, r.ticketId?.name, r.roomId?.name, r.registrationStatus, r.paymentStatus, r.amount, r.currency, r.createdAt]),
-    };
-  }
-  if (type === 'payments') {
-    const payments = await Payment.find().sort({ createdAt: 1 }).populate<{ registrationId: any }>('registrationId', 'registrationId fullName email');
-    return {
-      columns: ['Booking ID', 'Name', 'Email', 'Provider', 'Order ID', 'Transaction ID', 'Amount', 'Refunded', 'Currency', 'Status', 'Signature verified', 'Created'],
-      rows: payments.map((p) => [p.registrationId?.registrationId, p.registrationId?.fullName, p.registrationId?.email, p.provider, p.orderId, p.paymentId, p.amount, p.refundedAmount, p.currency, p.status, p.signatureVerified ? 'yes' : 'no', p.createdAt]),
+      columns: ['Registration ID', 'Name', 'Email', 'Mobile', 'Country', 'Organization', 'Designation', 'Category', 'LinkedIn', 'Ticket', 'Room', 'Registration status', 'Created'],
+      rows: regs.map((r) => [r.registrationId, r.fullName, r.email, r.mobile, r.country, r.organization, r.designation, r.category, r.linkedin, r.ticketId?.name, r.roomId?.name, r.registrationStatus, r.createdAt]),
     };
   }
   if (type === 'countries') {

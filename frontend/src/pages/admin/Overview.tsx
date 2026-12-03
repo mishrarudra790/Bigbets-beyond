@@ -1,11 +1,10 @@
 import { PageHead } from '../../components/admin';
 import { Async } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
-import { money } from '../../utils/format';
 
 export interface Stats {
-  totalRegistrations: number; approved: number; pending: number; awaitingPayment: number; rejected: number;
-  confirmedBookings: number; paidBookings: number; revenue: { currency: string; amount: number }[]; availableSeats: number;
+  totalRegistrations: number; approved: number; pending: number; rejected: number;
+  availableSeats: number;
   tickets: { name: string; capacity: number; available: number }[];
   rooms: { id: string; name: string; capacity: number; occupancy: number }[];
   countries: { country: string; count: number }[];
@@ -36,19 +35,15 @@ export default function Overview() {
         ['Approved participants', data.approved],
         ['Pending applications', data.pending],
         ['Rejected applications', data.rejected],
-        ['Confirmed bookings', data.confirmedBookings],
-        ['Paid bookings', data.paidBookings],
-        ['Total revenue', data.revenue.length ? data.revenue.map((r) => (r.amount ? money(r.amount, r.currency) : `${r.currency} 0`)).join(' + ') : '0'],
         ['Available seats', data.availableSeats],
         ['Room occupancy', `${data.rooms.reduce((n, r) => n + r.occupancy, 0)} / ${data.rooms.reduce((n, r) => n + r.capacity, 0)}`],
-        ['Awaiting payment', data.awaitingPayment],
       ]
     : [];
   return (
     <>
       <PageHead title="Overview"><button className="btn-sm" onClick={reload}>Refresh</button></PageHead>
       <Async loading={loading} error={error} retry={reload} empty={data ? false : undefined}>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-3">
           {cards.map(([name, value]) => (
             <div key={name} className="glass p-4">
               <p className="text-xs text-white/50">{name}</p>
@@ -58,7 +53,7 @@ export default function Overview() {
         </div>
         {data && (
           <div className="mt-5 grid gap-5 lg:grid-cols-3">
-            <Bars title="Ticket sales" empty="Create a ticket to begin." items={data.tickets.map((t) => ({ label: t.name, value: t.capacity - t.available, max: t.capacity, text: `${t.capacity - t.available} / ${t.capacity}` }))} />
+            <Bars title="Seats filled" empty="Create a ticket to begin." items={data.tickets.map((t) => ({ label: t.name, value: t.capacity - t.available, max: t.capacity, text: `${t.capacity - t.available} / ${t.capacity}` }))} />
             <Bars title="Room occupancy" empty="No rooms yet." items={data.rooms.map((r) => ({ label: r.name, value: r.occupancy, max: r.capacity, text: `${r.occupancy} / ${r.capacity}` }))} />
             <Bars title="Registrations by country" empty="No registrations yet." items={data.countries.slice(0, 8).map((c) => ({ label: c.country, value: c.count, max: data.countries[0].count, text: String(c.count) }))} />
           </div>

@@ -13,7 +13,7 @@ const transport = env.SMTP_HOST
   : nodemailer.createTransport({ jsonTransport: true });
 
 export type EmailType =
-  | 'registration_received' | 'registration_approved' | 'registration_rejected' | 'payment_success' | 'payment_failed' | 'payment_refund_due'
+  | 'registration_received' | 'registration_approved' | 'registration_rejected'
   | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'access_link' | 'contact';
 
 interface Body {
@@ -54,29 +54,23 @@ export async function sendMail(to: string, type: EmailType, subject: string, bod
   await EmailLog.create({ to, type, subject, status, error }).catch(() => {});
 }
 
-type Reg = { registrationId: string; fullName: string; email: string; registrationStatus: string; paymentStatus: string; amount: number; currency: string };
+type Reg = { registrationId: string; fullName: string; email: string; registrationStatus: string };
 
 const COPY = {
-  registration_received: { subject: 'Registration received', title: 'We have your registration', text: 'Thank you for registering. Use your private link below to follow its status or complete payment.' },
+  registration_received: { subject: 'Registration received', title: 'We have your registration', text: 'Thank you for registering. Use your private link below to follow its status.' },
   registration_approved: { subject: 'Registration approved', title: 'You are approved', text: 'Your application for the summit has been approved.' },
-  registration_rejected: { subject: 'Registration update', title: 'Application not approved', text: 'We are unable to approve your application this time. If a payment was taken, our team will process the refund.' },
-  payment_success: { subject: 'Payment receipt', title: 'Payment received', text: 'We have verified your payment. Keep this email as your receipt.' },
-  payment_failed: { subject: 'Payment unsuccessful', title: 'Your payment did not go through', text: 'No booking has been confirmed. You can retry from your private link while your seat hold is active.' },
-  payment_refund_due: { subject: 'Payment received, refund due', title: 'We could not apply your payment', text: 'Your payment arrived but could not be applied to a booking, either because the seat was no longer available or because it was a duplicate. Our team will refund it. Contact us with your Registration ID if you have questions.' },
+  registration_rejected: { subject: 'Registration update', title: 'Application not approved', text: 'We are unable to approve your application this time.' },
   booking_confirmation: { subject: 'Booking confirmed', title: 'Your seat is confirmed', text: 'We look forward to seeing you at the summit.' },
 };
 
-export async function notifyRegistration(type: keyof typeof COPY, reg: Reg, extraRows: [string, string][] = []) {
+export async function notifyRegistration(type: keyof typeof COPY, reg: Reg) {
   const c = COPY[type];
   await sendMail(reg.email, type, `${c.subject} – ${reg.registrationId}`, {
     title: c.title,
     paragraphs: [`Hello ${reg.fullName},`, c.text],
     rows: [
       ['Registration ID', reg.registrationId],
-      ['Registration status', reg.registrationStatus.replace(/_/g, ' ')],
-      ['Payment status', reg.paymentStatus.replace(/_/g, ' ')],
-      ...(reg.amount > 0 ? ([['Amount', `${reg.currency} ${reg.amount.toFixed(2)}`]] as [string, string][]) : []),
-      ...extraRows,
+      ['Registration status', reg.registrationStatus],
     ],
     button: { label: 'View my booking', url: bookingUrl(reg.registrationId) },
   });

@@ -1,19 +1,16 @@
 import type { Booking } from '../types';
-import { day, label, money } from '../utils/format';
+import { day, label } from '../utils/format';
 
 export default function Confirmation({ booking }: { booking: Booking }) {
   const heading = booking.confirmed
     ? 'Your seat is confirmed'
     : booking.registrationStatus === 'pending'
       ? 'Application received, awaiting approval'
-      : booking.registrationStatus === 'pending_payment'
-        ? 'Payment required to secure your seat'
-        : `Registration ${label(booking.registrationStatus).toLowerCase()}`;
+      : `Registration ${label(booking.registrationStatus).toLowerCase()}`;
   const rows = [
     ['Registration ID', booking.registrationId],
     ['Participant', booking.fullName],
-    ['Ticket', `${booking.ticket} (${money(booking.amount, booking.currency)})`],
-    ['Payment status', label(booking.paymentStatus)],
+    ['Ticket', booking.ticket],
     ['Registration status', label(booking.registrationStatus)],
     ['Event date', day(booking.eventDate)],
     ...(booking.room ? [['Virtual room', booking.room.name]] : []),

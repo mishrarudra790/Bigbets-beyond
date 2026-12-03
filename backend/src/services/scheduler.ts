@@ -1,10 +1,9 @@
 import { EventSettings, Registration, getEvent } from '../models';
-import { expireHolds, PAID_OK } from './booking';
 import { notifyEvent, queueMail } from './email';
 
 /** Emails every confirmed participant. Returns the number queued. */
 export async function broadcast(type: 'event_reminder' | 'joining_instructions') {
-  const regs = await Registration.find({ registrationStatus: 'approved', paymentStatus: { $in: PAID_OK } }).populate<{ roomId: any }>('roomId', 'name');
+  const regs = await Registration.find({ registrationStatus: 'approved' }).populate<{ roomId: any }>('roomId', 'name');
   queueMail(async () => {
     // Sequential on purpose to stay within SMTP rate limits.
     for (const reg of regs) await notifyEvent(type, reg, reg.roomId?.name);
@@ -25,7 +24,6 @@ export async function sendDueReminder(now = new Date()) {
 
 export function startScheduler() {
   const tick = () => {
-    expireHolds().catch((e) => console.error('Hold expiry failed', e));
     sendDueReminder().catch((e) => console.error('Reminder failed', e));
   };
   tick();

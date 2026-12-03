@@ -6,7 +6,7 @@ import { useEvent } from '../../context/EventContext';
 import { useFetch } from '../../hooks/useFetch';
 import { api, errorMessage, get } from '../../services/api';
 import type { Room, Session, Speaker, Ticket } from '../../types';
-import { dateTime, day, money, time } from '../../utils/format';
+import { dateTime, day, time } from '../../utils/format';
 
 type Values = Record<string, any>;
 
@@ -239,18 +239,16 @@ export function TicketsAdmin() {
   const crud = useCrud('/tickets', tickets.reload);
   const fields: FieldDef[] = [
     { name: 'name', label: 'Category name', required: true },
-    { name: 'price', label: 'Price (0 = free application)', type: 'number', min: 0, step: 0.01, required: true },
-    { name: 'currency', label: 'Currency', type: 'select', options: ['INR', 'USD', 'EUR', 'GBP'].map((c) => ({ value: c, label: c })) },
     { name: 'capacity', label: 'Seat limit', type: 'number', min: 0, required: true },
     { name: 'bookingDeadline', label: 'Booking deadline', type: 'datetime', required: true },
     { name: 'benefits', label: 'Benefits (one per line)', type: 'lines' },
     { name: 'order', label: 'Display order', type: 'number' },
-    { name: 'requiresApproval', label: 'Paid bookings also need admin approval', type: 'checkbox' },
+    { name: 'requiresApproval', label: 'Registrations need admin approval', type: 'checkbox' },
     { name: 'enabled', label: 'Enabled (on sale)', type: 'checkbox' },
   ];
   const blank = async () => {
     const event = await get<{ startTime: string }>('/event');
-    crud.setEditing({ price: 0, currency: 'INR', capacity: 100, bookingDeadline: event.startTime, enabled: true, order: tickets.data?.length ?? 0 });
+    crud.setEditing({ capacity: 100, bookingDeadline: event.startTime, enabled: true, order: tickets.data?.length ?? 0 });
   };
   return (
     <>
@@ -258,12 +256,11 @@ export function TicketsAdmin() {
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={tickets.data ? false : undefined}>
         <DataTable
-          columns={['Ticket', 'Price', 'Seats left', 'Deadline', 'State', 'Actions']}
+          columns={['Ticket', 'Seats left', 'Deadline', 'State', 'Actions']}
           rows={(tickets.data ?? []).map((t) => ({
             key: t._id,
             cells: [
               t.name,
-              money(t.price, t.currency),
               `${t.available} / ${t.capacity}`,
               dateTime(t.bookingDeadline),
               t.enabled ? 'On sale' : <span className="text-white/45">Disabled</span>,

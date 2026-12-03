@@ -12,7 +12,6 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 *
 // Roles: superadmin passes every check.
 const anyAdmin = requireAdmin();
 const manager = requireAdmin('manager');
-const finance = requireAdmin('finance');
 const owner = requireAdmin('superadmin');
 
 export const api = Router();
@@ -59,15 +58,6 @@ api.get('/tickets', content.listTickets);
 api.post('/tickets', manager, validate(v.ticketSchema), content.createTicket);
 api.put('/tickets/:id', manager, id, validate(v.ticketSchema), content.updateTicket);
 api.delete('/tickets/:id', manager, id, content.deleteTicket);
-
-// The webhook route is mounted in app.ts, ahead of the JSON body parser.
-api.get('/payments/providers', booking.paymentProviders);
-api.post('/payments/create-order', limiter(30), validate(v.createOrderSchema), booking.createPaymentOrder);
-api.post('/payments/verify', limiter(30), validate(v.verifySchema), booking.verifyPayment);
-api.post('/payments/sandbox', limiter(30), validate(v.sandboxSchema), booking.sandboxCheckout);
-api.get('/payments', anyAdmin, booking.listPayments);
-api.post('/payments/:id/refund', finance, id, validate(v.refundSchema), booking.refund);
-api.get('/payments/:paymentId', limiter(100), booking.getPayment);
 
 api.get('/admin/dashboard', anyAdmin, admin.dashboard);
 api.get('/admin/reports', anyAdmin, admin.reports);

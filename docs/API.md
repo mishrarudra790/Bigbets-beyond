@@ -7,7 +7,7 @@ Base path `/api`. JSON in and out.
 { "success": false, "error": { "code": "VALIDATION", "message": "…", "details": [] } }
 ```
 
-Status codes: 200, 201, 400, 401, 403, 404, 409 (conflict, sold out, room full), 413, 422 (validation), 429, 500, 502 (payment provider).
+Status codes: 200, 201, 400, 401, 403, 404, 409 (conflict, sold out, room full), 413, 422 (validation), 429, 500.
 
 **Auth levels**
 - **Public**
@@ -55,32 +55,20 @@ While the event is unpublished, speakers, agenda, rooms and tickets return empty
 - Speaker: `name, designation, organization, country, image, biography, linkedin, order, sessionIds[]`
 - Session: `title, description, category, speakerId, roomId, startTime, endTime` (ISO 8601)
 - Room: `name, description, qaInfo, leaderId, capacity, sessionId, meetingUrl`
-- Ticket: `name, price, currency (INR|USD|EUR|GBP), benefits[], capacity, bookingDeadline, enabled, requiresApproval, order`
+- Ticket: `name, benefits[], capacity, bookingDeadline, enabled, requiresApproval, order`
 
 ## Event and contact
 | Method | Path | Auth |
 |---|---|---|
-| GET | /event | Public (includes enabled payment providers) |
+| GET | /event | Public |
 | PUT | /event | Admin [manager] |
 | POST | /contact | Public: `name, email, subject, message` |
-
-## Payments
-| Method | Path | Auth | Notes |
-|---|---|---|---|
-| POST | /payments/create-order | Participant | `registrationId, provider: razorpay \| stripe`. Amount comes from the database |
-| POST | /payments/verify | Participant | `razorpay_order_id, razorpay_payment_id, razorpay_signature` |
-| POST | /payments/webhook | Signature | Razorpay (`x-razorpay-signature`) or Stripe (`stripe-signature`) |
-| GET | /payments/:paymentId | Participant or Admin | |
-| GET | /payments | Admin | `page, status` |
-| POST | /payments/:id/refund | Admin [finance] | `amount?` (default: the remainder) |
-| GET | /payments/providers | Public | |
-| POST | /payments/sandbox | Participant | development only; 404 otherwise |
 
 ## Admin
 | Method | Path | Auth |
 |---|---|---|
 | GET | /admin/dashboard | Admin |
-| GET | /admin/reports?type=registrations\|payments\|countries\|rooms&format=json\|csv\|xlsx | Admin |
+| GET | /admin/reports?type=registrations\|countries\|rooms&format=json\|csv\|xlsx | Admin |
 | GET | /admin/activity (audit, email and contact logs) | Admin |
 | POST | /admin/broadcast `type: event_reminder \| joining_instructions` | Admin [manager] |
 | POST | /admin/users | Admin [superadmin] |

@@ -87,13 +87,6 @@ export const assignSchema = z.object({ registrationId: objectId, remove: z.boole
 
 export const ticketSchema = z.object({
   name: text(80),
-  price: z.coerce
-    .number()
-    .min(0)
-    .max(1_000_000)
-    .refine((v) => v === 0 || v >= 1, 'Minimum paid price is 1')
-    .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, 'At most 2 decimals'),
-  currency: z.enum(['INR', 'USD', 'EUR', 'GBP']).default('INR'),
   benefits: z.array(text(200)).max(20).default([]),
   capacity: z.coerce.number().int().min(0).max(100000),
   bookingDeadline: date,
@@ -115,14 +108,6 @@ export const eventSchema = z
   })
   .refine((s) => s.endTime > s.startTime, { message: 'End must be after start', path: ['endTime'] });
 
-export const createOrderSchema = z.object({ registrationId: z.string().max(40), provider: z.enum(['razorpay', 'stripe']).default('razorpay') });
-export const verifySchema = z.object({
-  razorpay_order_id: z.string().max(100),
-  razorpay_payment_id: z.string().max(100),
-  razorpay_signature: z.string().max(200),
-});
-export const sandboxSchema = z.object({ orderId: z.string().max(100), outcome: z.enum(['success', 'failure']) });
-export const refundSchema = z.object({ amount: z.coerce.number().positive().optional() });
 export const contactSchema = z.object({ name: text(100, 2), email, subject: text(150), message: text(3000, 10) });
-export const adminUserSchema = z.object({ name: text(100), email, password, role: z.enum(['superadmin', 'manager', 'finance', 'viewer']) });
+export const adminUserSchema = z.object({ name: text(100), email, password, role: z.enum(['superadmin', 'manager', 'viewer']) });
 export const broadcastSchema = z.object({ type: z.enum(['event_reminder', 'joining_instructions']) });

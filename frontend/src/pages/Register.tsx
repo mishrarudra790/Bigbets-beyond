@@ -5,13 +5,12 @@ import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import AccessLinkForm from '../components/AccessLinkForm';
 import Confirmation from '../components/Confirmation';
-import Payment from '../components/Payment';
 import { Alert, Async, Field } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, post, saveBooking } from '../services/api';
 import type { Booking, Ticket } from '../types';
-import { day, money } from '../utils/format';
+import { day } from '../utils/format';
 
 export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI Expert / Researcher', 'Student', 'Other'] as const;
 
@@ -27,7 +26,7 @@ const schema = z.object({
 });
 type Details = z.infer<typeof schema>;
 
-const STEPS = ['Personal details', 'Ticket', 'Payment', 'Confirmation'];
+const STEPS = ['Personal details', 'Ticket', 'Confirmation'];
 
 export default function Register() {
   const { event } = useEvent();
@@ -35,7 +34,6 @@ export default function Register() {
   const [step, setStep] = useState(0);
   const [ticketId, setTicketId] = useState('');
   const [booking, setBooking] = useState<Booking | null>(null);
-  const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
@@ -55,11 +53,10 @@ export default function Register() {
     setError('');
     setDuplicate(false);
     try {
-      const result = await post<Booking & { accessToken: string; paymentRequired: boolean }>('/registrations', { ...getValues(), ticketId });
+      const result = await post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId });
       saveBooking(result.registrationId, result.accessToken);
-      setToken(result.accessToken);
       setBooking(result);
-      go(result.paymentRequired ? 2 : 3);
+      go(2);
     } catch (e: any) {
       setDuplicate(e?.response?.data?.error?.code === 'DUPLICATE_REGISTRATION');
       setError(errorMessage(e));
@@ -83,7 +80,7 @@ export default function Register() {
     <div className="container-x max-w-3xl py-10 sm:py-14">
       <p className="eyebrow">Book your seat</p>
       <h1 className="h-section mb-8">Register for the summit</h1>
-      <ol className="mb-8 grid grid-cols-4 gap-2">
+      <ol className="mb-8 grid grid-cols-3 gap-2">
         {STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? 'step' : undefined} className={`border-t-2 pt-2 text-xs sm:text-sm ${i <= step ? 'border-gold text-white' : 'border-white/15 text-white/40'}`}>
             <span className="mr-1 text-gold">{i + 1}.</span><span className="hidden sm:inline">{s}</span>
@@ -121,22 +118,15 @@ export default function Register() {
                       <span className="font-display font-semibold">{t.name}</span>
                       <input type="radio" name="ticket" className="h-5 w-5 accent-[#C18D2D]" checked={ticketId === t._id} disabled={closed(t)} onChange={() => setTicketId(t._id)} />
                     </span>
-                    <span className="mt-1 text-2xl font-semibold text-gold">{money(t.price, t.currency)}</span>
                     <ul className="mt-3 list-inside list-disc text-sm text-soft">{t.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
                     <span className="mt-3 text-xs text-white/50">
                       {t.available <= 0 ? 'Sold out' : new Date(t.bookingDeadline) < new Date() ? 'Booking closed' : `${t.available} seats available · book by ${day(t.bookingDeadline)}`}
-                      {(t.price === 0 || t.requiresApproval) && ' · approval required'}
+                      {t.requiresApproval && ' · approval required'}
                     </span>
                   </label>
                 ))}
               </div>
             </Async>
-            {ticket && (
-              <div className="mt-5 flex items-baseline justify-between border-t border-white/10 pt-4">
-                <span className="text-soft">Total amount</span>
-                <span className="font-display text-2xl font-semibold">{money(ticket.price, ticket.currency)}</span>
-              </div>
-            )}
             {error && (
               <div className="mt-4 space-y-3">
                 <Alert>{error}</Alert>
@@ -146,19 +136,14 @@ export default function Register() {
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
               <button className="btn-ghost" onClick={() => go(0)}>Back</button>
               <button className="btn-gold" disabled={!ticket || busy} onClick={submit}>
-                {busy ? 'Submitting…' : ticket && ticket.price > 0 ? 'Hold my seat and pay' : 'Submit application'}
+                {busy ? 'Submitting…' : ticket?.requiresApproval ? 'Submit application' : 'Register'}
               </button>
             </div>
           </div>
         )}
 
         {step === 2 && booking && (
-          <Payment booking={booking} token={token} onDone={(b) => { setBooking(b); go(3); }} />
-        )}
-
-        {step === 3 && booking && (
           <>
-            {booking.processing && <div className="mb-4"><Alert tone="info">Your payment is processing. This page and your email will update once the provider confirms it.</Alert></div>}
             <Confirmation booking={booking} />
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               <Link className="btn-gold" to={`/booking/${booking.registrationId}`}>View my booking</Link>

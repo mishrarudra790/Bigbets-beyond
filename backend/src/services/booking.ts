@@ -1,13 +1,10 @@
 import type { ClientSession } from 'mongoose';
-import { env } from '../config/env';
-import { BookingHold, Registration, Room, Ticket, Id, getEvent } from '../models';
+import { Registration, Room, Ticket, Id, getEvent } from '../models';
 import { AppError, newRegistrationId, notFound, transaction } from '../utils';
 import { notifyRegistration, notifyRoom, queueMail } from './email';
 import type { RegistrationInput } from '../validators';
 
-export const PAID_OK = ['paid', 'not_required', 'partially_refunded'];
-export const isConfirmed = (r: { registrationStatus: string; paymentStatus: string }) =>
-  r.registrationStatus === 'approved' && PAID_OK.includes(r.paymentStatus);
+export const isConfirmed = (r: { registrationStatus: string }) => r.registrationStatus === 'approved';
 
 /** Takes one seat. The condition and decrement are one operation, so it cannot oversell. */
 export async function takeSeat(ticketId: Id, session: ClientSession) {
@@ -23,7 +20,6 @@ export async function releaseSeat(reg: { seatAllocated: boolean; ticketId: Id },
 export async function createRegistration(input: RegistrationInput) {
   const event = await getEvent();
   if (!event.published) throw new AppError(403, 'Registration is not open yet', 'REGISTRATION_CLOSED');
-  await expireHolds();
 
   try {
     const result = await transaction(async (session) => {
@@ -31,11 +27,9 @@ export async function createRegistration(input: RegistrationInput) {
       if (!ticket || !ticket.enabled) throw new AppError(400, 'This ticket is not available', 'TICKET_UNAVAILABLE');
       if (ticket.bookingDeadline < new Date()) throw new AppError(400, 'Booking for this ticket has closed', 'DEADLINE_PASSED');
 
-      const paid = ticket.price > 0;
-      if (paid) {
-        if (!(await takeSeat(ticket._id, session))) throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
-      } else if (ticket.available <= 0) {
-        // Free applications consume a seat only on approval.
+      // Applications that need approval consume a seat only once approved.
+      const needsApproval = ticket.requiresApproval;
+      if (needsApproval ? ticket.available <= 0 : !(await takeSeat(ticket._id, session))) {
         throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
       }
 
@@ -43,23 +37,18 @@ export async function createRegistration(input: RegistrationInput) {
         [{
           ...input,
           registrationId: newRegistrationId(),
-          registrationStatus: paid ? 'pending_payment' : 'pending',
-          paymentStatus: paid ? 'pending' : 'not_required',
-          amount: ticket.price,
-          currency: ticket.currency,
-          requiresApproval: paid ? ticket.requiresApproval : true,
-          seatAllocated: paid,
+          registrationStatus: needsApproval ? 'pending' : 'approved',
+          requiresApproval: needsApproval,
+          seatAllocated: !needsApproval,
         }],
         { session },
       );
-      let holdExpiresAt: Date | null = null;
-      if (paid) {
-        holdExpiresAt = new Date(Date.now() + env.HOLD_MINUTES * 60_000);
-        await BookingHold.create([{ registrationId: reg._id, ticketId: ticket._id, expiresAt: holdExpiresAt }], { session });
-      }
-      return { reg, holdExpiresAt };
+      return reg;
     });
-    queueMail(() => notifyRegistration('registration_received', result.reg));
+    queueMail(async () => {
+      await notifyRegistration('registration_received', result);
+      if (isConfirmed(result)) await notifyRegistration('booking_confirmation', result);
+    });
     return result;
   } catch (err: any) {
     if (err?.code === 11000) {
@@ -69,37 +58,15 @@ export async function createRegistration(input: RegistrationInput) {
   }
 }
 
-/** Releases inventory held by unpaid bookings whose hold has run out. Safe to run concurrently. */
-export async function expireHolds(now = new Date()) {
-  const due = await BookingHold.find({ status: 'active', expiresAt: { $lte: now } }).limit(200);
-  let count = 0;
-  for (const hold of due) {
-    const expired = await transaction(async (session) => {
-      const claimed = await BookingHold.findOneAndUpdate({ _id: hold._id, status: 'active' }, { status: 'expired' }, { session });
-      if (!claimed) return false;
-      const reg = await Registration.findById(hold.registrationId).session(session);
-      if (!reg || reg.registrationStatus !== 'pending_payment') return false;
-      await releaseSeat(reg, session);
-      reg.registrationStatus = 'expired';
-      reg.active = false;
-      await reg.save({ session });
-      return true;
-    });
-    if (expired) count++;
-  }
-  return count;
-}
-
 export async function setRegistrationStatus(id: string, status: 'approved' | 'rejected') {
   const { reg, changed } = await transaction(async (session) => {
     const reg = await Registration.findById(id).session(session);
     if (!reg) throw notFound('Registration');
     if (reg.registrationStatus === status) return { reg, changed: false };
-    if (['expired', 'cancelled', 'pending_payment'].includes(reg.registrationStatus)) {
-      throw new AppError(409, `Cannot change a registration that is ${reg.registrationStatus.replace(/_/g, ' ')}`, 'INVALID_STATE');
+    if (reg.registrationStatus === 'cancelled') {
+      throw new AppError(409, `Cannot change a registration that is ${reg.registrationStatus}`, 'INVALID_STATE');
     }
     if (status === 'approved') {
-      if (!PAID_OK.includes(reg.paymentStatus)) throw new AppError(409, 'Payment has not been verified', 'PAYMENT_REQUIRED');
       if (!reg.seatAllocated) {
         if (!(await takeSeat(reg.ticketId, session))) throw new AppError(409, 'No seats remain for this ticket', 'SOLD_OUT');
         reg.seatAllocated = true;
@@ -110,7 +77,6 @@ export async function setRegistrationStatus(id: string, status: 'approved' | 're
       await Room.updateMany({ assignedParticipants: reg._id }, { $pull: { assignedParticipants: reg._id } }, { session });
       reg.roomId = null;
       reg.active = false;
-      if (reg.paymentStatus === 'paid') reg.paymentStatus = 'refund_due';
     }
     reg.registrationStatus = status;
     try {

@@ -103,9 +103,9 @@ export const SectionHead = ({ eyebrow, title, text }: { eyebrow: string; title: 
 );
 
 const TONES: Record<string, string> = {
-  approved: 'text-emerald-300 border-emerald-400/30', paid: 'text-emerald-300 border-emerald-400/30', successful: 'text-emerald-300 border-emerald-400/30', sent: 'text-emerald-300 border-emerald-400/30',
-  rejected: 'text-red-300 border-red-400/30', failed: 'text-red-300 border-red-400/30', refund_due: 'text-red-300 border-red-400/30', cancelled: 'text-red-300 border-red-400/30',
-  pending: 'text-amber-200 border-amber-300/30', pending_payment: 'text-amber-200 border-amber-300/30', created: 'text-amber-200 border-amber-300/30',
+  approved: 'text-emerald-300 border-emerald-400/30', sent: 'text-emerald-300 border-emerald-400/30',
+  rejected: 'text-red-300 border-red-400/30', failed: 'text-red-300 border-red-400/30', cancelled: 'text-red-300 border-red-400/30',
+  pending: 'text-amber-200 border-amber-300/30', 
 };
 export const Badge = ({ value }: { value: string }) => (
   <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs capitalize ${TONES[value] ?? 'border-white/20 text-soft'}`}>{value.replace(/_/g, ' ')}</span>

@@ -5,12 +5,12 @@ import { useAuth } from '../../context/AuthContext';
 import { useFetch } from '../../hooks/useFetch';
 import { api, errorMessage } from '../../services/api';
 import type { Room, Ticket } from '../../types';
-import { dateTime, money } from '../../utils/format';
+import { dateTime } from '../../utils/format';
 
 interface Reg {
   _id: string; registrationId: string; fullName: string; email: string; mobile: string; country: string; organization: string;
   designation: string; linkedin: string; category: string; ticketId: { _id: string; name: string } | null; roomId: { _id: string; name: string } | null;
-  registrationStatus: string; paymentStatus: string; amount: number; currency: string; createdAt: string;
+  registrationStatus: string; createdAt: string;
 }
 
 export default function Registrations() {
@@ -39,7 +39,7 @@ export default function Registrations() {
       setSelected((s) => {
         if (!s) return s;
         const room = rooms.data?.find((r) => r._id === String(updated.roomId));
-        return { ...s, registrationStatus: updated.registrationStatus, paymentStatus: updated.paymentStatus, roomId: room ? { _id: room._id, name: room.name } : null };
+        return { ...s, registrationStatus: updated.registrationStatus, roomId: room ? { _id: room._id, name: room.name } : null };
       });
     } catch (e) {
       setError(errorMessage(e));
@@ -79,13 +79,13 @@ export default function Registrations() {
         <input className="input" type="search" aria-label="Search" placeholder="Search name, email or ID" value={search} onChange={(e) => setSearch(e.target.value)} />
         {filter('country', 'Country', (list.meta?.countries ?? []).map((c: string) => [c, c]))}
         {filter('ticketId', 'Ticket', (tickets.data ?? []).map((t) => [t._id, t.name]))}
-        {filter('status', 'Status', ['pending', 'approved', 'rejected', 'pending_payment', 'expired', 'cancelled'].map((s) => [s, s.replace(/_/g, ' ')]))}
+        {filter('status', 'Status', ['pending', 'approved', 'rejected', 'cancelled'].map((s) => [s, s]))}
       </div>
       {error && !selected && <div className="mb-4"><Alert>{error}</Alert></div>}
       <Async loading={list.loading} error={list.error} retry={list.reload} empty={list.data ? false : undefined}>
         <p className="mb-2 text-sm text-white/50">{list.meta?.total ?? 0} registrations</p>
         <DataTable
-          columns={['Participant', 'Country', 'Ticket', 'Status', 'Payment', 'Room', 'Actions']}
+          columns={['Participant', 'Country', 'Ticket', 'Status', 'Room', 'Actions']}
           rows={(list.data ?? []).map((r) => ({
             key: r._id,
             cells: [
@@ -96,7 +96,6 @@ export default function Registrations() {
               r.country,
               r.ticketId?.name ?? '—',
               <Badge value={r.registrationStatus} />,
-              <Badge value={r.paymentStatus} />,
               r.roomId?.name ?? '—',
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">{actions(r)}</div>,
             ],
@@ -112,13 +111,13 @@ export default function Registrations() {
             {[
               ['Registration ID', selected.registrationId], ['Email', selected.email], ['Mobile', selected.mobile], ['Country', selected.country],
               ['Organization', selected.organization], ['Designation', selected.designation], ['Category', selected.category],
-              ['Ticket', `${selected.ticketId?.name ?? '—'} (${money(selected.amount, selected.currency)})`], ['Registered', dateTime(selected.createdAt)],
+              ['Ticket', selected.ticketId?.name ?? '—'], ['Registered', dateTime(selected.createdAt)],
             ].map(([k, v]) => (
               <div key={k} className="contents"><dt className="text-white/45">{k}</dt><dd className="break-all">{v}</dd></div>
             ))}
             <dt className="text-white/45">LinkedIn</dt>
             <dd>{selected.linkedin ? <a className="break-all text-gold underline" href={selected.linkedin} target="_blank" rel="noopener noreferrer">{selected.linkedin}</a> : '—'}</dd>
-            <dt className="text-white/45">Status</dt><dd><Badge value={selected.registrationStatus} /> <Badge value={selected.paymentStatus} /></dd>
+            <dt className="text-white/45">Status</dt><dd><Badge value={selected.registrationStatus} /></dd>
           </dl>
           {can('manager') && selected.registrationStatus === 'approved' && (
             <label className="mt-5 block">

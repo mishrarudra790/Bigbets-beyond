@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import AccessLinkForm from '../components/AccessLinkForm';
 import Confirmation from '../components/Confirmation';
-import Payment from '../components/Payment';
 import { Alert, Spinner } from '../components/ui';
 import { errorMessage, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
@@ -61,7 +60,6 @@ export default function BookingPage() {
         ) : (
           <div className="space-y-6">
             <Confirmation booking={booking} />
-            {booking.registrationStatus === 'pending_payment' && <Payment booking={booking} token={token} onDone={setBooking} />}
             {booking.confirmed && (
               <div className="space-y-3 border-t border-white/10 pt-5">
                 {!join && <button className="btn-gold w-full" onClick={joinRoom}>Join room</button>}

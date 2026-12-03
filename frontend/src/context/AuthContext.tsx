@@ -7,7 +7,7 @@ interface Auth {
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  can: (role: 'manager' | 'finance' | 'superadmin') => boolean;
+  can: (role: 'manager' | 'superadmin') => boolean;
 }
 const Ctx = createContext<Auth>(null!);
 export const useAuth = () => useContext(Ctx);

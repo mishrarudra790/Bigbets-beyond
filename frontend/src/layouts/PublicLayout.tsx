@@ -63,9 +63,6 @@ export default function PublicLayout() {
       </header>
 
       {error && <div className="bg-red-500/15 px-4 py-2 text-center text-sm text-red-200">{error}</div>}
-      {event?.payments.sandbox && (
-        <div className="bg-gold px-4 py-1.5 text-center text-xs font-semibold text-navy">Development mode: payments are simulated and no money moves.</div>
-      )}
 
       <main className="flex-1">
         <Outlet />
