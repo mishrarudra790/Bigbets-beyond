@@ -18,7 +18,7 @@ const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
 const NotFound = () => (
   <div className="container-x py-24 text-center">
     <h1 className="h-section">Page not found</h1>
-    <Link to="/" className="btn-gold mt-6">Go home</Link>
+    <Link to="/" className="btn-primary mt-6">Go home</Link>
   </div>
 );
 

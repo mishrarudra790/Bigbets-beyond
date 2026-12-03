@@ -42,14 +42,14 @@ export default function Globe({ className = '' }: { className?: string }) {
       ctx.lineWidth = 0.7;
       for (const [i, j] of links) {
         const depth = (projected[i][2] + projected[j][2]) / 2;
-        ctx.strokeStyle = `rgba(193,141,45,${0.08 + (depth + 1) * 0.16})`;
+        ctx.strokeStyle = `rgba(58,140,255,${0.08 + (depth + 1) * 0.17})`;
         ctx.beginPath();
         ctx.moveTo(projected[i][0], projected[i][1]);
         ctx.lineTo(projected[j][0], projected[j][1]);
         ctx.stroke();
       }
       for (const [x, y, z] of projected) {
-        ctx.fillStyle = `rgba(240,200,120,${0.2 + (z + 1) * 0.35})`;
+        ctx.fillStyle = `rgba(${x < size / 2 ? '170,110,255' : '0,217,255'},${0.2 + (z + 1) * 0.35})`;
         ctx.beginPath();
         ctx.arc(x, y, 1 + (z + 1) * 0.7, 0, Math.PI * 2);
         ctx.fill();

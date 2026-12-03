@@ -82,8 +82,8 @@ export default function Register() {
       <h1 className="h-section mb-8">Register for the summit</h1>
       <ol className="mb-8 grid grid-cols-3 gap-2">
         {STEPS.map((s, i) => (
-          <li key={s} aria-current={i === step ? 'step' : undefined} className={`border-t-2 pt-2 text-xs sm:text-sm ${i <= step ? 'border-gold text-white' : 'border-white/15 text-white/40'}`}>
-            <span className="mr-1 text-gold">{i + 1}.</span><span className="hidden sm:inline">{s}</span>
+          <li key={s} aria-current={i === step ? 'step' : undefined} className={`border-t-2 pt-2 text-xs sm:text-sm ${i <= step ? 'border-neon text-white' : 'border-white/15 text-white/40'}`}>
+            <span className="mr-1 text-neon">{i + 1}.</span><span className="hidden sm:inline">{s}</span>
           </li>
         ))}
       </ol>
@@ -105,7 +105,7 @@ export default function Register() {
                 {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </Field>
-            <div className="sm:col-span-2"><button className="btn-gold w-full sm:w-auto">Continue to tickets</button></div>
+            <div className="sm:col-span-2"><button className="btn-primary w-full sm:w-auto">Continue to tickets</button></div>
           </form>
         )}
 
@@ -114,10 +114,10 @@ export default function Register() {
             <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={!onSale.length} emptyText="No tickets are on sale right now.">
               <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Ticket">
                 {onSale.map((t) => (
-                  <label key={t._id} className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${ticketId === t._id ? 'border-gold bg-gold/10' : 'border-white/10'} ${closed(t) ? 'cursor-not-allowed opacity-50' : 'hover:border-gold/60'}`}>
+                  <label key={t._id} className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${ticketId === t._id ? 'border-neon bg-neon/10' : 'border-white/10'} ${closed(t) ? 'cursor-not-allowed opacity-50' : 'hover:border-neon/60'}`}>
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-display font-semibold">{t.name}</span>
-                      <input type="radio" name="ticket" className="h-5 w-5 accent-[#C18D2D]" checked={ticketId === t._id} disabled={closed(t)} onChange={() => setTicketId(t._id)} />
+                      <input type="radio" name="ticket" className="h-5 w-5 accent-[#00D9FF]" checked={ticketId === t._id} disabled={closed(t)} onChange={() => setTicketId(t._id)} />
                     </span>
                     <ul className="mt-3 list-inside list-disc text-sm text-soft">{t.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
                     <span className="mt-3 text-xs text-white/50">
@@ -135,7 +135,7 @@ export default function Register() {
             )}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
               <button className="btn-ghost" onClick={() => go(0)}>Back</button>
-              <button className="btn-gold" disabled={!ticket || busy} onClick={submit}>
+              <button className="btn-primary" disabled={!ticket || busy} onClick={submit}>
                 {busy ? 'Submitting…' : 'Register'}
               </button>
             </div>
@@ -146,7 +146,7 @@ export default function Register() {
           <>
             <Confirmation booking={booking} />
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link className="btn-gold" to={`/booking/${booking.registrationId}`}>View my booking</Link>
+              <Link className="btn-primary" to={`/booking/${booking.registrationId}`}>View my booking</Link>
               <Link className="btn-ghost" to="/">Back to home</Link>
             </div>
           </>

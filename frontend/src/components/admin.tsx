@@ -126,7 +126,7 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
         if (f.type === 'checkbox') {
           return (
             <label key={f.name} className="flex min-h-[44px] items-center gap-3 text-sm">
-              <input type="checkbox" className="h-5 w-5 accent-[#C18D2D]" checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
+              <input type="checkbox" className="h-5 w-5 accent-[#00D9FF]" checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
               {f.label}
             </label>
           );
@@ -138,7 +138,7 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
               <div className="max-h-40 overflow-y-auto rounded-lg border border-white/15 p-2">
                 {f.options?.length ? f.options.map((o) => (
                   <label key={o.value} className="flex items-center gap-2 py-1.5 text-sm">
-                    <input type="checkbox" className="accent-[#C18D2D]" checked={values[f.name].includes(o.value)}
+                    <input type="checkbox" className="accent-[#00D9FF]" checked={values[f.name].includes(o.value)}
                       onChange={(e) => set(f.name, e.target.checked ? [...values[f.name], o.value] : values[f.name].filter((x: string) => x !== o.value))} />
                     {o.label}
                   </label>
@@ -167,7 +167,7 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
         );
       })}
       {error && <Alert>{error}</Alert>}
-      <button className="btn-gold w-full" disabled={busy}>{busy ? 'Working…' : submitLabel}</button>
+      <button className="btn-primary w-full" disabled={busy}>{busy ? 'Working…' : submitLabel}</button>
     </form>
   );
 }

@@ -1,3 +1,4 @@
+import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { useEvent } from '../context/EventContext';
@@ -36,29 +37,32 @@ export default function PublicLayout() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-navy/85 backdrop-blur-md">
-        <div className="container-x flex h-16 items-center justify-between gap-4">
+      <header className="sticky top-0 z-40 border-b border-purple2/25 bg-navy/75 backdrop-blur-xl">
+        <div className="container-x flex h-16 items-center justify-between gap-3">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-5 text-sm text-soft lg:flex xl:gap-7">
+          <nav aria-label="Main" className="hidden items-center gap-4 text-sm text-soft lg:flex xl:gap-7">
             {LINKS.map(([name, id]) => (
-              <Link key={id} to={`/#${id}`} className="hover:text-gold">{name}</Link>
+              <Link key={id} to={`/#${id}`} className="relative whitespace-nowrap py-2 transition after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-spectrum after:transition-transform hover:text-ice hover:after:scale-x-100">{name}</Link>
             ))}
           </nav>
           <div className="flex items-center gap-2">
-            <Link to="/login" className="px-2 text-sm text-soft hover:text-gold">Log in</Link>
-            <Link to="/register" className="btn-gold !min-h-[40px] !px-4">Book Your Seat</Link>
-            <button className="h-11 w-11 rounded-lg border border-white/15 lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <Link to="/login" className="btn-ghost hidden !min-h-[40px] !px-4 sm:inline-flex">Login</Link>
+            <Link to="/register" className="btn-primary hidden !min-h-[40px] whitespace-nowrap !px-4 min-[420px]:inline-flex">Book Your Seat</Link>
+            <button className="h-11 w-11 shrink-0 rounded-xl border border-soft/25 lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? '✕' : '☰'}
             </button>
           </div>
         </div>
         {open && (
-          <nav aria-label="Mobile" className="border-t border-white/10 bg-navy lg:hidden">
+          <nav aria-label="Mobile" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy lg:hidden">
             <div className="container-x flex flex-col py-2">
               {LINKS.map(([name, id]) => (
-                <Link key={id} to={`/#${id}`} onClick={() => setOpen(false)} className="py-3 text-soft hover:text-gold">{name}</Link>
+                <Link key={id} to={`/#${id}`} onClick={() => setOpen(false)} className="py-3 text-soft hover:text-neon">{name}</Link>
               ))}
-              <Link to="/register" className="btn-gold my-3">Register Now</Link>
+              <div className="grid grid-cols-2 gap-3 py-3">
+                <Link to="/login" className="btn-ghost">Login</Link>
+                <Link to="/register" className="btn-primary">Book Your Seat</Link>
+              </div>
             </div>
           </nav>
         )}
@@ -67,16 +71,18 @@ export default function PublicLayout() {
       {error && <div className="bg-red-500/15 px-4 py-2 text-center text-sm text-red-200">{error}</div>}
 
       <main className="flex-1">
-        <Outlet />
+        <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+          <Outlet />
+        </motion.div>
       </main>
 
-      <footer className="border-t border-white/10 py-10 text-sm text-white/55">
+      <footer className="border-t border-purple2/25 bg-slate2/40 py-10 text-sm text-soft">
         <div className="container-x flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <Link to="/#home" className="self-start sm:self-auto">
             <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-32 w-auto" />
           </Link>
           <p>Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
-          <Link to="/admin/login" className="hover:text-gold">Organizer sign in</Link>
+          <Link to="/admin/login" className="hover:text-neon">Organizer sign in</Link>
         </div>
       </footer>
     </div>

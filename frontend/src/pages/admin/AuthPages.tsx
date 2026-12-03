@@ -8,12 +8,13 @@ import { useAuth } from '../../context/AuthContext';
 import { errorMessage, post } from '../../services/api';
 
 const Shell = ({ title, children }: { title: string; children: ReactNode }) => (
-  <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(193,141,45,0.15),transparent_60%)] p-4">
+  <div className="flex min-h-screen items-center justify-center aurora p-4">
     <div className="glass w-full max-w-sm p-7">
+      <img src="/logo-mark.png" alt="Beyond" width={320} height={206} className="mb-5 h-16 w-auto" />
       <p className="eyebrow">AI Summit 2027 · Admin</p>
       <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
       {children}
-      <Link to="/" className="mt-6 block text-center text-sm text-white/50 hover:text-gold">← Back to website</Link>
+      <Link to="/" className="mt-6 block text-center text-sm text-white/50 hover:text-neon">← Back to website</Link>
     </div>
   </div>
 );
@@ -31,8 +32,8 @@ export function AdminLogin() {
         <Field label="Email" error={errors.email?.message}><input className="input" type="email" autoComplete="username" {...register('email')} /></Field>
         <Field label="Password" error={errors.password?.message}><input className="input" type="password" autoComplete="current-password" {...register('password')} /></Field>
         {error && <Alert>{error}</Alert>}
-        <button className="btn-gold w-full" disabled={isSubmitting}>{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
-        <Link to="/admin/forgot-password" className="block text-center text-sm text-gold">Forgot password?</Link>
+        <button className="btn-primary w-full" disabled={isSubmitting}>{isSubmitting ? 'Signing in…' : 'Sign in'}</button>
+        <Link to="/admin/forgot-password" className="block text-center text-sm text-neon">Forgot password?</Link>
       </form>
     </Shell>
   );
@@ -60,8 +61,8 @@ function SimpleForm({ title, label, type, button, send }: { title: string; label
       >
         <Field label={label}><input className="input" required type={type} minLength={type === 'password' ? 10 : undefined} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
         {result && <Alert tone={result.tone}>{result.text}</Alert>}
-        <button className="btn-gold w-full" disabled={busy}>{button}</button>
-        <Link to="/admin/login" className="block text-center text-sm text-gold">Go to sign in</Link>
+        <button className="btn-primary w-full" disabled={busy}>{button}</button>
+        <Link to="/admin/login" className="block text-center text-sm text-neon">Go to sign in</Link>
       </form>
     </Shell>
   );

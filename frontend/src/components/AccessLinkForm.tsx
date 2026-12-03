@@ -25,7 +25,7 @@ export default function AccessLinkForm() {
       <Field label="Registration email">
         <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </Field>
-      <button className="btn-gold w-full" disabled={busy}>{busy ? 'Sending…' : 'Email me my booking link'}</button>
+      <button className="btn-primary w-full" disabled={busy}>{busy ? 'Sending…' : 'Email me my booking link'}</button>
       {result && <Alert tone={result.tone}>{result.text}</Alert>}
     </form>
   );

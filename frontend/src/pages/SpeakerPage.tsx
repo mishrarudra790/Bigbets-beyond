@@ -9,7 +9,7 @@ export default function SpeakerPage() {
   const { data, loading, error, reload } = useFetch<Speaker>(`/speakers/${id}`);
   return (
     <div className="container-x max-w-3xl py-12">
-      <Link to="/#speakers" className="text-sm text-gold">← All speakers</Link>
+      <Link to="/#speakers" className="text-sm text-neon">← All speakers</Link>
       <Async loading={loading} error={error} retry={reload}>
         {data && (
           <article className="glass mt-5 p-6 sm:p-8">

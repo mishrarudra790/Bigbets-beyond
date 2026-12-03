@@ -60,7 +60,7 @@ export function SpeakersAdmin() {
   ];
   return (
     <>
-      <PageHead title="Speakers">{crud.writable && <button className="btn-gold" onClick={() => crud.setEditing({ order: 0 })}>Add speaker</button>}</PageHead>
+      <PageHead title="Speakers">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ order: 0 })}>Add speaker</button>}</PageHead>
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <Async loading={speakers.loading} error={speakers.error} retry={speakers.reload} empty={speakers.data ? false : undefined}>
         <DataTable
@@ -113,11 +113,11 @@ export function EventAdmin() {
 
   return (
     <>
-      <PageHead title="Event & Agenda">{crud.writable && <button className="btn-gold" onClick={() => crud.setEditing({ category: 'Keynote', startTime: event?.startTime, endTime: event?.endTime })}>Add session</button>}</PageHead>
+      <PageHead title="Event & Agenda">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ category: 'Keynote', startTime: event?.startTime, endTime: event?.endTime })}>Add session</button>}</PageHead>
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <div className="grid gap-6 xl:grid-cols-[22rem_1fr]">
         <section className="glass h-fit p-5">
-          <h2 className="mb-4 font-semibold">Event details {event && <span className={`ml-2 text-xs ${event.published ? 'text-emerald-300' : 'text-amber-200'}`}>{event.published ? 'Published' : 'Draft'}</span>}</h2>
+          <h2 className="mb-4 font-semibold">Event details {event && <span className={`ml-2 text-xs ${event.published ? 'text-emerald-300' : 'text-violet-300'}`}>{event.published ? 'Published' : 'Draft'}</span>}</h2>
           {event && crud.writable && (
             <EntityForm fields={eventFields} source={event} submitLabel="Save event"
               onSubmit={async (data) => { setSaved(false); await api.put('/event', data); await reloadPublic(); await Promise.all([sessions.reload(), speakers.reload(), rooms.reload()]); setSaved(true); }} />
@@ -208,7 +208,7 @@ export function RoomsAdmin() {
   ];
   return (
     <>
-      <PageHead title="Virtual Rooms">{crud.writable && <button className="btn-gold" onClick={() => crud.setEditing({ capacity: 25 })}>Create room</button>}</PageHead>
+      <PageHead title="Virtual Rooms">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ capacity: 25 })}>Create room</button>}</PageHead>
       <Async loading={rooms.loading} error={rooms.error} retry={rooms.reload} empty={rooms.data ? false : undefined}>
         <DataTable
           columns={['Room', 'Leader', 'Occupancy', 'Meeting link', 'Actions']}
@@ -218,7 +218,7 @@ export function RoomsAdmin() {
               r.name,
               r.leaderId?.name ?? '—',
               `${r.occupancy} / ${r.capacity}`,
-              r.meetingUrl ? 'Set' : <span className="text-amber-200">Missing</span>,
+              r.meetingUrl ? 'Set' : <span className="text-violet-300">Missing</span>,
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">
                 <button className="btn-sm" onClick={() => setViewing(r)}>Participants</button>
                 {crud.writable && <button className="btn-sm" onClick={() => crud.setEditing({ ...r, leaderId: r.leaderId?._id ?? '', sessionId: r.sessionId?._id ?? '' })}>Edit</button>}
@@ -251,7 +251,7 @@ export function TicketsAdmin() {
   };
   return (
     <>
-      <PageHead title="Tickets">{crud.writable && <button className="btn-gold" onClick={blank}>Create ticket</button>}</PageHead>
+      <PageHead title="Tickets">{crud.writable && <button className="btn-primary" onClick={blank}>Create ticket</button>}</PageHead>
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={tickets.data ? false : undefined}>
         <DataTable

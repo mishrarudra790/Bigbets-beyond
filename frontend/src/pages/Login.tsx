@@ -26,7 +26,9 @@ export default function Login() {
   }
 
   return (
-    <div className="container-x max-w-md py-12">
+    <div className="aurora">
+    <div className="container-x max-w-md py-14 sm:py-20">
+      <img src="/logo-mark.png" alt="" width={320} height={206} className="mb-6 h-20 w-auto" />
       <p className="eyebrow">Participants</p>
       <h1 className="h-section mb-8">Log in</h1>
       <form onSubmit={submit} className="glass space-y-4 p-5 sm:p-8">
@@ -37,9 +39,10 @@ export default function Login() {
           <input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
         </Field>
         {error && <Alert>{error}</Alert>}
-        <button className="btn-gold w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-        <p className="text-center text-sm text-soft">Not registered yet? <Link className="text-gold underline" to="/register">Register</Link></p>
+        <button className="btn-primary w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
+        <p className="text-center text-sm text-soft">Not registered yet? <Link className="text-neon underline" to="/register">Register</Link></p>
       </form>
+    </div>
     </div>
   );
 }

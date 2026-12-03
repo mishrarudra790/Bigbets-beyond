@@ -19,7 +19,7 @@ export function Bars({ title, items, empty }: { title: string; items: { label: s
         {items.map((i) => (
           <li key={i.label}>
             <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate">{i.label}</span><span className="shrink-0 text-white/50">{i.text}</span></div>
-            <div className="h-1.5 rounded bg-white/10"><div className="h-full rounded bg-gold" style={{ width: `${i.max ? Math.min(100, (i.value / i.max) * 100) : 0}%` }} /></div>
+            <div className="h-1.5 rounded bg-white/10"><div className="h-full rounded bg-spectrum" style={{ width: `${i.max ? Math.min(100, (i.value / i.max) * 100) : 0}%` }} /></div>
           </li>
         ))}
       </ul>

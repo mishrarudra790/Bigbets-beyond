@@ -89,7 +89,7 @@ export default function Registrations() {
           rows={(list.data ?? []).map((r) => ({
             key: r._id,
             cells: [
-              <button className="text-left hover:text-gold md:text-left" onClick={() => { setError(''); setSelected(r); }}>
+              <button className="text-left hover:text-neon md:text-left" onClick={() => { setError(''); setSelected(r); }}>
                 <span className="block font-medium underline decoration-white/20">{r.fullName}</span>
                 <span className="block break-all text-xs text-white/50">{r.email}</span>
               </button>,
@@ -116,7 +116,7 @@ export default function Registrations() {
               <div key={k} className="contents"><dt className="text-white/45">{k}</dt><dd className="break-all">{v}</dd></div>
             ))}
             <dt className="text-white/45">LinkedIn</dt>
-            <dd>{selected.linkedin ? <a className="break-all text-gold underline" href={selected.linkedin} target="_blank" rel="noopener noreferrer">{selected.linkedin}</a> : '—'}</dd>
+            <dd>{selected.linkedin ? <a className="break-all text-neon underline" href={selected.linkedin} target="_blank" rel="noopener noreferrer">{selected.linkedin}</a> : '—'}</dd>
             <dt className="text-white/45">Status</dt><dd><Badge value={selected.registrationStatus} /></dd>
           </dl>
           {can('manager') && selected.registrationStatus === 'approved' && (

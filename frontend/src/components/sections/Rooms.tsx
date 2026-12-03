@@ -13,22 +13,22 @@ export default function Rooms() {
   const bookings = Object.keys(savedBookings());
 
   return (
-    <section id="rooms" className="border-t border-white/5 bg-gradient-to-b from-charcoal/30 to-transparent py-20">
+    <section id="rooms" className="section section-alt">
       <div className="container-x">
         <SectionHead eyebrow="Virtual rooms" title="Leader-led, small by design" text="Each room is capped at 20–25 participants, so everyone has space to ask questions." />
         <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="Virtual rooms will be announced soon.">
           <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {data?.map((room) => (
-              <Reveal key={room._id} className="glass flex flex-col p-6">
+              <Reveal key={room._id} className="glass card-hover flex flex-col p-6">
                 <h3 className="text-lg font-semibold">{room.name}</h3>
-                {room.leaderId && <p className="text-sm text-gold">Led by {room.leaderId.name}</p>}
+                {room.leaderId && <p className="text-sm text-neon">Led by {room.leaderId.name}</p>}
                 <p className="mt-3 text-sm text-white/60">{room.description}</p>
                 <div className="mt-4">
                   <div className="mb-1.5 flex justify-between text-sm">
                     <span>{room.availableSeats ? `${room.availableSeats} seats available` : 'Room full'}</span>
                     <span className="text-white/50">Max {room.capacity}</span>
                   </div>
-                  <div className="h-1.5 rounded bg-white/10"><div className="h-full rounded bg-gold" style={{ width: `${(room.occupancy / room.capacity) * 100}%` }} /></div>
+                  <div className="h-1.5 rounded bg-white/10"><div className="h-full rounded bg-spectrum" style={{ width: `${(room.occupancy / room.capacity) * 100}%` }} /></div>
                 </div>
                 {room.qaInfo && <p className="mt-4 text-sm text-soft"><span className="text-white/45">Q&A: </span>{room.qaInfo}</p>}
                 <ul className="mt-3 space-y-1 text-sm text-soft">
@@ -50,12 +50,12 @@ export default function Rooms() {
           {bookings.length > 0 && (
             <div className="mb-6 space-y-2">
               {bookings.map((id) => (
-                <Link key={id} to={`/booking/${id}`} className="btn-gold w-full">Open booking {id}</Link>
+                <Link key={id} to={`/booking/${id}`} className="btn-primary w-full">Open booking {id}</Link>
               ))}
             </div>
           )}
           <AccessLinkForm />
-          <p className="mt-4 text-center text-sm text-white/50">Not registered yet? <Link to="/register" className="text-gold underline">Apply for a seat</Link></p>
+          <p className="mt-4 text-center text-sm text-white/50">Not registered yet? <Link to="/register" className="text-neon underline">Apply for a seat</Link></p>
         </Modal>
       )}
     </section>
