@@ -21,6 +21,7 @@ const schema = z.object({
   SMTP_PASS: z.string().default(''),
   MAIL_FROM: z.string().default('Virtual AI Event Summit <no-reply@example.com>'),
   CONTACT_EMAIL: z.string().default(''),
+  CRON_SECRET: z.string().default(''),
 });
 
 // A blank line in .env (KEY=) means "not set", so defaults still apply.

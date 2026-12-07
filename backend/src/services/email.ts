@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { EmailLog, getEvent } from '../models';
@@ -108,5 +109,7 @@ export function queueMail(job: () => Promise<unknown>) {
     .catch((err) => console.error('Email job failed', err))
     .finally(() => pending.delete(p));
   pending.add(p);
+  // On Vercel the function is otherwise frozen once the reply is sent. Does nothing elsewhere.
+  waitUntil(p);
 }
 export const flushMail = () => Promise.all([...pending]);

@@ -8,6 +8,9 @@ import * as tables from '../controllers/tables';
 import * as legal from '../controllers/legal';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
 import * as v from '../validators';
+import { env } from '../config/env';
+import { sendDueReminder } from '../services/scheduler';
+import { AppError } from '../utils';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
 
@@ -19,6 +22,16 @@ const owner = requireAdmin('superadmin');
 export const api = Router();
 
 api.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
+
+// Vercel Cron calls this with "Authorization: Bearer <CRON_SECRET>".
+api.get('/cron/reminder', async (req, res, next) => {
+  if (!env.CRON_SECRET || req.get('authorization') !== `Bearer ${env.CRON_SECRET}`) return next(new AppError(401, 'Not authorised', 'UNAUTHORISED'));
+  try {
+    res.json({ success: true, data: { sent: await sendDueReminder() } });
+  } catch (err) {
+    next(err);
+  }
+});
 
 api.post('/auth/login', limiter(10), validate(v.loginSchema), auth.login);
 api.post('/auth/logout', anyAdmin, auth.logout);
