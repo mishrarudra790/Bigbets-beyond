@@ -5,7 +5,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { connectDb } from '../src/config/db';
-import { Admin, EmailLog, Registration, Ticket } from '../src/models';
+import { Admin, ConsentRecord, EmailLog, Registration, Ticket } from '../src/models';
 import { flushMail } from '../src/services/email';
 import { randomToken } from '../src/utils';
 
@@ -21,6 +21,7 @@ const patch = (url: string, body: object) => admin.patch(url).set('X-CSRF-Token'
 const person = (email: string, ticketId: string) => ({
   fullName: 'Test Person', email, mobile: '+91 9876543210', country: 'India', organization: 'Test Org',
   designation: 'Engineer', linkedin: '', category: 'Student', ticketId, password: 'participant-pass',
+  acceptTerms: true, acceptPrivacy: true, termsVersion: 1, privacyVersion: 1, communicationConsent: false, recordingConsent: false,
 });
 
 let mainTicket = '';
@@ -149,6 +150,64 @@ describe('end-to-end workflow', () => {
     await request(app).get(`/api/tables/${tableId}/join`).set(auth).expect(404);
     await admin.delete(`/api/admin/tables/${tableId}`).set('X-CSRF-Token', csrf).expect(200);
     expect((await admin.get('/api/admin/tables')).body.data).toHaveLength(0);
+  });
+
+  it('requires consent, keeps an audit trail and asks again after a material update', async () => {
+    const id = (await post('/api/tickets', ticketBody('Legal', 10)).expect(201)).body.data._id;
+    const body = person('consent@example.com', id);
+    for (const missing of [{ acceptTerms: false }, { acceptPrivacy: undefined }]) {
+      const res = await request(app).post('/api/registrations').send({ ...body, ...missing }).expect(422);
+      expect(res.body.error.details[0].message).toMatch(/You must accept/);
+    }
+    await request(app).post('/api/registrations').send({ ...body, termsVersion: 9 }).expect(409);
+    expect(await Registration.countDocuments({ email: body.email })).toBe(0);
+
+    const reg = (await request(app).post('/api/registrations').send({ ...body, recordingConsent: true }).expect(201)).body.data;
+    const auth = { 'X-Access-Token': reg.accessToken, 'X-Registration-Id': reg.registrationId };
+    const url = `/api/registrations/${reg.registrationId}/consent`;
+    const first = (await ConsentRecord.findOne({ registrationId: reg.registrationId }))!;
+    expect(first).toMatchObject({ termsVersion: 1, privacyVersion: 1, recordingConsent: true, communicationConsent: false, action: 'registration' });
+    expect(first.userId).toBeTruthy();
+    expect(reg.consent.needsAcceptance).toBe(false);
+
+    await admin.patch(url).set('X-CSRF-Token', csrf).send({ communicationConsent: true, recordingConsent: true }).expect(401);
+    await request(app).patch(url).set(auth).send({ communicationConsent: true, recordingConsent: false }).expect(200);
+    expect(await ConsentRecord.countDocuments({ registrationId: reg.registrationId })).toBe(2);
+
+    const terms = { baseVersion: 1, title: 'Terms & Conditions', content: 'Updated terms text that is long enough to pass the minimum length check.', requiresReacceptance: false };
+    await request(app).post('/api/admin/policies/terms').send(terms).expect(401);
+    await post('/api/admin/policies/terms', terms).expect(201);
+    await post('/api/admin/policies/terms', terms).expect(409); // stale base version
+    await request(app).get('/api/tables').set(auth).expect(200); // minor change: nothing to re-accept
+
+    await post('/api/admin/policies/terms', { ...terms, baseVersion: 2, requiresReacceptance: true }).expect(201);
+    expect((await request(app).get('/api/tables').set(auth).expect(403)).body.error.code).toBe('CONSENT_REQUIRED');
+    await request(app).patch(url).set(auth).send({ communicationConsent: true, recordingConsent: true }).expect(409);
+    const accept = { acceptTerms: true, acceptPrivacy: true, termsVersion: 3, privacyVersion: 1, communicationConsent: true, recordingConsent: false };
+    await request(app).post(url).set(auth).send({ ...accept, termsVersion: 1 }).expect(409);
+    await request(app).post(url).set(auth).send(accept).expect(200);
+    await request(app).get('/api/tables').set(auth).expect(200);
+    expect(await ConsentRecord.countDocuments({ registrationId: reg.registrationId })).toBe(3);
+
+    const versions = (await admin.get('/api/admin/policies').expect(200)).body.data.versions;
+    expect(versions.filter((v: any) => v.type === 'terms').map((v: any) => v.version)).toEqual([3, 2, 1]);
+    expect((await admin.get('/api/admin/consents?search=consent%40').expect(200)).body.meta.total).toBe(3);
+    await request(app).get('/api/admin/consents').expect(401);
+    expect((await admin.get('/api/admin/reports?type=consents&format=csv').expect(200)).text).toContain('consent@example.com');
+
+    // Later tests register with version 1.
+    await mongoose.connection.collection('policies').deleteMany({ type: 'terms', version: { $gt: 1 } });
+  });
+
+  it('keeps payment terms hidden until paid registration is properly enabled', async () => {
+    const paid = (body: object) => admin.put('/api/admin/paid-registration').set('X-CSRF-Token', csrf).send(body);
+    await paid({ enabled: true }).expect(409);
+    await paid({ enabled: true, gatewayApproved: true }).expect(409); // still the default refund policy
+    await post('/api/admin/policies/refund', { baseVersion: 1, title: 'Refunds', content: 'Our approved cancellation text, long enough to pass validation rules.', paymentContent: 'Approved payment terms.' }).expect(201);
+    expect((await request(app).get('/api/legal')).body.data.policies.refund.paymentContent).toBe('');
+    await paid({ enabled: true, gatewayApproved: true }).expect(200);
+    expect((await request(app).get('/api/legal')).body.data.policies.refund.paymentContent).toBe('Approved payment terms.');
+    await paid({ enabled: false }).expect(200);
   });
 
   it('never assigns more people than a room holds', async () => {

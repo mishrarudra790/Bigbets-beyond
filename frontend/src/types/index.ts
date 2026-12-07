@@ -25,5 +25,9 @@ export interface Booking {
   registrationId: string; fullName: string; email: string; ticket: string;
   registrationStatus: string; confirmed: boolean; room: { id: string; name: string } | null;
   eventName: string; eventDate: string;
+  consent: { needsAcceptance: boolean; communication: boolean; recording: boolean };
 }
 export interface AdminUser { name: string; email: string; role: 'superadmin' | 'manager' | 'viewer'; csrfToken: string }
+export type PolicyType = 'terms' | 'privacy' | 'refund' | 'disclaimer';
+export interface Policy { type: PolicyType; version: number; title: string; content: string; paymentContent: string; publishedAt: string }
+export interface Legal { paidRegistrationEnabled: boolean; policies: Record<PolicyType, Policy> }

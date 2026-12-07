@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
 import ExcelJS from 'exceljs';
-import { Admin, AuditLog, ContactMessage, EmailLog, Registration, Room, Ticket } from '../models';
+import { Admin, AuditLog, ConsentRecord, ContactMessage, EmailLog, Registration, Room, Ticket } from '../models';
 import { audit } from '../middleware';
 import { broadcast } from '../services/scheduler';
 import { AppError, handler, ok } from '../utils';
@@ -51,6 +51,13 @@ async function buildReport(type: string): Promise<Table> {
     return {
       columns: ['Registration ID', 'Name', 'Email', 'Mobile', 'Country', 'Organization', 'Designation', 'Category', 'LinkedIn', 'Ticket', 'Room', 'Registration status', 'Created'],
       rows: regs.map((r) => [r.registrationId, r.fullName, r.email, r.mobile, r.country, r.organization, r.designation, r.category, r.linkedin, r.ticketId?.name, r.roomId?.name, r.registrationStatus, r.createdAt]),
+    };
+  }
+  if (type === 'consents') {
+    const records = await ConsentRecord.find().sort({ acceptedAt: 1 });
+    return {
+      columns: ['User ID', 'Registration ID', 'Email', 'Terms version', 'Privacy version', 'Communication consent', 'Recording consent', 'Action', 'Accepted at (UTC)', 'IP address', 'Browser'],
+      rows: records.map((c) => [String(c.userId), c.registrationId, c.email, c.termsVersion, c.privacyVersion, c.communicationConsent ? 'yes' : 'no', c.recordingConsent ? 'yes' : 'no', c.action, c.acceptedAt, c.ip, c.userAgent]),
     };
   }
   if (type === 'countries') {

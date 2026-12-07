@@ -21,6 +21,18 @@ const date = z.coerce.date();
 
 export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI Expert / Researcher', 'Student', 'Other'] as const;
 
+const version = z.coerce.number().int().min(1);
+const mustAccept = (what: string) => z.literal(true, { error: `You must accept the ${what} to continue` });
+const acceptance = {
+  acceptTerms: mustAccept('Terms & Conditions'),
+  acceptPrivacy: mustAccept('Privacy Policy'),
+  termsVersion: version,
+  privacyVersion: version,
+  // Optional consents: never assumed.
+  communicationConsent: z.boolean().default(false),
+  recordingConsent: z.boolean().default(false),
+};
+
 export const registrationSchema = z.object({
   fullName: text(100, 2),
   email,
@@ -32,6 +44,7 @@ export const registrationSchema = z.object({
   category: z.enum(CATEGORIES),
   ticketId: objectId,
   password: z.string().min(8, 'Use at least 8 characters').max(72),
+  ...acceptance,
 });
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
@@ -119,6 +132,16 @@ export const eventSchema = z
   })
   .refine((s) => s.endTime > s.startTime, { message: 'End must be after start', path: ['endTime'] });
 
+export const consentSchema = z.object(acceptance);
+export const preferencesSchema = z.object({ communicationConsent: z.boolean(), recordingConsent: z.boolean() });
+export const policySchema = z.object({
+  baseVersion: version,
+  title: text(150),
+  content: text(40000, 50),
+  paymentContent: optionalText(15000),
+  requiresReacceptance: z.boolean().default(false),
+});
+export const paidRegistrationSchema = z.object({ enabled: z.boolean(), gatewayApproved: z.boolean().default(false) });
 export const contactSchema = z.object({ name: text(100, 2), email, subject: text(150), message: text(3000, 10) });
 export const adminUserSchema = z.object({ name: text(100), email, password, role: z.enum(['superadmin', 'manager', 'viewer']) });
 export const broadcastSchema = z.object({ type: z.enum(['event_reminder', 'joining_instructions']) });

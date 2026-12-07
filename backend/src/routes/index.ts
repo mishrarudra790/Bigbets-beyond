@@ -5,6 +5,7 @@ import * as admin from '../controllers/admin';
 import * as booking from '../controllers/bookings';
 import * as content from '../controllers/content';
 import * as tables from '../controllers/tables';
+import * as legal from '../controllers/legal';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
 import * as v from '../validators';
 
@@ -36,6 +37,14 @@ api.get('/registrations', anyAdmin, validate(v.registrationQuery, 'query'), book
 api.get('/registrations/:id', limiter(300), booking.getRegistration);
 api.get('/registrations/:id/join', limiter(60), booking.joinRoom);
 api.patch('/registrations/:id/status', manager, id, validate(v.statusSchema), booking.updateStatus);
+
+api.get('/legal', legal.getLegal);
+api.post('/registrations/:id/consent', limiter(30), validate(v.consentSchema), legal.acceptPolicies);
+api.patch('/registrations/:id/consent', limiter(30), validate(v.preferencesSchema), legal.updatePreferences);
+api.get('/admin/policies', anyAdmin, legal.adminPolicies);
+api.post('/admin/policies/:type', manager, validate(v.policySchema), legal.publishPolicy);
+api.put('/admin/paid-registration', owner, validate(v.paidRegistrationSchema), legal.setPaidRegistration);
+api.get('/admin/consents', anyAdmin, legal.listConsents);
 
 api.get('/speakers', content.listSpeakers);
 api.get('/speakers/:id', id, content.getSpeaker);

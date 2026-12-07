@@ -5,6 +5,7 @@ import { audit, readAdmin } from '../middleware';
 import { createRegistration, isConfirmed, setRegistrationStatus } from '../services/booking';
 import { BCRYPT_ROUNDS } from './auth';
 import { sendMail } from '../services/email';
+import { assertConsent, needsAcceptance, requestMeta } from '../services/legal';
 import { AppError, accessToken, bookingUrl, escapeRegex, handler, notFound, ok, safeEqual } from '../utils';
 
 /** Participants prove ownership with the private token from their link; admins use their session. */
@@ -26,6 +27,11 @@ async function publicView(registrationId: string) {
     ticket: reg.ticketId?.name ?? '',
     registrationStatus: reg.registrationStatus,
     confirmed: isConfirmed(reg),
+    consent: {
+      needsAcceptance: await needsAcceptance(reg),
+      communication: Boolean(reg.consent?.communication),
+      recording: Boolean(reg.consent?.recording),
+    },
     room: reg.roomId ? { id: reg.roomId._id, name: reg.roomId.name } : null,
     eventName: event.name,
     eventDate: event.startTime,
@@ -33,7 +39,7 @@ async function publicView(registrationId: string) {
 }
 
 export const register = handler(async (req, res) => {
-  const reg = await createRegistration(req.body);
+  const reg = await createRegistration(req.body, requestMeta(req));
   ok(res, { ...(await publicView(reg.registrationId)), accessToken: accessToken(reg.registrationId) }, 201);
 });
 
@@ -109,6 +115,7 @@ export const joinRoom = handler(async (req, res) => {
   const reg = await Registration.findOne({ registrationId: id });
   if (!reg) throw notFound('Registration');
   if (!isConfirmed(reg)) throw new AppError(403, 'Your booking is not confirmed yet', 'NOT_ELIGIBLE');
+  await assertConsent(reg);
   const room = await Room.findOne({ _id: reg.roomId, assignedParticipants: reg._id }).populate('leaderId', 'name');
   if (!room) throw new AppError(403, 'You have not been assigned to a room yet', 'NO_ROOM');
   if (!room.meetingUrl) throw new AppError(409, 'The joining link has not been published yet. Please check back closer to the event.', 'NO_LINK');

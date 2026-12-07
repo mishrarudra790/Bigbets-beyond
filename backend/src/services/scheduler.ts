@@ -1,9 +1,9 @@
 import { EventSettings, Registration, getEvent } from '../models';
 import { notifyEvent, queueMail } from './email';
 
-/** Emails every confirmed participant. Returns the number queued. */
+/** Emails every confirmed participant who has not declined event updates. Returns the number queued. */
 export async function broadcast(type: 'event_reminder' | 'joining_instructions') {
-  const regs = await Registration.find({ registrationStatus: 'approved' }).populate<{ roomId: any }>('roomId', 'name');
+  const regs = await Registration.find({ registrationStatus: 'approved', 'consent.communication': { $ne: false } }).populate<{ roomId: any }>('roomId', 'name');
   queueMail(async () => {
     // Sequential on purpose to stay within SMTP rate limits.
     for (const reg of regs) await notifyEvent(type, reg, reg.roomId?.name);

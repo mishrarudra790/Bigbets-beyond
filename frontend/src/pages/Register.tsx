@@ -4,11 +4,12 @@ import { useForm } from 'react-hook-form';
 import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import Confirmation from '../components/Confirmation';
+import { ConsentSection, NO_CONSENT, consentPayload } from '../components/Legal';
 import { Alert, Async, Field } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, post, saveBooking } from '../services/api';
-import type { Booking, Ticket } from '../types';
+import type { Booking, Legal, Ticket } from '../types';
 import { day } from '../utils/format';
 
 export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI Expert / Researcher', 'Student', 'Other'] as const;
@@ -31,6 +32,9 @@ const STEPS = ['Personal details', 'Ticket', 'Confirmation'];
 export default function Register() {
   const { event } = useEvent();
   const tickets = useFetch<Ticket[]>('/tickets');
+  const legal = useFetch<Legal>('/legal');
+  const [consent, setConsent] = useState(NO_CONSENT);
+  const [consentTried, setConsentTried] = useState(false);
   const [step, setStep] = useState(0);
   const [ticketId, setTicketId] = useState('');
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -49,15 +53,21 @@ export default function Register() {
   };
 
   async function submit() {
+    if (!(consent.acceptTerms && consent.acceptPrivacy)) return setConsentTried(true);
     setBusy(true);
     setError('');
     setDuplicate(false);
     try {
-      const result = await post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId });
+      const result = await post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId, ...consentPayload(consent, legal.data!) });
       saveBooking(result.registrationId, result.accessToken);
       setBooking(result);
       go(2);
     } catch (e: any) {
+      // New policy text has to be read and accepted again.
+      if (e?.response?.data?.error?.code === 'POLICY_UPDATED') {
+        setConsent({ ...consent, acceptTerms: false, acceptPrivacy: false });
+        legal.reload();
+      }
       setDuplicate(e?.response?.data?.error?.code === 'DUPLICATE_REGISTRATION');
       setError(errorMessage(e));
       tickets.reload();
@@ -127,6 +137,11 @@ export default function Register() {
                 ))}
               </div>
             </Async>
+            <div className="mt-6">
+              <Async loading={legal.loading} error={legal.error} retry={legal.reload} empty={legal.data ? false : undefined}>
+                {legal.data && <ConsentSection legal={legal.data} values={consent} onChange={setConsent} showErrors={consentTried} />}
+              </Async>
+            </div>
             {error && (
               <div className="mt-4 space-y-3">
                 <Alert>{error}</Alert>
@@ -135,7 +150,7 @@ export default function Register() {
             )}
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
               <button className="btn-ghost" onClick={() => go(0)}>Back</button>
-              <button className="btn-primary" disabled={!ticket || busy} onClick={submit}>
+              <button className="btn-primary" disabled={!ticket || !legal.data || busy} onClick={submit}>
                 {busy ? 'Submitting…' : 'Register'}
               </button>
             </div>

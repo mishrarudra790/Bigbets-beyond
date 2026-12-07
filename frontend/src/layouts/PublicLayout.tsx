@@ -84,6 +84,11 @@ export default function PublicLayout() {
           <p>Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
           <Link to="/admin/login" className="hover:text-neon">Organizer sign in</Link>
         </div>
+        <nav aria-label="Legal" className="container-x mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5">
+          {[['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'], ['/refund-policy', 'Cancellation & Refunds'], ['/disclaimer', 'Disclaimer']].map(([to, name]) => (
+            <Link key={to} to={to} className="py-1 hover:text-neon">{name}</Link>
+          ))}
+        </nav>
       </footer>
     </div>
   );

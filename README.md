@@ -60,4 +60,4 @@ Participants log in with email and password, or open the private link sent by em
 - Email is sent from the API process with no retry queue. Failures appear in **Activity → Email log**.
 - The 24-hour reminder runs inside the API, so use an always-on instance.
 - Admin users can be added but not edited or removed from the dashboard (`init-admin` resets a super admin).
-- No privacy policy or terms pages. Add them before going live.
+- The policy pages ship with draft text. Have it reviewed, then publish your own versions in **Admin → Legal** before going live.

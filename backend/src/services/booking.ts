@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import { BCRYPT_ROUNDS } from '../controllers/auth';
 import { AppError, newRegistrationId, notFound, transaction } from '../utils';
 import { notifyRegistration, notifyRoom, queueMail } from './email';
+import { assertCurrentVersions, recordConsent } from './legal';
 import type { RegistrationInput } from '../validators';
 
 export const isConfirmed = (r: { registrationStatus: string }) => r.registrationStatus === 'approved';
@@ -19,11 +20,13 @@ export async function releaseSeat(reg: { seatAllocated: boolean; ticketId: Id },
   reg.seatAllocated = false;
 }
 
-export async function createRegistration(input: RegistrationInput) {
+export async function createRegistration(input: RegistrationInput, meta: { ip?: string; userAgent?: string } = {}) {
   const event = await getEvent();
   if (!event.published) throw new AppError(403, 'Registration is not open yet', 'REGISTRATION_CLOSED');
 
-  const { password, ...details } = input;
+  const { password, acceptTerms, acceptPrivacy, termsVersion, privacyVersion, communicationConsent, recordingConsent, ...details } = input;
+  await assertCurrentVersions(termsVersion, privacyVersion);
+  const consent = { termsVersion, privacyVersion, communication: communicationConsent, recording: recordingConsent };
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
   try {
@@ -38,12 +41,14 @@ export async function createRegistration(input: RegistrationInput) {
         [{
           ...details,
           passwordHash,
+          consent: { ...consent, acceptedAt: new Date() },
           registrationId: newRegistrationId(),
           registrationStatus: 'approved',
           seatAllocated: true,
         }],
         { session },
       );
+      await recordConsent(reg, consent, 'registration', meta, session);
       return reg;
     });
     queueMail(async () => {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import AccessLinkForm from '../components/AccessLinkForm';
 import Confirmation from '../components/Confirmation';
+import ConsentManager from '../components/ConsentManager';
 import { Alert, Spinner } from '../components/ui';
 import { errorMessage, forgetBooking, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
@@ -61,7 +62,8 @@ export default function BookingPage() {
         ) : (
           <div className="space-y-6">
             <Confirmation booking={booking} />
-            {booking.confirmed && (
+            <ConsentManager key={String(booking.consent.needsAcceptance)} booking={booking} token={token} onSaved={load} />
+            {booking.confirmed && !booking.consent.needsAcceptance && (
               <div className="space-y-3 border-t border-white/10 pt-5">
                 <Link className="btn-ghost w-full" to="/#rooms">Visit virtual rooms</Link>
                 {!join && <button className="btn-primary w-full" onClick={joinRoom}>Join room</button>}

@@ -57,6 +57,7 @@ export interface FieldDef {
   min?: number;
   max?: number;
   step?: number;
+  rows?: number;
 }
 
 type Values = Record<string, any>;
@@ -150,7 +151,7 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
         return (
           <Field key={f.name} label={f.label} hint={f.type === 'datetime' ? 'Indian Standard Time (IST)' : f.hint}>
             {f.type === 'textarea' || f.type === 'lines' ? (
-              <textarea rows={4} {...common} />
+              <textarea rows={f.rows ?? 4} {...common} />
             ) : f.type === 'select' ? (
               <select {...common}>
                 {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}

@@ -16,7 +16,7 @@ async function download(type: string, format: 'csv' | 'xlsx') {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const ExportButtons = ({ type, onError }: { type: string; onError: (m: string) => void }) => (
+export const ExportButtons = ({ type, onError }: { type: string; onError: (m: string) => void }) => (
   <>
     {(['csv', 'xlsx'] as const).map((f) => (
       <button key={f} className="btn-sm" onClick={() => download(type, f).catch((e) => onError(errorMessage(e)))}>{f === 'csv' ? 'CSV' : 'Excel'}</button>
@@ -33,7 +33,7 @@ export function Reports() {
       <PageHead title="Reports" />
       {error && <div className="mb-4"><Alert>{error}</Alert></div>}
       <div className="grid gap-4 sm:grid-cols-2">
-        {[['registrations', 'Registrations export']].map(([type, title]) => (
+        {[['registrations', 'Registrations export'], ['consents', 'Consent records export']].map(([type, title]) => (
           <div key={type} className="glass flex items-center justify-between gap-3 p-5">
             <span className="font-semibold">{title}</span>
             <span className="flex gap-2"><ExportButtons type={type} onError={setError} /></span>

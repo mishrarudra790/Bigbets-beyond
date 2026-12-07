@@ -4,6 +4,7 @@ import AdminLayout from '../../layouts/AdminLayout';
 import { AdminLogin, ForgotPassword, ResetPassword } from './AuthPages';
 import { EventAdmin, RoomsAdmin, SpeakersAdmin, TicketsAdmin } from './Content';
 import { ActivityAdmin, Reports } from './Operations';
+import LegalAdmin from './Legal';
 import Overview from './Overview';
 import Registrations from './Registrations';
 import TablesAdmin from './Tables';
@@ -22,6 +23,7 @@ export default function AdminApp() {
           <Route path="event" element={<EventAdmin />} />
           <Route path="rooms" element={<RoomsAdmin />} />
           <Route path="tables" element={<TablesAdmin />} />
+          <Route path="legal" element={<LegalAdmin />} />
           <Route path="tickets" element={<TicketsAdmin />} />
           <Route path="reports" element={<Reports />} />
           <Route path="activity" element={<ActivityAdmin />} />

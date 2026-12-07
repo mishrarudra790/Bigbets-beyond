@@ -68,6 +68,19 @@ While the event is unpublished, speakers, agenda, rooms and tickets return empty
 
 Card: `name, designation, organization, description, image, meetingUrl, enabled, order`
 
+## Legal and consent
+| Method | Path | Auth |
+|---|---|---|
+| GET | /legal | Public: current policies |
+| POST | /registrations/:id/consent | Participant: accept current versions |
+| PATCH | /registrations/:id/consent | Participant: change optional consents |
+| GET | /admin/policies | Admin: all versions |
+| POST | /admin/policies/:type (`terms, privacy, refund, disclaimer`) | Admin [manager] |
+| PUT | /admin/paid-registration | Admin [superadmin] |
+| GET | /admin/consents, /admin/reports?type=consents | Admin |
+
+`POST /registrations` also requires `acceptTerms, acceptPrivacy, termsVersion, privacyVersion`, and takes optional `communicationConsent, recordingConsent`.
+
 ## Event and contact
 | Method | Path | Auth |
 |---|---|---|

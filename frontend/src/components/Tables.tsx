@@ -15,6 +15,7 @@ export default function Tables() {
   const [error, setError] = useState('');
   const [joinError, setJoinError] = useState('');
   const [joining, setJoining] = useState('');
+  const [mustAccept, setMustAccept] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -26,6 +27,10 @@ export default function Tables() {
         setSession(entry);
         break;
       } catch (e: any) {
+        if (e?.response?.data?.error?.code === 'CONSENT_REQUIRED') {
+          setMustAccept(entry[0]);
+          break;
+        }
         if (![401, 403].includes(e?.response?.status)) {
           setError(errorMessage(e));
           break;
@@ -55,6 +60,15 @@ export default function Tables() {
     } finally {
       setJoining('');
     }
+  }
+
+  if (mustAccept) {
+    return (
+      <div className="glass px-6 py-10 text-center">
+        <p className="text-soft">Our policies have been updated. Please accept them to see the tables.</p>
+        <Link to={`/booking/${mustAccept}`} className="btn-primary mt-5">Review and accept</Link>
+      </div>
+    );
   }
 
   if (!loading && !error && !session) {

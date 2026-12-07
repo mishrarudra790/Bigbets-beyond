@@ -6,6 +6,8 @@ export const ROLES = ['superadmin', 'manager', 'viewer'] as const;
 export type Role = (typeof ROLES)[number];
 
 export const REG_STATUS = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export const POLICY_TYPES = ['terms', 'privacy', 'refund', 'disclaimer'] as const;
+export type PolicyType = (typeof POLICY_TYPES)[number];
 
 const adminSchema = new Schema(
   {
@@ -36,6 +38,21 @@ const registrationSchema = new Schema(
     ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket', required: true },
     roomId: ref('Room'),
     registrationStatus: { type: String, enum: REG_STATUS, required: true },
+    // The latest choices; the full history is in ConsentRecord.
+    consent: {
+      termsVersion: Number,
+      privacyVersion: Number,
+      communication: Boolean,
+      recording: Boolean,
+      acceptedAt: Date,
+    },
+    // Reserved for a future payment gateway. Never holds card or UPI details.
+    payment: {
+      status: { type: String, enum: ['not_required', 'pending', 'paid', 'failed'], default: 'not_required' },
+      transactionId: { type: String, default: '' },
+      refundStatus: { type: String, enum: ['none', 'requested', 'processed', 'rejected'], default: 'none' },
+      paidAt: Date,
+    },
     // True while this registration occupies one unit of ticket inventory.
     seatAllocated: { type: Boolean, default: false },
     // Only one active registration per email address.
@@ -139,10 +156,45 @@ const eventSchema = new Schema(
     },
     contactEmail: { type: String, default: '' },
     published: { type: Boolean, default: false },
+    paidRegistrationEnabled: { type: Boolean, default: false },
     reminderSentAt: Date,
   },
   { timestamps: true },
 );
+
+// Published versions are immutable: editing a policy creates the next version.
+const policySchema = new Schema(
+  {
+    type: { type: String, enum: POLICY_TYPES, required: true },
+    version: { type: Number, required: true },
+    title: { type: String, required: true },
+    content: { type: String, required: true },
+    paymentContent: { type: String, default: '' },
+    requiresReacceptance: { type: Boolean, default: false },
+    isDefault: { type: Boolean, default: false },
+    publishedByEmail: { type: String, default: '' },
+  },
+  { timestamps: true },
+);
+policySchema.index({ type: 1, version: 1 }, { unique: true });
+
+const consentSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: 'Registration', required: true, index: true },
+    registrationId: { type: String, required: true },
+    email: { type: String, required: true },
+    termsVersion: { type: Number, required: true },
+    privacyVersion: { type: Number, required: true },
+    communicationConsent: { type: Boolean, required: true },
+    recordingConsent: { type: Boolean, required: true },
+    action: { type: String, enum: ['registration', 'reacceptance', 'preferences_update'], required: true },
+    acceptedAt: { type: Date, required: true },
+    ip: String,
+    userAgent: String,
+  },
+  { versionKey: false },
+);
+consentSchema.index({ acceptedAt: -1 });
 
 const auditSchema = new Schema(
   { adminId: ref('Admin'), adminEmail: String, action: String, target: String, detail: Schema.Types.Mixed, ip: String },
@@ -158,6 +210,8 @@ export const Speaker = model('Speaker', speakerSchema);
 export const Session = model('Session', sessionSchema);
 export const Room = model('Room', roomSchema);
 export const Table = model('Table', tableSchema);
+export const Policy = model('Policy', policySchema);
+export const ConsentRecord = model('ConsentRecord', consentSchema);
 export const Ticket = model('Ticket', ticketSchema);
 export const EventSettings = model('EventSettings', eventSchema);
 export const AuditLog = model('AuditLog', auditSchema);
@@ -165,7 +219,7 @@ export const EmailLog = model('EmailLog', emailLogSchema);
 export const Upload = model('Upload', uploadSchema);
 export const ContactMessage = model('ContactMessage', messageSchema);
 
-export const all = { Admin, Registration, Speaker, Session, Room, Table, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage };
+export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage };
 export type Id = Types.ObjectId | string;
 
 export async function getEvent() {
