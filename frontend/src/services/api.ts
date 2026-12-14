@@ -35,12 +35,15 @@ export function savedBookings(): Record<string, string> {
     return {};
   }
 }
+// Tells the header (and other tabs' listeners) that the saved bookings changed.
+const changed = () => window.dispatchEvent(new Event('summit:bookings'));
 export function saveBooking(id: string, token: string) {
   try {
     localStorage.setItem(KEY, JSON.stringify({ ...savedBookings(), [id]: token }));
   } catch {
     /* private browsing: the emailed link still works */
   }
+  changed();
 }
 export function forgetBooking(id: string) {
   try {
@@ -49,5 +52,6 @@ export function forgetBooking(id: string) {
   } catch {
     /* nothing was stored */
   }
+  changed();
 }
 export const tokenHeader = (token: string) => ({ headers: { 'X-Access-Token': token } });

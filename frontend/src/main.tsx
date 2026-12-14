@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { Spinner } from './components/ui';
 import { EventProvider } from './context/EventContext';
+import { ParticipantProvider } from './context/ParticipantContext';
 import PublicLayout from './layouts/PublicLayout';
 import BookingPage from './pages/BookingPage';
 import Home from './pages/Home';
@@ -28,6 +29,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <MotionConfig reducedMotion="user">
         <EventProvider>
+         <ParticipantProvider>
           <Suspense fallback={<Spinner />}>
             <Routes>
               <Route element={<PublicLayout />}>
@@ -45,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="admin/*" element={<AdminApp />} />
             </Routes>
           </Suspense>
+         </ParticipantProvider>
         </EventProvider>
       </MotionConfig>
     </BrowserRouter>
