@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import Confirmation from '../components/Confirmation';
 import { ConsentSection, NO_CONSENT, consentPayload } from '../components/Legal';
@@ -35,6 +35,7 @@ export default function Register() {
   const legal = useFetch<Legal>('/legal');
   const [consent, setConsent] = useState(NO_CONSENT);
   const [consentTried, setConsentTried] = useState(false);
+  const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [ticketId, setTicketId] = useState('');
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -60,6 +61,11 @@ export default function Register() {
     try {
       const result = await post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId, ...consentPayload(consent, legal.data!) });
       saveBooking(result.registrationId, result.accessToken);
+      // A confirmed booking goes straight to the ticket on the booking page. Anything else keeps the status card.
+      if (result.confirmed && result.registrationStatus === 'approved') {
+        navigate(`/booking/${result.registrationId}`);
+        return;
+      }
       setBooking(result);
       go(2);
     } catch (e: any) {
