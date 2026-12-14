@@ -67,35 +67,34 @@ export function Check({ checked, onChange, title, invalid, children }: { checked
 
 const link = 'font-semibold text-neon underline underline-offset-2';
 
-/** The consent card. Nothing is ever pre-selected by this component. */
+/** The consent card: one tick agrees to everything listed. Nothing is pre-selected by this component. */
 export function ConsentSection({ legal, values, onChange, showErrors }: { legal: Legal; values: ConsentValues; onChange: (v: ConsentValues) => void; showErrors: boolean }) {
   const [open, setOpen] = useState<PolicyType | null>(null);
-  const set = (key: keyof ConsentValues) => (v: boolean) => onChange({ ...values, [key]: v });
   // Opens over the form so that nothing typed is lost.
   const read = (type: PolicyType, text: string) => (
-    <button type="button" className={link} onClick={(e) => { e.preventDefault(); setOpen(type); }}>{text}</button>
+    <button type="button" className={`${link} text-left`} onClick={(e) => { e.preventDefault(); setOpen(type); }}>{text}</button>
   );
+  const checked = values.acceptTerms && values.acceptPrivacy && values.communicationConsent && values.recordingConsent;
   const missing = showErrors && !(values.acceptTerms && values.acceptPrivacy);
+  const agree = (v: boolean) => onChange({ acceptTerms: v, acceptPrivacy: v, communicationConsent: v, recordingConsent: v });
 
   return (
     <fieldset className="space-y-3 rounded-2xl border border-purple2/30 bg-navy/40 p-4 sm:p-5">
       <legend className="px-2 font-display text-lg font-semibold">Terms &amp; Conditions and Consent</legend>
-      <p className="text-xs font-semibold uppercase tracking-widest text-neon">Required <span aria-hidden>*</span></p>
-      <Check title="Terms & Conditions *" checked={values.acceptTerms} onChange={set('acceptTerms')} invalid={showErrors && !values.acceptTerms}>
-        I have read and agree to the {read('terms', 'Terms & Conditions')} of AI Summit 2027.
-      </Check>
-      <Check title="Privacy Policy *" checked={values.acceptPrivacy} onChange={set('acceptPrivacy')} invalid={showErrors && !values.acceptPrivacy}>
-        I acknowledge that my personal information will be collected and processed according to the {read('privacy', 'Privacy Policy')}.
-      </Check>
-      {missing && <Alert>Please accept the Terms &amp; Conditions and the Privacy Policy to continue.</Alert>}
-
-      <p className="border-t border-white/10 pt-3 text-xs font-semibold uppercase tracking-widest text-soft">Optional</p>
-      {OPTIONAL_CONSENTS.map(([key, title, text, note]) => (
-        <Check key={key} title={title} checked={values[key]} onChange={set(key)}>
-          {text}
-          <span className="mt-1 block text-xs text-soft/80">{note}</span>
-        </Check>
-      ))}
+      <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition hover:border-neon/60 ${missing ? 'border-red-400/60' : 'border-white/10'}`}>
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#00D9FF]" checked={checked} aria-invalid={missing} onChange={(e) => agree(e.target.checked)} />
+        <span className="min-w-0 text-sm">
+          <span className="block font-semibold">I agree to all of the following <span aria-hidden>*</span></span>
+          <ul className="mt-2 list-disc space-y-1.5 pl-5 text-soft">
+            <li>I have read and agree to the {read('terms', 'Terms & Conditions')} of AI Summit 2027.</li>
+            <li>I acknowledge that my personal information will be collected and processed according to the {read('privacy', 'Privacy Policy')}.</li>
+            <li>{OPTIONAL_CONSENTS[0][2]}</li>
+            <li>{OPTIONAL_CONSENTS[1][2]}</li>
+          </ul>
+          <span className="mt-2 block text-xs text-soft/80">You can change the last two choices at any time from your booking page.</span>
+        </span>
+      </label>
+      {missing && <Alert>Please tick the box to agree to the Terms &amp; Conditions and the Privacy Policy.</Alert>}
       <p className="text-xs text-soft">
         See also the <Link className={link} to="/refund-policy" target="_blank">Cancellation and Refund Policy</Link> and <Link className={link} to="/disclaimer" target="_blank">Disclaimer</Link>.
       </p>
