@@ -71,7 +71,7 @@ export default function Featured() {
           </Remote>
         </Category>
 
-        <Category id="featured-experiences" title="Featured Experiences" link={{ to: '/virtual-rooms?tab=main', label: 'View all virtual rooms' }}>
+        <Category id="featured-experiences" title="Featured Experiences" link={{ to: '/virtual-rooms', label: 'View all virtual rooms' }}>
           <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {EXPERIENCES.map((e, i) => <ExperienceCard key={e.title} item={e} index={i} />)}
           </ul>
