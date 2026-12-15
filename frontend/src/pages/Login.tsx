@@ -29,9 +29,9 @@ export default function Login() {
   return (
     <div className="aurora">
     <div className="container-x max-w-md py-14 sm:py-20">
-      <img src="/logo-mark.png" alt="" width={320} height={206} className="mb-6 h-20 w-auto" />
-      <p className="eyebrow">Participants</p>
-      <h1 className="h-section mb-8">Log in</h1>
+      <img src="/logo-mark.png" alt="" width={320} height={206} className="mx-auto mb-6 h-20 w-auto" />
+      <p className="eyebrow text-center">Participants</p>
+      <h1 className="h-section mb-8 text-center">Log in</h1>
       <form onSubmit={submit} className="glass space-y-4 p-5 sm:p-8">
         <Field label="Email address">
           <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
