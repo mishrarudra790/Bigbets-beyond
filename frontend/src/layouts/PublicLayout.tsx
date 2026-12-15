@@ -107,15 +107,14 @@ export default function PublicLayout() {
 
       <InviteModal open={invite && approved} onClose={() => setInvite(false)} />
 
-      <footer className="border-t border-purple2/25 bg-slate2/40 py-10 text-sm text-soft">
-        <div className="container-x flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="border-t border-purple2/25 bg-slate2/40 py-5 text-sm text-soft">
+        <div className="container-x flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <Link to="/#home" className="self-start sm:self-auto">
-            <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-32 w-auto" />
+            <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-16 w-auto" />
           </Link>
           <p>Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
-          <Link to="/admin/login" className="hover:text-neon">Organizer sign in</Link>
         </div>
-        <nav aria-label="Legal" className="container-x mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-white/10 pt-5">
+        <nav aria-label="Legal" className="container-x mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-3">
           {[['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'], ['/refund-policy', 'Cancellation & Refunds'], ['/disclaimer', 'Disclaimer']].map(([to, name]) => (
             <Link key={to} to={to} className="py-1 hover:text-neon">{name}</Link>
           ))}
