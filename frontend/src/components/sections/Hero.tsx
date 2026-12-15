@@ -31,19 +31,6 @@ function Countdown({ to, end }: { to: string; end: string }) {
   );
 }
 
-const icon = (d: string) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden>
-    <path d={d} />
-  </svg>
-);
-
-const FEATURES = [
-  ['Leader-led rooms', '20–25 participants per room', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20a8 8 0 0 1 16 0'],
-  ['Global & virtual', 'Join from anywhere in the world', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'],
-  ['Instant confirmation', 'Register and your seat is yours', 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12.5l2.7 2.7L16 9.5'],
-  ['For every stage', 'Leaders, founders, experts and students', 'M4 20v-5M10 20v-9M16 20V8M3 8l6-4 4 3 8-5'],
-];
-
 // Fixed positions: [left %, top %, delay s]
 const PARTICLES = [[6, 18, 0], [18, 70, 2.5], [31, 8, 4], [44, 88, 1], [62, 12, 3], [78, 80, 5], [90, 30, 1.5], [95, 62, 3.5], [12, 44, 6], [70, 48, 0.5]];
 
@@ -94,15 +81,6 @@ export default function Hero() {
           <Visual />
         </div>
         <div className="mt-12 lg:mt-16"><Countdown to={start} end={end} /></div>
-        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(([title, text, d]) => (
-            <li key={title} className="glass card-hover p-5">
-              <span className="mb-4 inline-flex rounded-xl bg-gradient-to-br from-purple2/30 to-electric/20 p-2.5 text-neon">{icon(d)}</span>
-              <p className="font-display text-lg font-semibold">{title}</p>
-              <p className="mt-1 text-sm text-soft">{text}</p>
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
   );
