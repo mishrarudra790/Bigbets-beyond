@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage, get, post } from '../../services/api';
 import { Alert, Avatar } from '../ui';
-import { ICONS, Icon, RoomCard, StatusPill, range, useAttendee, usePoll } from './shared';
+import { ICONS, Icon, RoomCard, StatusPill, range, useAttendee, useJoinGate, usePoll } from './shared';
 
 const COPY = {
   qa: { title: 'Live Expert Q&A', text: 'Small virtual tables, each hosted by an industry expert. Pick a guest, join the table and ask your questions face to face.', join: 'Join Room', empty: 'No Q&A tables have been published yet. Check back soon.' },
@@ -28,6 +28,7 @@ function actionFor(r: RoomCard, signedIn: boolean, joinLabel: string): Action | 
 function Card({ r, signedIn, joinLabel, onJoin, busy, error }: { r: RoomCard; signedIn: boolean; joinLabel: string; onJoin: (r: RoomCard) => void; busy: boolean; error: string }) {
   const [more, setMore] = useState(false);
   const a = actionFor(r, signedIn, joinLabel);
+  const gate = useJoinGate();
   const used = Math.min(100, Math.round((r.participantCount / r.capacity) * 100));
   const bio = r.guest?.biography ?? '';
   return (
@@ -60,7 +61,7 @@ function Card({ r, signedIn, joinLabel, onJoin, busy, error }: { r: RoomCard; si
 
       <div className="mt-auto pt-4">
         {a === 'login' ? (
-          <Link to="/login" className="btn-ghost w-full">Log in to join</Link>
+          <Link to={gate.to} className="btn-primary w-full">{gate.label}</Link>
         ) : (
           <button type="button" className={`${a.kind === 'primary' ? 'btn-primary' : 'btn-ghost'} w-full`} disabled={a.disabled || busy} onClick={() => onJoin(r)}>{busy ? 'Please wait…' : a.label}</button>
         )}
@@ -72,6 +73,7 @@ function Card({ r, signedIn, joinLabel, onJoin, busy, error }: { r: RoomCard; si
 
 export default function RoomBoard({ category, onEnter }: { category: 'qa' | 'expert' | 'startup'; onEnter: (id: string) => void }) {
   const attendee = useAttendee();
+  const gate = useJoinGate();
   const copy = COPY[category];
   const [data, setData] = useState<{ rooms: RoomCard[]; signedIn: boolean } | null>(null);
   const [error, setError] = useState('');
@@ -99,7 +101,7 @@ export default function RoomBoard({ category, onEnter }: { category: 'qa' | 'exp
   return (
     <div>
       <header className="mb-6 max-w-2xl"><h2 className="h-section !text-3xl">{copy.title}</h2><p className="mt-2 text-soft">{copy.text}</p></header>
-      {!attendee && <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">You can preview the rooms. <Link to="/login" className="text-neon underline">Log in</Link> or <Link to="/register" className="text-neon underline">book your seat</Link> to join a live conversation.</div>}
+      {!attendee && <div className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm">You are viewing these rooms. <Link to={gate.to} className="text-neon underline">{gate.pending ? 'Complete your booking' : 'Book your seat'}</Link> to join a live conversation.{!gate.pending && <> Already booked? <Link to="/login" className="text-neon underline">Log in</Link>.</>}</div>}
       {error && <Alert>{error} <button className="ml-2 underline" onClick={load}>Retry</button></Alert>}
       {!data && !error && <p role="status" className="py-12 text-center text-soft">Loading rooms…</p>}
       {data && (data.rooms.length ? (

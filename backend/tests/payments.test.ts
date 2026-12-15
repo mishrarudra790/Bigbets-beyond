@@ -117,9 +117,28 @@ describe('PayU payments', () => {
     await request(app).post(`/api/payments/payu/start/${r.registrationId}`).set('X-Access-Token', r.accessToken).expect(409);
   });
 
-  it('an unpaid booking cannot use member features', async () => {
-    const r = await register('pay3@example.com', paidTicket);
-    await request(app).get(`/api/virtual/rooms?category=startup`).set({ 'X-Registration-Id': r.registrationId, 'X-Access-Token': r.accessToken }).expect(200)
-      .then((res) => expect(res.body.data.signedIn).toBe(false));
+  it('visitors and unpaid bookings can look at rooms but cannot join any', async () => {
+    const room = (await call('post', '/api/admin/virtual/rooms', { category: 'startup', name: 'Pitch', capacity: 5, provider: 'external', meetingUrl: 'https://meet.example.com/secret-xyz', accessType: 'open', status: 'upcoming', startTime: '2027-01-30T04:30:00Z', endTime: '2027-01-30T05:30:00Z' })).body.data._id;
+    const unpaid = await register('pay3@example.com', paidTicket);
+    expect(unpaid.confirmed).toBe(false);
+    const who = { 'X-Registration-Id': unpaid.registrationId, 'X-Access-Token': unpaid.accessToken };
+
+    // Everyone can browse the list, and nobody sees the meeting link there.
+    for (const h of [{}, who]) {
+      const list = await request(app).get('/api/virtual/rooms?category=startup').set(h).expect(200);
+      expect(list.body.data.signedIn).toBe(false);
+      expect(JSON.stringify(list.body)).not.toContain('secret-xyz');
+    }
+    // Joining, entering and asking questions need a confirmed booking.
+    for (const h of [{}, who]) {
+      await request(app).post(`/api/virtual/rooms/${room}/join`).set(h).expect((r) => expect([401, 403]).toContain(r.status));
+      await request(app).get(`/api/virtual/rooms/${room}/session`).set(h).expect((r) => expect([401, 403]).toContain(r.status));
+      await request(app).post('/api/virtual/stage/questions').set(h).send({ text: 'Hello there' }).expect((r) => expect([401, 403]).toContain(r.status));
+    }
+    // Once the payment succeeds the same person can join.
+    const start = (await request(app).post(`/api/payments/payu/start/${unpaid.registrationId}`).set('X-Access-Token', unpaid.accessToken).expect(200)).body.data;
+    await request(app).post('/api/payments/payu/return').type('form').send(payuResult(start, 'success')).expect(303);
+    await call('post', `/api/admin/virtual/rooms/${room}/action`, { action: 'open' });
+    await request(app).post(`/api/virtual/rooms/${room}/join`).set(who).expect(200);
   });
 });

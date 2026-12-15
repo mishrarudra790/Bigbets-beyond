@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { assetUrl } from '../../services/api';
-import { StatusPill } from './shared';
+import { StatusPill, useJoinGate } from './shared';
 
 export interface BannerData { image: string; status: 'upcoming' | 'live' | 'completed'; playIcon: boolean; newTab: boolean; buttonText: string; linkable: boolean; link: string }
 
@@ -17,6 +17,7 @@ const FRAME = 'group relative block aspect-video w-full overflow-hidden rounded-
  * `preview` shows it exactly as attendees would see it, without following the link.
  */
 export default function StageBanner({ banner, signedIn, preview = false }: { banner: BannerData; signedIn: boolean; preview?: boolean }) {
+  const gate = useJoinGate();
   const img = <img src={assetUrl(banner.image)} alt="Main AI Stage" className="h-full w-full object-contain transition duration-500 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100" />;
   const badge = <span className="absolute left-3 top-3 z-10"><StatusPill value={banner.status} /></span>;
   const overlay = (label: string, withPlay: boolean) => (
@@ -38,8 +39,8 @@ export default function StageBanner({ banner, signedIn, preview = false }: { ban
   // The link is on, but this visitor has not logged in with a confirmed booking.
   if (banner.linkable && !signedIn) {
     return (
-      <Link to="/login" className={`${FRAME} cursor-pointer`} aria-label="Log in to join the live session">
-        {img}{badge}{overlay('Log in to join', false)}
+      <Link to={gate.to} className={`${FRAME} cursor-pointer`} aria-label={`${gate.label} the live session`}>
+        {img}{badge}{overlay(gate.label, false)}
       </Link>
     );
   }

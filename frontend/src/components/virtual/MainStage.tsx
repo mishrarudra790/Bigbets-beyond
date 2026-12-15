@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { errorMessage, get, post } from '../../services/api';
 import { Alert, Avatar } from '../ui';
 import StageBanner, { BannerData } from './StageBanner';
-import { Countdown, Guest, StatusPill, range, useAttendee, usePoll, when } from './shared';
+import { Countdown, Guest, StatusPill, range, useAttendee, useJoinGate, usePoll, when } from './shared';
 
 interface StageCard { _id: string; title: string; description: string; startTime: string; endTime: string; status: 'upcoming' | 'live' | 'completed'; moderatorName: string; speaker: Guest | null; hasStream: boolean; recordingUrl?: string; hasRecording?: boolean }
 interface Stage { banner: BannerData | null; live: StageCard | null; upcoming: StageCard[]; completed: StageCard[]; announcements: { _id: string; text: string; createdAt: string }[]; viewers: number; signedIn: boolean }
@@ -69,6 +69,7 @@ function Questions({ attendee }: { attendee: NonNullable<ReturnType<typeof useAt
 
 export default function MainStage() {
   const attendee = useAttendee();
+  const gate = useJoinGate();
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState('');
   usePoll(() => get<Stage>('/virtual/stage', attendee ? { headers: attendee.headers } : {}).then((s) => { setStage(s); setError(''); }, (e) => setError(errorMessage(e))), 8_000, [attendee?.id]);
@@ -140,7 +141,7 @@ export default function MainStage() {
               <li key={s._id} className="glass flex items-center justify-between gap-3 p-4">
                 <div className="min-w-0"><p className="font-semibold">{s.title}</p><p className="text-sm text-soft">{when(s.startTime)}</p></div>
                 {s.recordingUrl ? <a className="btn-sm shrink-0" href={s.recordingUrl} target="_blank" rel="noopener noreferrer">Watch recording</a>
-                  : s.hasRecording ? <Link className="btn-sm shrink-0" to="/login">Log in for recording</Link> : <StatusPill value="completed" />}
+                  : s.hasRecording ? <Link className="btn-sm shrink-0" to={gate.to}>{gate.pending ? 'Complete booking for recording' : 'Book to watch recording'}</Link> : <StatusPill value="completed" />}
               </li>
             ))}
           </ul>

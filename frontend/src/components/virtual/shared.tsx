@@ -20,6 +20,19 @@ export function useAttendee() {
   }, [participant.status, participant.id, participant.name]);
 }
 
+/**
+ * Where a visitor who cannot join should be sent. Rooms are view-only until a seat is booked (and paid, for a paid ticket).
+ * Someone with a saved but unconfirmed booking is taken to that booking instead of the registration form.
+ */
+export function useJoinGate() {
+  const { participant } = useParticipant();
+  const saved = Object.keys(savedBookings());
+  if (participant.status !== 'approved' && participant.status !== 'checking' && saved.length) {
+    return { to: `/booking/${saved[saved.length - 1]}`, label: 'Complete your booking to join', pending: true };
+  }
+  return { to: '/register', label: 'Book your seat to join', pending: false };
+}
+
 /** Runs `fn` now and then every `ms` while the tab is visible. Updates arrive without a page refresh. */
 export function usePoll(fn: () => unknown, ms: number, deps: unknown[] = []) {
   const ref = useRef(fn);
