@@ -160,6 +160,7 @@ export function TicketsAdmin() {
   const crud = useCrud('/tickets', tickets.reload);
   const fields: FieldDef[] = [
     { name: 'name', label: 'Category name', required: true },
+    { name: 'price', label: 'Price in INR (0 = free; charged only while Paid registration is on)', type: 'number', min: 0 },
     { name: 'capacity', label: 'Seat limit', type: 'number', min: 0, required: true },
     { name: 'bookingDeadline', label: 'Booking deadline', type: 'datetime', required: true },
     { name: 'benefits', label: 'Benefits (one per line)', type: 'lines' },

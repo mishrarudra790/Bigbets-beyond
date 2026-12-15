@@ -11,6 +11,7 @@ interface Reg {
   _id: string; registrationId: string; fullName: string; email: string; mobile: string; country: string; organization: string;
   designation: string; linkedin: string; category: string; ticketId: { _id: string; name: string } | null; roomId: { _id: string; name: string } | null;
   registrationStatus: string; createdAt: string;
+  payment?: { status: string; amount: number; transactionId: string; gatewayPaymentId: string; method: string; paidAt?: string };
 }
 
 export default function Registrations() {
@@ -85,7 +86,7 @@ export default function Registrations() {
       <Async loading={list.loading} error={list.error} retry={list.reload} empty={list.data ? false : undefined}>
         <p className="mb-2 text-sm text-white/50">{list.meta?.total ?? 0} registrations</p>
         <DataTable
-          columns={['Participant', 'Country', 'Ticket', 'Status', 'Room', 'Actions']}
+          columns={['Participant', 'Country', 'Ticket', 'Status', 'Payment', 'Room', 'Actions']}
           rows={(list.data ?? []).map((r) => ({
             key: r._id,
             cells: [
@@ -96,6 +97,7 @@ export default function Registrations() {
               r.country,
               r.ticketId?.name ?? '—',
               <Badge value={r.registrationStatus} />,
+              r.payment && r.payment.status !== 'not_required' ? <span>{r.payment.status}<span className="block text-xs text-white/50">₹{r.payment.amount}</span></span> : '—',
               r.roomId?.name ?? '—',
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">{actions(r)}</div>,
             ],
@@ -118,6 +120,10 @@ export default function Registrations() {
             <dt className="text-white/45">LinkedIn</dt>
             <dd>{selected.linkedin ? <a className="break-all text-neon underline" href={selected.linkedin} target="_blank" rel="noopener noreferrer">{selected.linkedin}</a> : '—'}</dd>
             <dt className="text-white/45">Status</dt><dd><Badge value={selected.registrationStatus} /></dd>
+            {selected.payment && selected.payment.status !== 'not_required' && <>
+              <dt className="text-white/45">Payment</dt><dd>{selected.payment.status} · ₹{selected.payment.amount}{selected.payment.method ? ` · ${selected.payment.method}` : ''}</dd>
+              <dt className="text-white/45">PayU IDs</dt><dd className="break-all">{selected.payment.transactionId || '—'} / {selected.payment.gatewayPaymentId || '—'}</dd>
+            </>}
           </dl>
           {can('manager') && selected.registrationStatus === 'approved' && (
             <label className="mt-5 block">

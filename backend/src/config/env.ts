@@ -26,6 +26,10 @@ const schema = z.object({
   JITSI_DOMAIN: z.string().default(''),
   JITSI_APP_ID: z.string().default(''),
   JITSI_APP_SECRET: z.string().default(''),
+  // PayU. Leave blank to keep paid registration unavailable. Never commit these.
+  PAYU_KEY: z.string().default(''),
+  PAYU_SALT: z.string().default(''),
+  PAYU_MODE: z.enum(['test', 'live']).default('test'),
 });
 
 // A blank line in .env (KEY=) means "not set", so defaults still apply.

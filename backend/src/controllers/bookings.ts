@@ -32,6 +32,7 @@ async function publicView(registrationId: string) {
       communication: Boolean(reg.consent?.communication),
       recording: Boolean(reg.consent?.recording),
     },
+    payment: reg.payment && reg.payment.status !== 'not_required' ? { status: reg.payment.status, amount: reg.payment.amount } : null,
     room: reg.roomId ? { id: reg.roomId._id, name: reg.roomId.name } : null,
     eventName: event.name,
     eventDate: event.startTime,

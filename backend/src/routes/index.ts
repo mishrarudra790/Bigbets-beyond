@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import multer from 'multer';
 import * as auth from '../controllers/auth';
 import * as admin from '../controllers/admin';
@@ -6,6 +6,7 @@ import * as booking from '../controllers/bookings';
 import * as content from '../controllers/content';
 import * as tables from '../controllers/tables';
 import * as legal from '../controllers/legal';
+import * as payments from '../controllers/payments';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
@@ -54,6 +55,10 @@ api.get('/registrations', anyAdmin, validate(v.registrationQuery, 'query'), book
 api.get('/registrations/:id', limiter(300), booking.getRegistration);
 api.get('/registrations/:id/join', limiter(60), booking.joinRoom);
 api.patch('/registrations/:id/status', manager, id, validate(v.statusSchema), booking.updateStatus);
+
+// PayU posts a form here after payment; the response hash is verified in the handler.
+api.post('/payments/payu/start/:id', limiter(20), payments.startPayment);
+api.post('/payments/payu/return', limiter(120), express.urlencoded({ extended: false, limit: '20kb' }), payments.payuReturn);
 
 api.get('/legal', legal.getLegal);
 api.post('/registrations/:id/consent', limiter(30), validate(v.consentSchema), legal.acceptPolicies);

@@ -5,6 +5,7 @@ import Confirmation from '../components/Confirmation';
 import BookingSuccess from '../components/ticket/BookingSuccess';
 import ConsentManager from '../components/ConsentManager';
 import { Alert, Spinner } from '../components/ui';
+import { payNow, rupees } from '../services/payments';
 import { errorMessage, forgetBooking, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
 import { time } from '../utils/format';
@@ -21,6 +22,9 @@ export default function BookingPage() {
   const [error, setError] = useState('');
   const [join, setJoin] = useState<Join | null>(null);
   const [joinError, setJoinError] = useState('');
+  const [paying, setPaying] = useState(false);
+  const [payError, setPayError] = useState('');
+  const [returned] = useState(() => new URLSearchParams(window.location.search).get('payment'));
 
   // Keep the key out of the address bar and history once it has been read.
   useEffect(() => {
@@ -38,6 +42,17 @@ export default function BookingPage() {
     );
   }, [id, token]);
   useEffect(load, [load]);
+
+  async function pay() {
+    setPaying(true);
+    setPayError('');
+    try {
+      await payNow(id, token);
+    } catch (e) {
+      setPayError(errorMessage(e));
+      setPaying(false);
+    }
+  }
 
   async function joinRoom() {
     setJoinError('');
@@ -66,6 +81,16 @@ export default function BookingPage() {
           <Spinner />
         ) : (
           <div className="space-y-6">
+            {returned === 'success' && !booking.confirmed && <Alert tone="info">Thank you. Your payment is being confirmed; press Refresh status in a moment.</Alert>}
+            {returned === 'failed' && booking.payment?.status !== 'paid' && <Alert>The payment was not completed. You have not been charged for this attempt; you can try again below.</Alert>}
+            {booking.payment && booking.payment.status !== 'paid' && booking.registrationStatus === 'pending' && (
+              <div className="rounded-xl border border-neon/40 bg-neon/5 p-4">
+                <p className="font-semibold">Complete your payment to confirm your seat</p>
+                <p className="mt-1 text-sm text-soft">Amount due: {rupees(booking.payment.amount)}. You will pay on PayU's secure page by UPI, QR code, credit/debit card or net banking.</p>
+                {payError && <div className="mt-3"><Alert>{payError}</Alert></div>}
+                <button className="btn-primary mt-4 w-full sm:w-auto" disabled={paying} onClick={pay}>{paying ? 'Opening PayU…' : `Pay ${rupees(booking.payment.amount)}`}</button>
+              </div>
+            )}
             {ticket ? <BookingSuccess booking={booking} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
             <div className={ticket ? 'glass mx-auto max-w-2xl space-y-6 p-5 sm:p-8' : 'contents'}>
             <ConsentManager key={String(booking.consent.needsAcceptance)} booking={booking} token={token} onSaved={load} />

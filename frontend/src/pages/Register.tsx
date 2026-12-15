@@ -10,6 +10,7 @@ import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, post, saveBooking } from '../services/api';
 import type { Booking, Legal, Ticket } from '../types';
+import { payNow, rupees } from '../services/payments';
 import { day } from '../utils/format';
 
 export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI Expert / Researcher', 'Student', 'Other'] as const;
@@ -61,6 +62,11 @@ export default function Register() {
     try {
       const result = await post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId, ...consentPayload(consent, legal.data!) });
       saveBooking(result.registrationId, result.accessToken);
+      // A paid ticket goes to PayU's secure page; the booking is confirmed once PayU reports success.
+      if (result.payment?.status === 'pending') {
+        await payNow(result.registrationId, result.accessToken);
+        return;
+      }
       // A confirmed booking goes straight to the ticket on the booking page. Anything else keeps the status card.
       if (result.confirmed && result.registrationStatus === 'approved') {
         navigate(`/booking/${result.registrationId}`);
@@ -132,7 +138,7 @@ export default function Register() {
                 {onSale.map((t) => (
                   <label key={t._id} className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${ticketId === t._id ? 'border-neon bg-neon/10' : 'border-white/10'} ${closed(t) ? 'cursor-not-allowed opacity-50' : 'hover:border-neon/60'}`}>
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-display font-semibold">{t.name}</span>
+                      <span className="font-display font-semibold">{t.name}{legal.data?.paidRegistrationEnabled && t.price ? <span className="ml-2 text-neon">{rupees(t.price)}</span> : null}</span>
                       <input type="radio" name="ticket" className="h-5 w-5 accent-[#00D9FF]" checked={ticketId === t._id} disabled={closed(t)} onChange={() => setTicketId(t._id)} />
                     </span>
                     <ul className="mt-3 list-inside list-disc text-sm text-soft">{t.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
@@ -157,7 +163,7 @@ export default function Register() {
             <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
               <button className="btn-ghost" onClick={() => go(0)}>Back</button>
               <button className="btn-primary" disabled={!ticket || !legal.data || busy} onClick={submit}>
-                {busy ? 'Submitting…' : 'Register'}
+                {busy ? 'Please wait…' : legal.data?.paidRegistrationEnabled && ticket?.price ? `Register and pay ${rupees(ticket.price)}` : 'Register'}
               </button>
             </div>
           </div>

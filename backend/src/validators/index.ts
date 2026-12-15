@@ -116,6 +116,7 @@ export const assignSchema = z.object({ registrationId: objectId, remove: z.boole
 
 export const ticketSchema = z.object({
   name: text(80),
+  price: z.coerce.number().min(0).max(1_000_000).multipleOf(0.01).optional(),
   benefits: z.array(text(200)).max(20).default([]),
   capacity: z.coerce.number().int().min(0).max(100000),
   bookingDeadline: date,

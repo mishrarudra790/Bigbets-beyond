@@ -19,13 +19,14 @@ export interface Room {
   sessionId: SessionRef | null; schedule: SessionRef[]; meetingUrl?: string; assignedParticipants?: string[];
 }
 export interface Ticket {
-  _id: string; name: string; benefits: string[]; capacity: number; available: number;
+  _id: string; name: string; price?: number; benefits: string[]; capacity: number; available: number;
   bookingDeadline: string; enabled: boolean; order: number;
 }
 export interface Booking {
   registrationId: string; fullName: string; email: string; ticket: string;
   registrationStatus: string; confirmed: boolean; room: { id: string; name: string } | null;
   eventName: string; eventDate: string;
+  payment?: { status: 'pending' | 'paid' | 'failed'; amount: number } | null;
   consent: { needsAcceptance: boolean; communication: boolean; recording: boolean };
 }
 export interface AdminUser { name: string; email: string; role: 'superadmin' | 'manager' | 'viewer'; csrfToken: string }

@@ -46,10 +46,13 @@ const registrationSchema = new Schema(
       recording: Boolean,
       acceptedAt: Date,
     },
-    // Reserved for a future payment gateway. Never holds card or UPI details.
+    // PayU payment record. Never holds card or UPI details.
     payment: {
       status: { type: String, enum: ['not_required', 'pending', 'paid', 'failed'], default: 'not_required' },
       transactionId: { type: String, default: '' },
+      amount: { type: Number, default: 0 },
+      gatewayPaymentId: { type: String, default: '' },
+      method: { type: String, default: '' },
       refundStatus: { type: String, enum: ['none', 'requested', 'processed', 'rejected'], default: 'none' },
       paidAt: Date,
     },
@@ -137,6 +140,8 @@ const ticketSchema = new Schema(
   {
     name: { type: String, required: true, unique: true },
     benefits: [String],
+    // Price in INR. 0 means free.
+    price: { type: Number, default: 0, min: 0 },
     capacity: { type: Number, required: true, min: 0 },
     available: { type: Number, required: true, min: 0 },
     bookingDeadline: { type: Date, required: true },
