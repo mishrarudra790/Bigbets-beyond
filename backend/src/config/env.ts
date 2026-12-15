@@ -22,6 +22,10 @@ const schema = z.object({
   MAIL_FROM: z.string().default('Virtual AI Event Summit <no-reply@example.com>'),
   CONTACT_EMAIL: z.string().default(''),
   CRON_SECRET: z.string().default(''),
+  // Video for the small rooms. Without JITSI_DOMAIN the rooms say so instead of faking a meeting.
+  JITSI_DOMAIN: z.string().default(''),
+  JITSI_APP_ID: z.string().default(''),
+  JITSI_APP_SECRET: z.string().default(''),
 });
 
 // A blank line in .env (KEY=) means "not set", so defaults still apply.

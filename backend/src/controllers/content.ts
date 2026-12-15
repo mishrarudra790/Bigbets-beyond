@@ -1,4 +1,4 @@
-import { Registration, Room, Session, Speaker, Ticket, Upload, getEvent, EventSettings, ContactMessage } from '../models';
+import { Registration, VirtualRoom, Room, Session, Speaker, Ticket, Upload, getEvent, EventSettings, ContactMessage } from '../models';
 import { env } from '../config/env';
 import { audit, readAdmin } from '../middleware';
 import { sendMail } from '../services/email';
@@ -36,7 +36,7 @@ export const updateEvent = handler(async (req, res) => {
 });
 
 // ---------- Speakers ----------
-const speakerFields = 'name designation organization country image biography linkedin sessionIds order isSample';
+const speakerFields = 'name designation organization country image biography linkedin sessionIds order isSample category industry networkPublished';
 
 export const listSpeakers = handler(async (req, res) => {
   if (!(await visibility(req)).visible) return ok(res, []);
@@ -85,6 +85,8 @@ export const updateSpeaker = handler(async (req, res) => {
 });
 
 export const deleteSpeaker = handler(async (req, res) => {
+  const assigned = await VirtualRoom.countDocuments({ guestId: req.params.id });
+  if (assigned) throw new AppError(409, `This guest is assigned to ${assigned} virtual room(s). Reassign or delete those rooms first.`, 'IN_USE');
   const speaker = await Speaker.findByIdAndDelete(req.params.id);
   if (!speaker) throw notFound('Speaker');
   await Session.updateMany({ speakerId: speaker._id }, { speakerId: null });

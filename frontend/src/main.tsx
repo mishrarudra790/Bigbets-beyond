@@ -12,6 +12,7 @@ import LegalPage from './pages/LegalPage';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import SpeakerPage from './pages/SpeakerPage';
+import VirtualRooms from './pages/VirtualRooms';
 import './index.css';
 
 // The admin area is a separate chunk that public visitors never download.
@@ -41,6 +42,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="refund-policy" element={<LegalPage key="refund" type="refund" />} />
                 <Route path="disclaimer" element={<LegalPage key="disclaimer" type="disclaimer" />} />
                 <Route path="speakers/:id" element={<SpeakerPage />} />
+                <Route path="virtual-rooms" element={<VirtualRooms />} />
                 <Route path="booking/:id" element={<BookingPage />} />
                 <Route path="*" element={<NotFound />} />
               </Route>

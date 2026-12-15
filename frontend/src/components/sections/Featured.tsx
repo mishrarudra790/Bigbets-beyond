@@ -10,10 +10,10 @@ import { Alert, Modal, Reveal } from '../ui';
 const SHOWN = 3;
 
 const EXPERIENCES: Experience[] = [
-  { title: 'Virtual networking rooms', text: 'Small, leader-led spaces where you can meet people and talk properly.', to: '/#rooms', icon: 'M4 5h16v11H4zM9 20h6M12 16v4M8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM15.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z' },
-  { title: 'Live Q&A sessions', text: 'Bring your questions and put them to the people leading the conversation.', to: '/#agenda', icon: 'M4 5h16v11H9l-5 4V5ZM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .7-1 1.2M12 14.5h0' },
-  { title: 'Exclusive expert interactions', text: 'Registered participants can pick a hosted table and join its conversation.', to: '/#rooms', icon: 'm12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.3l6-.7L12 3Z' },
-  { title: 'Global networking', text: 'Meet professionals, founders, AI experts and students from anywhere.', to: '/register', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
+  { title: 'Main AI Room', text: 'Watch keynotes, panels and AI presentations live on the central virtual stage.', to: '/virtual-rooms?tab=main', icon: 'M4 5h16v11H4zM9 20h6M12 16v4M8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM15.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z' },
+  { title: 'Live Expert Q&A', text: 'Join small tables hosted by experts and put your questions to them directly.', to: '/virtual-rooms?tab=qa', icon: 'M4 5h16v11H9l-5 4V5ZM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .7-1 1.2M12 14.5h0' },
+  { title: 'Expert & Investor Interactions', text: 'Exclusive small-group conversations with investors, founders and AI leaders.', to: '/virtual-rooms?tab=experts', icon: 'm12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.3l6-.7L12 3Z' },
+  { title: 'Global Networking', text: 'Meet professionals, founders, AI experts and students from anywhere.', to: '/virtual-rooms?tab=networking', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
 ];
 
 function Category({ id, title, link, children }: { id: string; title: string; link: { to: string; label: string }; children: ReactNode }) {
@@ -85,7 +85,7 @@ export default function Featured() {
           </Remote>
         </Category>
 
-        <Category id="featured-experiences" title="Featured Experiences" link={{ to: '/#rooms', label: 'View all virtual rooms' }}>
+        <Category id="featured-experiences" title="Featured Experiences" link={{ to: '/virtual-rooms?tab=main', label: 'View all virtual rooms' }}>
           <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             {EXPERIENCES.map((e, i) => <ExperienceCard key={e.title} item={e} index={i} />)}
           </ul>

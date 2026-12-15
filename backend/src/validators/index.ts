@@ -73,6 +73,9 @@ export const speakerSchema = z.object({
   image: z.union([httpUrl, z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), z.literal('')]).default(''),
   biography: optionalText(3000),
   linkedin,
+  category: z.enum(['Speaker', 'Investor', 'Founder', 'AI Expert']).default('Speaker'),
+  industry: optionalText(100),
+  networkPublished: z.coerce.boolean().default(true),
   order: z.coerce.number().int().default(0),
   sessionIds: z.array(objectId).max(30).optional(),
 });
@@ -145,3 +148,60 @@ export const paidRegistrationSchema = z.object({ enabled: z.boolean(), gatewayAp
 export const contactSchema = z.object({ name: text(100, 2), email, subject: text(150), message: text(3000, 10) });
 export const adminUserSchema = z.object({ name: text(100), email, password, role: z.enum(['superadmin', 'manager', 'viewer']) });
 export const broadcastSchema = z.object({ type: z.enum(['event_reminder', 'joining_instructions']) });
+
+// ---- Virtual summit hub ----
+const timing = (o: { startTime: Date; endTime: Date }, ctx: z.RefinementCtx) => {
+  if (o.endTime <= o.startTime) ctx.addIssue({ code: 'custom', path: ['endTime'], message: 'End time must be after the start time' });
+};
+export const stageSessionSchema = z
+  .object({
+    title: text(200),
+    description: optionalText(2000),
+    speakerId: nullableId.default(null),
+    moderatorName: optionalText(100),
+    startTime: date,
+    endTime: date,
+    streamUrl: optionalUrl,
+    recordingUrl: optionalUrl,
+    recordingPublished: z.coerce.boolean().default(false),
+  })
+  .superRefine(timing);
+export const virtualRoomSchema = z
+  .object({
+    category: z.enum(['qa', 'expert']),
+    tableNumber: optionalText(20),
+    name: text(120),
+    description: optionalText(1500),
+    topic: optionalText(200),
+    guestId: nullableId.default(null),
+    moderatorName: optionalText(100),
+    startTime: date,
+    endTime: date,
+    capacity: z.coerce.number().int().min(1).max(1000),
+    provider: z.enum(['jitsi', 'external']).default('jitsi'),
+    meetingUrl: optionalUrl,
+    accessType: z.enum(['open', 'approval']).default('open'),
+    chatEnabled: z.coerce.boolean().default(true),
+    micEnabled: z.coerce.boolean().default(true),
+    cameraEnabled: z.coerce.boolean().default(true),
+    waitlistEnabled: z.coerce.boolean().default(false),
+    status: z.enum(['draft', 'upcoming']).default('draft'),
+  })
+  .superRefine(timing)
+  .superRefine((o, ctx) => {
+    if (o.provider === 'external' && !o.meetingUrl) ctx.addIssue({ code: 'custom', path: ['meetingUrl'], message: 'Add the meeting link for an external provider' });
+  });
+export const roomActionSchema = z.object({ action: z.enum(['publish', 'unpublish', 'open', 'start', 'pause', 'resume', 'close', 'complete']) });
+export const capacitySchema = z.object({ capacity: z.coerce.number().int().min(1).max(1000) });
+export const announcementSchema = z.object({ text: text(500), scope: z.enum(['all', 'stage', 'room']).default('all'), roomId: nullableId.default(null) });
+export const questionSchema = z.object({ text: text(400, 3) });
+export const messageSchema = z.object({ text: text(500) });
+export const questionStatusSchema = z.object({ status: z.enum(['new', 'answered', 'hidden']) });
+export const requestDecisionSchema = z.object({ decision: z.enum(['approved', 'rejected']) });
+export const guestQuery = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: z.enum(['Speaker', 'Investor', 'Founder', 'AI Expert']).optional(),
+  country: z.string().trim().max(80).optional(),
+  industry: z.string().trim().max(100).optional(),
+});
+export const stageActionSchema = z.object({ action: z.enum(['start', 'end']) });

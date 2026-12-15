@@ -54,13 +54,16 @@ export function SpeakersAdmin() {
     { name: 'country', label: 'Country', required: true },
     { name: 'image', label: 'Profile photograph', type: 'image', hint: 'JPG, PNG or WebP up to 2 MB' },
     { name: 'biography', label: 'Biography', type: 'textarea' },
-    { name: 'linkedin', label: 'LinkedIn URL', type: 'url' },
+    { name: 'linkedin', label: 'LinkedIn URL', type: 'url', hint: 'Shown publicly in Global Networking' },
+    { name: 'category', label: 'Networking category', type: 'select', options: ['Speaker', 'Investor', 'Founder', 'AI Expert'].map((v) => ({ value: v, label: v })) },
+    { name: 'industry', label: 'Industry / expertise' },
+    { name: 'networkPublished', label: 'Publish in the Global Networking directory', type: 'checkbox' },
     { name: 'order', label: 'Display order', type: 'number' },
     { name: 'sessionIds', label: 'Assigned sessions', type: 'multiselect', options: sessions.data?.map((s) => ({ value: s._id, label: `${time(s.startTime)} · ${s.title}` })) },
   ];
   return (
     <>
-      <PageHead title="Speakers">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ order: 0 })}>Add speaker</button>}</PageHead>
+      <PageHead title="Speakers">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ order: 0, category: 'Speaker', networkPublished: true })}>Add speaker</button>}</PageHead>
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <Async loading={speakers.loading} error={speakers.error} retry={speakers.reload} empty={speakers.data ? false : undefined}>
         <DataTable

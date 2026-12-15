@@ -8,6 +8,7 @@ import LegalAdmin from './Legal';
 import Overview from './Overview';
 import Registrations from './Registrations';
 import TablesAdmin from './Tables';
+import VirtualAdmin from './Virtual';
 
 export default function AdminApp() {
   return (
@@ -23,6 +24,7 @@ export default function AdminApp() {
           <Route path="event" element={<EventAdmin />} />
           <Route path="rooms" element={<RoomsAdmin />} />
           <Route path="tables" element={<TablesAdmin />} />
+          <Route path="virtual" element={<VirtualAdmin />} />
           <Route path="legal" element={<LegalAdmin />} />
           <Route path="tickets" element={<TicketsAdmin />} />
           <Route path="reports" element={<Reports />} />
