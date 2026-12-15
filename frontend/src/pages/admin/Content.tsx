@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DataTable, EntityForm, FieldDef, FormModal, PageHead } from '../../components/admin';
-import { Alert, Async, Avatar, Modal } from '../../components/ui';
+import { Alert, Async, Avatar } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useEvent } from '../../context/EventContext';
 import { useFetch } from '../../hooks/useFetch';
@@ -154,89 +154,6 @@ export function EventAdmin() {
 // ---------- Rooms ----------
 interface Participant { _id: string; registrationId: string; fullName: string; email: string; country: string }
 
-function Participants({ room, onClose, onChanged }: { room: Room; onClose: () => void; onChanged: () => unknown }) {
-  const { can } = useAuth();
-  const detail = useFetch<Room & { participants: Participant[] }>(`/rooms/${room._id}`);
-  const approved = useFetch<(Participant & { roomId: unknown })[]>('/registrations', { status: 'approved', unassigned: 'true', limit: 100 });
-  const [error, setError] = useState('');
-  const change = async (registrationId: string, remove = false) => {
-    setError('');
-    try {
-      await api.post(`/rooms/${room._id}/assign`, { registrationId, remove });
-      await Promise.all([detail.reload(), approved.reload(), onChanged()]);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  };
-  const unassigned = approved.data ?? [];
-  return (
-    <Modal title={`${room.name}: participants`} onClose={onClose}>
-      <p className="mb-3 text-sm text-white/50">{detail.data?.occupancy ?? room.occupancy} of {room.capacity} seats filled</p>
-      {can('manager') && (
-        <select aria-label="Assign participant" className="input mb-4" value="" onChange={(e) => e.target.value && change(e.target.value)}>
-          <option value="">Assign a participant…</option>
-          {unassigned.map((r) => <option key={r._id} value={r._id}>{r.fullName} ({r.email})</option>)}
-        </select>
-      )}
-      {error && <div className="mb-3"><Alert>{error}</Alert></div>}
-      <Async loading={detail.loading} error={detail.error} empty={detail.data ? false : undefined}>
-        <ul className="divide-y divide-white/10">
-          {detail.data?.participants?.map((p) => (
-            <li key={p._id} className="flex items-center justify-between gap-3 py-2 text-sm">
-              <span className="min-w-0"><span className="block">{p.fullName}</span><span className="block truncate text-xs text-white/45">{p.email} · {p.country}</span></span>
-              {can('manager') && <button className="btn-sm" onClick={() => change(p._id, true)}>Remove</button>}
-            </li>
-          ))}
-          {!detail.data?.participants?.length && <li className="py-3 text-sm text-white/45">No one assigned yet.</li>}
-        </ul>
-      </Async>
-    </Modal>
-  );
-}
-
-export function RoomsAdmin() {
-  const rooms = useFetch<Room[]>('/rooms');
-  const speakers = useFetch<Speaker[]>('/speakers');
-  const sessions = useFetch<Session[]>('/agenda');
-  const crud = useCrud('/rooms', rooms.reload);
-  const [viewing, setViewing] = useState<Room | null>(null);
-  const fields: FieldDef[] = [
-    { name: 'name', label: 'Room name', required: true },
-    { name: 'leaderId', label: 'Room leader', type: 'select', options: [none, ...(speakers.data ?? []).map((s) => ({ value: s._id, label: s.name }))] },
-    { name: 'capacity', label: 'Capacity (20–25)', type: 'number', min: 20, max: 25, required: true },
-    { name: 'sessionId', label: 'Featured session', type: 'select', options: [none, ...(sessions.data ?? []).map((s) => ({ value: s._id, label: s.title }))] },
-    { name: 'description', label: 'Description', type: 'textarea' },
-    { name: 'qaInfo', label: 'Q&A information' },
-    { name: 'meetingUrl', label: 'Private meeting link', type: 'url', hint: 'Shown only to confirmed participants assigned to this room' },
-  ];
-  return (
-    <>
-      <PageHead title="Virtual Rooms">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ capacity: 25 })}>Create room</button>}</PageHead>
-      <Async loading={rooms.loading} error={rooms.error} retry={rooms.reload} empty={rooms.data ? false : undefined}>
-        <DataTable
-          columns={['Room', 'Leader', 'Occupancy', 'Meeting link', 'Actions']}
-          rows={(rooms.data ?? []).map((r) => ({
-            key: r._id,
-            cells: [
-              r.name,
-              r.leaderId?.name ?? '—',
-              `${r.occupancy} / ${r.capacity}`,
-              r.meetingUrl ? 'Set' : <span className="text-violet-300">Missing</span>,
-              <div className="flex flex-wrap justify-end gap-2 md:justify-start">
-                <button className="btn-sm" onClick={() => setViewing(r)}>Participants</button>
-                {crud.writable && <button className="btn-sm" onClick={() => crud.setEditing({ ...r, leaderId: r.leaderId?._id ?? '', sessionId: r.sessionId?._id ?? '' })}>Edit</button>}
-              </div>,
-            ],
-          }))}
-        />
-      </Async>
-      {crud.editing && <FormModal title={crud.editing._id ? 'Edit room' : 'Create room'} fields={fields} source={crud.editing} onSubmit={crud.save} onClose={() => crud.setEditing(null)} />}
-      {viewing && <Participants room={viewing} onClose={() => setViewing(null)} onChanged={rooms.reload} />}
-    </>
-  );
-}
-
-// ---------- Tickets ----------
 export function TicketsAdmin() {
   const tickets = useFetch<Ticket[]>('/tickets');
   const crud = useCrud('/tickets', tickets.reload);
