@@ -1,11 +1,10 @@
-import { ReactNode, useState } from 'react';
+import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { PARTNERS } from '../../data/partners';
 import { useFetch } from '../../hooks/useFetch';
-import type { Session, Speaker } from '../../types';
-import { day, time } from '../../utils/format';
-import { Experience, ExperienceCard, PartnerCard, SessionCard, SessionPerson, SpeakerCard, duration } from '../featured/cards';
-import { Alert, Modal, Reveal } from '../ui';
+import type { Speaker } from '../../types';
+import { Experience, ExperienceCard, PartnerCard, SpeakerCard } from '../featured/cards';
+import { Alert, Reveal } from '../ui';
 
 const SHOWN = 3;
 
@@ -54,14 +53,6 @@ function Remote({ state, empty, children }: { state: { loading: boolean; error: 
 
 export default function Featured() {
   const speakers = useFetch<Speaker[]>('/speakers');
-  const agenda = useFetch<Session[]>('/agenda');
-  const [open, setOpen] = useState<Session | null>(null);
-
-  // The agenda does not carry photographs, so they are matched from the speaker list.
-  const people = (s: Session): SessionPerson[] => {
-    const listed = (speakers.data ?? []).filter((p) => p._id === s.speakerId?._id || p.sessionIds.some((x) => x._id === s._id));
-    return listed.length ? listed : s.speakerId ? [s.speakerId] : [];
-  };
 
   return (
     <section id="featured" aria-labelledby="featured-title" className="section relative overflow-hidden bg-[#080D1B]">
@@ -76,12 +67,6 @@ export default function Featured() {
         <Category id="featured-speakers" title="Featured Speakers" link={{ to: '/#speakers', label: 'View all speakers' }}>
           <Remote state={speakers} empty="Speakers will be announced soon.">
             {speakers.data?.slice(0, SHOWN).map((s, i) => <SpeakerCard key={s._id} speaker={s} index={i} />)}
-          </Remote>
-        </Category>
-
-        <Category id="featured-sessions" title="Featured Sessions" link={{ to: '/#agenda', label: 'View all sessions' }}>
-          <Remote state={agenda} empty="Sessions will be published soon.">
-            {agenda.data?.slice(0, SHOWN).map((s, i) => <SessionCard key={s._id} session={s} speakers={people(s)} index={i} onExplore={() => setOpen(s)} />)}
           </Remote>
         </Category>
 
@@ -100,22 +85,6 @@ export default function Featured() {
         </Category>
       </div>
 
-      {open && (
-        <Modal title={open.title} onClose={() => setOpen(null)}>
-          <p className="text-sm font-semibold uppercase tracking-wider text-neon">{open.category}</p>
-          <p className="mt-2 text-sm text-soft">{day(open.startTime)} · {time(open.startTime)} – {time(open.endTime)} IST · {duration(open)}</p>
-          <p className="mt-1 text-sm text-soft">{open.roomId ? open.roomId.name : 'Main stage'}</p>
-          {open.description && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed">{open.description}</p>}
-          {people(open).length > 0 && (
-            <ul className="mt-5 space-y-2">
-              {people(open).map((p) => (
-                <li key={p._id}><Link className="text-neon underline" to={`/speakers/${p._id}`}>{p.name}</Link></li>
-              ))}
-            </ul>
-          )}
-          <Link className="btn-primary mt-6 w-full" to="/#agenda" onClick={() => setOpen(null)}>See the full agenda</Link>
-        </Modal>
-      )}
     </section>
   );
 }
