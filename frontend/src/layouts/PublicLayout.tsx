@@ -107,18 +107,18 @@ export default function PublicLayout() {
 
       <InviteModal open={invite && approved} onClose={() => setInvite(false)} />
 
-      <footer className="border-t border-purple2/25 bg-slate2/40 py-5 text-sm text-soft">
-        <div className="container-x flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <Link to="/#home" className="self-start sm:self-auto">
-            <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-16 w-auto" />
+      <footer className="border-t border-purple2/25 bg-slate2/40 py-3 text-sm text-soft">
+        <div className="container-x flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <Link to="/#home" className="shrink-0">
+            <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-12 w-auto" />
           </Link>
-          <p>Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
+          <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1">
+            {[['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'], ['/refund-policy', 'Cancellation & Refunds'], ['/disclaimer', 'Disclaimer']].map(([to, name]) => (
+              <Link key={to} to={to} className="py-1 hover:text-neon">{name}</Link>
+            ))}
+          </nav>
+          <p className="shrink-0">Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
         </div>
-        <nav aria-label="Legal" className="container-x mt-3 flex flex-wrap gap-x-5 gap-y-1 border-t border-white/10 pt-3">
-          {[['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'], ['/refund-policy', 'Cancellation & Refunds'], ['/disclaimer', 'Disclaimer']].map(([to, name]) => (
-            <Link key={to} to={to} className="py-1 hover:text-neon">{name}</Link>
-          ))}
-        </nav>
       </footer>
     </div>
   );
