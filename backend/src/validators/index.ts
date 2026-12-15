@@ -73,6 +73,7 @@ export const speakerSchema = z.object({
   image: z.union([httpUrl, z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), z.literal('')]).default(''),
   biography: optionalText(3000),
   linkedin,
+  email: z.union([email, z.literal('')]).optional(), // omitted = unchanged
   category: z.enum(['Speaker', 'Investor', 'Founder', 'AI Expert']).default('Speaker'),
   industry: optionalText(100),
   networkPublished: z.coerce.boolean().default(true),

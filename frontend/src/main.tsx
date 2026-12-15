@@ -7,6 +7,7 @@ import { EventProvider } from './context/EventContext';
 import { ParticipantProvider } from './context/ParticipantContext';
 import PublicLayout from './layouts/PublicLayout';
 import BookingPage from './pages/BookingPage';
+import GuestRoom from './pages/GuestRoom';
 import Home from './pages/Home';
 import LegalPage from './pages/LegalPage';
 import Login from './pages/Login';
@@ -42,6 +43,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="refund-policy" element={<LegalPage key="refund" type="refund" />} />
                 <Route path="disclaimer" element={<LegalPage key="disclaimer" type="disclaimer" />} />
                 <Route path="speakers/:id" element={<SpeakerPage />} />
+                <Route path="guest/room/:id" element={<GuestRoom />} />
                 <Route path="virtual-rooms" element={<VirtualRooms />} />
                 <Route path="booking/:id" element={<BookingPage />} />
                 <Route path="*" element={<NotFound />} />

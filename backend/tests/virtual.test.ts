@@ -5,7 +5,7 @@ import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app';
 import { connectDb } from '../src/config/db';
-import { Admin, RoomParticipant, Speaker, Stat, VirtualRoom, getEvent } from '../src/models';
+import { Admin, EmailLog, RoomParticipant, Speaker, Stat, VirtualRoom, getEvent } from '../src/models';
 import { flushMail } from '../src/services/email';
 
 let db: MongoMemoryReplSet;
@@ -338,5 +338,87 @@ describe('main stage banner', () => {
   it('shows nothing when the banner is disabled', async () => {
     await owner('put', '/api/admin/virtual/banner', { ...base, image: imageUrl, published: true, bannerEnabled: false }).expect(200);
     expect((await request(app).get('/api/virtual/stage')).body.data.banner).toBeNull();
+  });
+});
+
+describe('guest room invitation', () => {
+  let withEmail = '';
+  let noEmail = '';
+  let roomId = '';
+  const inviteBody = (guest: string) => ({ ...roomBody({ name: 'Hosted table', guestId: guest, provider: 'external', meetingUrl: 'https://meet.example.com/host-secret' }) });
+  const tokenOf = (url: string) => url.split('#token=')[1];
+
+  it('keeps the guest email private', async () => {
+    withEmail = (await owner('post', '/api/speakers', { name: 'Grace Hopper', designation: 'Rear Admiral', organization: 'Navy', country: 'USA', email: 'grace@example.com' })).body.data._id;
+    noEmail = (await owner('post', '/api/speakers', { name: 'No Email Guest', designation: 'CEO', organization: 'Org', country: 'UK' })).body.data._id;
+    expect(JSON.stringify((await request(app).get('/api/speakers')).body)).not.toContain('grace@example.com');
+    expect(JSON.stringify((await request(app).get('/api/virtual/guests')).body)).not.toContain('grace@example.com');
+    const admin = (await owner('get', '/api/speakers')).body.data.find((g: any) => g._id === withEmail);
+    expect(admin.email).toBe('grace@example.com');
+    // saving without an email field keeps the stored one
+    await owner('put', `/api/speakers/${withEmail}`, { name: 'Grace Hopper', designation: 'Rear Admiral', organization: 'Navy', country: 'USA' }).expect(200);
+    expect((await owner('get', '/api/speakers')).body.data.find((g: any) => g._id === withEmail).email).toBe('grace@example.com');
+    await owner('put', `/api/speakers/${withEmail}`, { name: 'Grace Hopper', designation: 'Rear Admiral', organization: 'Navy', country: 'USA', email: 'not-an-email' }).expect(422);
+  });
+
+  it('emails the assigned guest the room details and a personal link when a room is created', async () => {
+    const before = await EmailLog.countDocuments({ type: 'guest_room_invitation' });
+    const res = await owner('post', '/api/admin/virtual/rooms', inviteBody(withEmail)).expect(201);
+    roomId = res.body.data._id;
+    expect(res.body.data.invitation.state).toBe('not_configured'); // tests run without an SMTP server
+    expect(res.body.data.invitation.to).toBe('grace@example.com');
+    const logs = await EmailLog.find({ type: 'guest_room_invitation' });
+    expect(logs).toHaveLength(before + 1);
+    expect(logs.at(-1)!.to).toBe('grace@example.com');
+    expect(logs.at(-1)!.subject).toContain('Hosted table');
+    expect(res.body.data.invitation.link).toMatch(new RegExp(`/guest/room/${roomId}#token=[a-f0-9]{64}$`));
+  });
+
+  it('reports a guest with no email address instead of failing silently', async () => {
+    const res = await owner('post', '/api/admin/virtual/rooms', inviteBody(noEmail)).expect(201);
+    expect(res.body.data.invitation.state).toBe('no_email');
+    const none = await owner('post', '/api/admin/virtual/rooms', roomBody({ name: 'No guest', guestId: null })).expect(201);
+    expect(none.body.data.invitation).toBeUndefined();
+  });
+
+  it('sends again only when the guest changes or when asked', async () => {
+    const count = () => EmailLog.countDocuments({ type: 'guest_room_invitation' });
+    const n = await count();
+    await owner('put', `/api/admin/virtual/rooms/${roomId}`, { ...inviteBody(withEmail), name: 'Hosted table renamed' }).expect(200);
+    expect(await count()).toBe(n); // same guest: no new mail
+    const swap = await owner('put', `/api/admin/virtual/rooms/${roomId}`, inviteBody(noEmail)).expect(200);
+    expect(swap.body.data.invitation.state).toBe('no_email');
+    await owner('put', `/api/admin/virtual/rooms/${roomId}`, inviteBody(withEmail)).expect(200);
+    expect(await count()).toBe(n + 1); // reassigned back: mailed again
+    const again = await manager('post', `/api/admin/virtual/rooms/${roomId}/invite`).expect(200);
+    expect(again.body.data.invitation.state).toBe('not_configured');
+    expect(await count()).toBe(n + 2);
+    await viewer('post', `/api/admin/virtual/rooms/${roomId}/invite`).expect(403);
+    await request(app).post(`/api/admin/virtual/rooms/${roomId}/invite`).expect(401);
+  });
+
+  it('lets only the assigned guest in, with the personal link', async () => {
+    const link = (await manager('get', `/api/admin/virtual/rooms/${roomId}/guest-link`).expect(200)).body.data.link as string;
+    const token = tokenOf(link);
+    await request(app).get(`/api/virtual/guest-room/${roomId}`).expect(403);
+    await request(app).get(`/api/virtual/guest-room/${roomId}`).set('X-Guest-Token', 'f'.repeat(64)).expect(403);
+    const early = (await request(app).get(`/api/virtual/guest-room/${roomId}`).set('X-Guest-Token', token).expect(200)).body.data;
+    expect(early.guest.name).toBe('Grace Hopper');
+    expect(early.room.name).toBe('Hosted table');
+    expect(early.open).toBe(false);
+    expect(early.meeting).toBeNull(); // upcoming: not open yet
+    expect(JSON.stringify(early)).not.toContain('host-secret');
+    await manager('post', `/api/admin/virtual/rooms/${roomId}/action`, { action: 'open' }).expect(200);
+    const open = (await request(app).get(`/api/virtual/guest-room/${roomId}`).set('X-Guest-Token', token).expect(200)).body.data;
+    expect(open.open).toBe(true);
+    expect(open.meeting.url).toBe('https://meet.example.com/host-secret');
+    // guests do not take a seat
+    expect((await VirtualRoom.findById(roomId))!.participantCount).toBe(0);
+    // another room's token, and a replaced guest's token, are useless
+    const other = (await owner('post', '/api/admin/virtual/rooms', inviteBody(withEmail)).expect(201)).body.data;
+    await request(app).get(`/api/virtual/guest-room/${roomId}`).set('X-Guest-Token', tokenOf(other.invitation.link)).expect(403);
+    await owner('put', `/api/admin/virtual/rooms/${roomId}`, inviteBody(noEmail)).expect(200);
+    await request(app).get(`/api/virtual/guest-room/${roomId}`).set('X-Guest-Token', token).expect(403);
+    await manager('get', `/api/admin/virtual/rooms/${(await owner('post', '/api/admin/virtual/rooms', roomBody({ name: 'x', guestId: null })).expect(201)).body.data._id}/guest-link`).expect(409);
   });
 });

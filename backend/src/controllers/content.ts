@@ -39,13 +39,15 @@ export const updateEvent = handler(async (req, res) => {
 const speakerFields = 'name designation organization country image biography linkedin sessionIds order isSample category industry networkPublished';
 
 export const listSpeakers = handler(async (req, res) => {
-  if (!(await visibility(req)).visible) return ok(res, []);
-  ok(res, await Speaker.find().select(speakerFields).sort({ order: 1, name: 1 }).populate('sessionIds', 'title startTime endTime category'));
+  const v = await visibility(req);
+  if (!v.visible) return ok(res, []);
+  ok(res, await Speaker.find().select(v.admin ? `${speakerFields} +email` : speakerFields).sort({ order: 1, name: 1 }).populate('sessionIds', 'title startTime endTime category'));
 });
 
 export const getSpeaker = handler(async (req, res) => {
-  const speaker = (await visibility(req)).visible
-    ? await Speaker.findById(req.params.id).select(speakerFields).populate('sessionIds', 'title description startTime endTime category')
+  const v = await visibility(req);
+  const speaker = v.visible
+    ? await Speaker.findById(req.params.id).select(v.admin ? `${speakerFields} +email` : speakerFields).populate('sessionIds', 'title description startTime endTime category')
     : null;
   if (!speaker) throw notFound('Speaker');
   ok(res, speaker);

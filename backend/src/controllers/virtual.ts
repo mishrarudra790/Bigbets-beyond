@@ -5,7 +5,7 @@ import { env } from '../config/env';
 import { Announcement, Registration, getBanner, RoomMessage, RoomParticipant, RoomRequest, Speaker, StagePresence, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
 import { isConfirmed } from '../services/booking';
 import { assertConsent } from '../services/legal';
-import { AppError, accessToken, escapeRegex, handler, notFound, ok, safeEqual } from '../utils';
+import { AppError, accessToken, escapeRegex, guestRoomToken, handler, notFound, ok, safeEqual } from '../utils';
 
 // ---------------------------------------------------------------------------------------------
 // Who is calling. Attendees prove themselves with the registration id + access token the booking
@@ -72,19 +72,20 @@ function cardOf(r: any, mine: Record<string, string>) {
 // Video provider. Secrets stay on the server; the browser only receives a room URL.
 // ---------------------------------------------------------------------------------------------
 export const providerConfigured = () => Boolean(env.JITSI_DOMAIN);
-function meetingFor(room: RoomDoc, reg: { fullName: string; registrationId: string }) {
+function meetingFor(room: RoomDoc, reg: { fullName: string; registrationId: string }, host = false) {
   if (room.provider === 'external') return room.meetingUrl ? { provider: 'external' as const, url: room.meetingUrl, embed: false } : null;
   if (!env.JITSI_DOMAIN) return null;
   const domain = env.JITSI_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  const buttons = ['hangup', 'raisehand', 'tileview', 'fullscreen', 'chat', 'participants-pane', ...(room.micEnabled ? ['microphone'] : []), ...(room.cameraEnabled ? ['camera'] : [])];
+  const buttons = ['hangup', 'raisehand', 'tileview', 'fullscreen', 'chat', 'participants-pane', ...(host || room.micEnabled ? ['microphone'] : []), ...(host || room.cameraEnabled ? ['camera'] : [])];
+  // Attendees join muted; the assigned guest is the host and can speak straight away.
   const flags = [
-    'config.startWithAudioMuted=true', 'config.startWithVideoMuted=true', 'config.prejoinConfig.enabled=false', 'config.disableDeepLinking=true',
+    `config.startWithAudioMuted=${!host}`, `config.startWithVideoMuted=${!host}`, 'config.prejoinConfig.enabled=false', 'config.disableDeepLinking=true',
     `config.toolbarButtons=${encodeURIComponent(JSON.stringify(buttons))}`, `userInfo.displayName=${encodeURIComponent(reg.fullName)}`,
   ];
   let query = '';
   if (env.JITSI_APP_ID && env.JITSI_APP_SECRET) {
     const token = jwt.sign(
-      { aud: 'jitsi', iss: env.JITSI_APP_ID, sub: domain, room: room.jitsiRoom, context: { user: { name: reg.fullName, id: reg.registrationId, moderator: false } } },
+      { aud: 'jitsi', iss: env.JITSI_APP_ID, sub: domain, room: room.jitsiRoom, context: { user: { name: reg.fullName, id: reg.registrationId, moderator: host } } },
       env.JITSI_APP_SECRET, { algorithm: 'HS256', expiresIn: '3h' },
     );
     query = `?jwt=${token}`;
@@ -346,6 +347,31 @@ export const guestViewed = handler(async (req, res) => {
 export const guestLinkedinClicked = handler(async (req, res) => {
   await Speaker.updateOne({ _id: req.params.id, networkPublished: true, linkedin: { $ne: '' } }, { $inc: { linkedinClicks: 1 } });
   ok(res, { counted: true });
+});
+
+// ---------------------------------------------------------------------------------------------
+// The assigned guest: enters their own room as host with the personal link from the invitation email.
+// A guest is not a registered attendee and does not use a seat.
+// ---------------------------------------------------------------------------------------------
+export const guestRoom = handler(async (req, res) => {
+  const token = req.get('x-guest-token') ?? '';
+  const room = await VirtualRoom.findById(req.params.id).populate('guestId');
+  const guest = room?.guestId as any;
+  // The same answer for "no such room" and "wrong key", so links cannot be probed.
+  if (!room || !guest || !safeEqual(token, guestRoomToken(String(room._id), String(guest._id)))) {
+    throw new AppError(403, 'This guest link is not valid. Ask the organisers to send it again.', 'INVALID_GUEST_LINK');
+  }
+  const open = room.status === 'open' || room.status === 'live';
+  const meeting = open ? meetingFor(room, { fullName: guest.name, registrationId: `guest-${guest._id}` }, true) : null;
+  ok(res, {
+    guest: { name: guest.name, designation: guest.designation, organization: guest.organization },
+    room: {
+      name: room.name, tableNumber: room.tableNumber, category: room.category, topic: room.topic, description: room.description,
+      startTime: room.startTime, endTime: room.endTime, capacity: room.capacity, participantCount: room.participantCount,
+      state: room.status === 'draft' ? 'draft' : roomState(room), accessType: room.accessType, moderatorName: room.moderatorName,
+    },
+    open, meeting, providerConfigured: providerConfigured(),
+  });
 });
 
 // Shared with the admin controller.

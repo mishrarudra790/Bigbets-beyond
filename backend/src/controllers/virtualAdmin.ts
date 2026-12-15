@@ -1,6 +1,8 @@
 import { audit } from '../middleware';
 import { Announcement, Registration, getBanner, RoomMessage, RoomParticipant, RoomRequest, Speaker, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
-import { AppError, handler, notFound, ok, randomToken } from '../utils';
+import { env } from '../config/env';
+import { notifyGuestRoom } from '../services/email';
+import { AppError, guestRoomUrl, handler, notFound, ok, randomToken } from '../utils';
 import { activeInRooms, release, releaseAll, roomState, sweepStale, viewerCount } from './virtual';
 
 const isOwner = (req: any) => req.admin?.role === 'superadmin';
@@ -66,6 +68,41 @@ export const deleteAnnouncement = handler(async (req, res) => {
   ok(res, { deleted: true });
 });
 
+// ---- Guest invitations -----------------------------------------------------------------------
+export type Invitation = { state: 'sent' | 'not_configured' | 'failed' | 'no_guest' | 'no_email'; to?: string; link?: string };
+
+/** Emails the assigned guest their room details and personal join link. Never throws. */
+async function inviteGuest(room: any): Promise<Invitation> {
+  if (!room.guestId) return { state: 'no_guest' };
+  const guest = await Speaker.findById(room.guestId._id ?? room.guestId).select('+email');
+  if (!guest) return { state: 'no_guest' };
+  const link = guestRoomUrl(String(room._id), String(guest._id));
+  if (!guest.email) return { state: 'no_email', link };
+  try {
+    const state = await notifyGuestRoom({ name: guest.name, email: guest.email }, room, link);
+    // "not_configured" means no SMTP server is set up: nothing was delivered.
+    if (state === 'sent') await VirtualRoom.updateOne({ _id: room._id }, { guestInvitedAt: new Date(), guestInvitedTo: guest.email });
+    return { state, to: guest.email, link };
+  } catch {
+    return { state: 'failed', to: guest.email, link };
+  }
+}
+
+export const resendInvitation = handler(async (req, res) => {
+  const room = await VirtualRoom.findById(req.params.id);
+  if (!room) throw notFound('Room');
+  const invitation = await inviteGuest(room);
+  await audit(req, 'vroom.invite', room.id, { state: invitation.state });
+  ok(res, { invitation, smtpConfigured: Boolean(env.SMTP_HOST) });
+});
+
+export const guestLink = handler(async (req, res) => {
+  const room = await VirtualRoom.findById(req.params.id);
+  if (!room) throw notFound('Room');
+  if (!room.guestId) throw new AppError(409, 'Assign a guest to this room first.', 'NO_GUEST');
+  ok(res, { link: guestRoomUrl(String(room._id), String(room.guestId)) });
+});
+
 // ---- Rooms ----------------------------------------------------------------------------------
 const view = (r: any, pending = 0) => ({ ...r.toObject(), state: roomState(r), pendingRequests: pending });
 
@@ -89,7 +126,8 @@ export const createRoom = handler(async (req, res) => {
   body.tableNumber ||= await nextTable(body.category);
   const room = await VirtualRoom.create({ ...body, jitsiRoom: `beyond27-${randomToken(10)}` });
   await audit(req, 'vroom.create', room.id, { name: room.name });
-  ok(res, view(room), 201);
+  const invitation = room.guestId ? await inviteGuest(room) : undefined;
+  ok(res, { ...view(room), invitation }, 201);
 });
 
 export const updateRoom = handler(async (req, res) => {
@@ -97,11 +135,14 @@ export const updateRoom = handler(async (req, res) => {
   const room = await VirtualRoom.findById(req.params.id);
   if (!room) throw notFound('Room');
   const { status: _ignored, ...rest } = req.body; // status changes go through the actions
+  const previousGuest = room.guestId ? String(room.guestId) : '';
   if (rest.capacity < room.participantCount) throw new AppError(409, `${room.participantCount} people are inside; capacity cannot be lower.`, 'CAPACITY');
   room.set(rest);
   await room.save();
   await audit(req, 'vroom.update', room.id, { name: room.name });
-  ok(res, view(room));
+  // A newly assigned guest is told straight away. Other edits do not send mail; use "Email guest" to resend.
+  const invitation = room.guestId && String(room.guestId) !== previousGuest ? await inviteGuest(room) : undefined;
+  ok(res, { ...view(room), invitation });
 });
 
 export const duplicateRoom = handler(async (req, res) => {
@@ -110,7 +151,7 @@ export const duplicateRoom = handler(async (req, res) => {
   if (!src) throw notFound('Room');
   const copy = await VirtualRoom.create({
     ...src.toObject({ depopulate: true }), _id: undefined, createdAt: undefined, updatedAt: undefined,
-    name: `${src.name} (copy)`, tableNumber: await nextTable(src.category), status: 'draft', participantCount: 0, paused: false, jitsiRoom: `beyond27-${randomToken(10)}`,
+    guestInvitedAt: undefined, guestInvitedTo: '', name: `${src.name} (copy)`, tableNumber: await nextTable(src.category), status: 'draft', participantCount: 0, paused: false, jitsiRoom: `beyond27-${randomToken(10)}`,
   } as any);
   await audit(req, 'vroom.duplicate', copy.id, { from: src.id });
   ok(res, view(copy), 201);

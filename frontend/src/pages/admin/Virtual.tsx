@@ -25,7 +25,8 @@ function useAct(reload: () => unknown) {
     try { await fn(); if (done) setNotice(done); await reload(); } catch (e) { setError(errorMessage(e)); }
   };
   const banner = <>{error && <div className="mb-4"><Alert>{error}</Alert></div>}{notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}</>;
-  return { act, banner };
+  const say = (tone: 'ok' | 'bad', text: string) => { setError(tone === 'bad' ? text : ''); setNotice(tone === 'ok' ? text : ''); };
+  return { act, banner, say };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -258,6 +259,14 @@ function People({ room, onClose }: { room: any; onClose: () => void }) {
   );
 }
 
+type Invitation = { state: 'sent' | 'not_configured' | 'failed' | 'no_guest' | 'no_email'; to?: string };
+const inviteText = (i?: Invitation): ['ok' | 'bad', string] | null =>
+  !i || i.state === 'no_guest' ? null
+    : i.state === 'sent' ? ['ok', `Invitation emailed to ${i.to}.`]
+    : i.state === 'no_email' ? ['bad', 'The room was saved, but this guest has no email address. Add one on the Speakers page, then use "Email guest".']
+    : i.state === 'not_configured' ? ['bad', 'The room was saved, but email is not set up on the server (SMTP), so nothing was sent. Use "Copy guest link" and send it to the guest yourself.']
+    : ['bad', `The room was saved, but the invitation email to ${i.to} failed. Try "Email guest" again.`];
+
 function Rooms() {
   const { can } = useAuth();
   const owner = can('superadmin');
@@ -267,8 +276,14 @@ function Rooms() {
   const [editing, setEditing] = useState<any | null>(null);
   const [people, setPeople] = useState<any | null>(null);
   const [say, setSay] = useState<any | null>(null);
-  const { act, banner } = useAct(rooms.reload);
+  const { act, banner, say: tell } = useAct(rooms.reload);
   usePoll(() => { rooms.reload(); }, 8_000);
+  const mail = async (r: any) => {
+    try { const m = inviteText((await api.post(`/admin/virtual/rooms/${r._id}/invite`)).data.data.invitation); if (m) tell(m[0], m[1]); await rooms.reload(); } catch (e) { tell('bad', errorMessage(e)); }
+  };
+  const copyLink = async (r: any) => {
+    try { await navigator.clipboard.writeText((await api.get(`/admin/virtual/rooms/${r._id}/guest-link`)).data.data.link); tell('ok', `Guest link for ${r.guestId?.name ?? 'the guest'} copied. It is personal to them; share it privately.`); } catch (e) { tell('bad', errorMessage(e)); }
+  };
   const run = (r: any, action: string, confirm?: string, done = '') => act(() => api.post(`/admin/virtual/rooms/${r._id}/action`, { action }), confirm, done);
 
   const fields: FieldDef[] = [
@@ -305,12 +320,13 @@ function Rooms() {
             key: r._id,
             cells: [
               <span><b>{r.tableNumber}</b> {r.name}<span className="block text-xs text-soft">{r.category === 'qa' ? 'Live Expert Q&A' : 'Expert & Investor'} · {r.accessType === 'approval' ? 'approval' : 'open'} · {r.provider}</span></span>,
-              r.guestId?.name ?? <span className="text-violet-300">None</span>,
+              r.guestId ? <span>{r.guestId.name}<span className="block text-xs text-soft">{r.guestInvitedAt ? `Emailed ${dateTime(r.guestInvitedAt)}` : 'Not emailed yet'}</span></span> : <span className="text-violet-300">None</span>,
               dateTime(r.startTime),
               <span>{r.participantCount} / {r.capacity}{r.pendingRequests > 0 && <span className="block text-xs text-amber-300">{r.pendingRequests} requests</span>}{r.waiting > 0 && <span className="block text-xs text-soft">{r.waiting} waiting</span>}</span>,
               <span className="flex flex-wrap gap-1"><StatusPill value={r.state === 'full' ? 'full' : r.status} />{r.paused && <Badge value="paused" />}</span>,
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">
                 <button className="btn-sm" onClick={() => setPeople(r)}>People</button>
+                {manager && r.guestId && <><button className="btn-sm" onClick={() => mail(r)}>Email guest</button><button className="btn-sm" onClick={() => copyLink(r)}>Copy guest link</button></>}
                 {manager && r.status !== 'draft' && r.status !== 'closed' && r.status !== 'completed' && <>
                   {r.status === 'upcoming' && <button className="btn-sm" onClick={() => run(r, 'open')}>Open</button>}
                   {r.status !== 'live' && <button className="btn-sm" onClick={() => run(r, 'start')}>Start</button>}
@@ -332,7 +348,7 @@ function Rooms() {
           }))} />
       </Async>
       {editing && <FormModal title={editing._id ? 'Edit virtual room' : 'Create virtual room'} fields={fields} source={editing} onClose={() => setEditing(null)}
-        onSubmit={async (d) => { if (editing._id) await api.put(`/admin/virtual/rooms/${editing._id}`, d); else await api.post('/admin/virtual/rooms', d); setEditing(null); await rooms.reload(); }} />}
+        onSubmit={async (d) => { const res = editing._id ? await api.put(`/admin/virtual/rooms/${editing._id}`, d) : await api.post('/admin/virtual/rooms', d); setEditing(null); const m = inviteText(res.data.data.invitation); tell(m ? m[0] : 'ok', m ? m[1] : 'Room saved.'); await rooms.reload(); }} />}
       {people && <People room={people} onClose={() => setPeople(null)} />}
       {say && <FormModal title={`Announce in ${say.name}`} fields={[{ name: 'text', label: 'Announcement', type: 'textarea', required: true }]} source={{}} onClose={() => setSay(null)}
         onSubmit={async (d) => { await api.post('/admin/virtual/announcements', { text: d.text, scope: 'room', roomId: say._id }); setSay(null); }} />}
@@ -352,10 +368,10 @@ function Guests() {
       {banner}
       <p className="mb-4 text-sm text-soft">Guests are the same people as your <Link className="text-neon underline" to="/admin/dashboard/speakers">Speakers</Link>. Add or edit a guest there (photograph, biography, LinkedIn, category); publish or hide their networking card here. Assign them to rooms from the room form.</p>
       <Async loading={guests.loading && !guests.data} error={guests.error} retry={guests.reload}>
-        <DataTable columns={['Guest', 'Category', 'LinkedIn', 'Engagement', 'In directory']} empty="No guests yet. Add speakers first."
+        <DataTable columns={['Guest', 'Category', 'LinkedIn / email', 'Engagement', 'In directory']} empty="No guests yet. Add speakers first."
           rows={(guests.data ?? []).map((g) => ({
             key: g._id,
-            cells: [<span>{g.name}<span className="block text-xs text-soft">{g.designation}, {g.organization}</span></span>, g.category ?? 'Speaker', g.linkedin ? 'Added' : <span className="text-violet-300">Missing</span>,
+            cells: [<span>{g.name}<span className="block text-xs text-soft">{g.designation}, {g.organization}</span></span>, g.category ?? 'Speaker', <span>{g.linkedin ? 'LinkedIn added' : <span className="text-violet-300">LinkedIn missing</span>}<span className="block text-xs text-soft">{g.email ? 'Email on file' : 'No email (cannot send invitations)'}</span></span>,
               stat(g._id) ? `${stat(g._id).views} views · ${stat(g._id).clicks} clicks` : 'None yet',
               can('manager') ? <button className="btn-sm" onClick={() => act(() => api.put(`/speakers/${g._id}`, { name: g.name, designation: g.designation, organization: g.organization, country: g.country, image: g.image, biography: g.biography, linkedin: g.linkedin, category: g.category ?? 'Speaker', industry: g.industry ?? '', order: g.order, networkPublished: !(g.networkPublished ?? true), sessionIds: g.sessionIds.map((s: any) => s._id) }))}>{(g.networkPublished ?? true) ? 'Published. Hide' : 'Hidden. Publish'}</button> : null],
           }))} />

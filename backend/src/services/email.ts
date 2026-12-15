@@ -15,7 +15,7 @@ const transport = env.SMTP_HOST
 
 export type EmailType =
   | 'registration_received' | 'registration_approved' | 'registration_rejected'
-  | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'access_link' | 'contact';
+  | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'access_link' | 'contact' | 'guest_room_invitation';
 
 interface Body {
   title: string;
@@ -39,7 +39,7 @@ ${button ? `<p style="margin:24px 0"><a href="${e(button.url)}" style="backgroun
 </table></body></html>`;
 }
 
-export async function sendMail(to: string, type: EmailType, subject: string, body: Body) {
+export async function sendMail(to: string, type: EmailType, subject: string, body: Body): Promise<'sent' | 'not_configured' | 'failed'> {
   let status = env.SMTP_HOST ? 'sent' : 'not_configured';
   let error: string | undefined;
   try {
@@ -53,6 +53,7 @@ export async function sendMail(to: string, type: EmailType, subject: string, bod
     console.error(`Email ${type} failed: ${error}`);
   }
   await EmailLog.create({ to, type, subject, status, error }).catch(() => {});
+  return status as 'sent' | 'not_configured' | 'failed';
 }
 
 type Reg = { registrationId: string; fullName: string; email: string; registrationStatus: string };
@@ -113,3 +114,31 @@ export function queueMail(job: () => Promise<unknown>) {
   waitUntil(p);
 }
 export const flushMail = () => Promise.all([...pending]);
+
+interface GuestRoom { name: string; tableNumber: string; category: string; topic: string; description: string; startTime: Date; endTime: Date; capacity: number; accessType: string; moderatorName: string; status: string }
+
+/** Tells an assigned guest about their room, with a personal link to enter it as host. */
+export async function notifyGuestRoom(guest: { name: string; email: string }, room: GuestRoom, url: string) {
+  const fmt = (d: Date) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(d);
+  return sendMail(guest.email, 'guest_room_invitation', `You are hosting: ${room.name}`, {
+    title: 'You have been assigned to a virtual room',
+    paragraphs: [
+      `Hello ${guest.name},`,
+      'Thank you for joining BEYOND – Virtual AI Summit 2027 as a guest. The organisers have assigned you to the room below. Use your personal link to enter the room as host once it opens.',
+      ...(room.description ? [room.description] : []),
+      `Your personal link: ${url}`,
+      'This link is made for you. Please do not share it; anyone with it can enter the room as host.',
+    ],
+    rows: [
+      ['Room', `${room.tableNumber ? `${room.tableNumber} · ` : ''}${room.name}`],
+      ['Type', room.category === 'qa' ? 'Live Expert Q&A' : 'Expert & Investor Interaction'],
+      ...(room.topic ? [['Topic', room.topic] as [string, string]] : []),
+      ['Starts', `${fmt(room.startTime)} IST`],
+      ['Ends', `${fmt(room.endTime)} IST`],
+      ['Participants', `Up to ${room.capacity}`],
+      ['Access', room.accessType === 'approval' ? 'Attendees need approval' : 'Open to registered attendees'],
+      ...(room.moderatorName ? [['Moderator', room.moderatorName] as [string, string]] : []),
+    ],
+    button: { label: 'Join the room as host', url },
+  });
+}

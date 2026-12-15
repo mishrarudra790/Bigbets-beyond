@@ -38,6 +38,9 @@ export const clientUrls = env.CLIENT_URL.split(',').map((s) => s.trim().replace(
 export const accessToken = (registrationId: string) => hmac(env.LINK_SECRET, `registration:${registrationId}`);
 // The token travels in the URL fragment, which browsers never send to servers or put in referrers.
 export const bookingUrl = (registrationId: string) => `${clientUrls[0]}/booking/${registrationId}#token=${accessToken(registrationId)}`;
+/** Personal key for a guest to enter one room. It stops working if another guest is assigned. */
+export const guestRoomToken = (roomId: string, guestId: string) => hmac(env.LINK_SECRET, `guest-room:${roomId}:${guestId}`);
+export const guestRoomUrl = (roomId: string, guestId: string) => `${clientUrls[0]}/guest/room/${roomId}#token=${guestRoomToken(roomId, guestId)}`;
 export const newRegistrationId = () => `VAIS27-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
 // withTransaction retries transient write conflicts, which is what serialises competing seat bookings.

@@ -75,6 +75,7 @@ const speakerSchema = new Schema(
     image: { type: String, default: '' },
     biography: { type: String, default: '' },
     linkedin: { type: String, default: '' },
+    email: { type: String, default: '', select: false }, // private: used only to send room invitations, never public
     category: { type: String, enum: ['Speaker', 'Investor', 'Founder', 'AI Expert'], default: 'Speaker' },
     industry: { type: String, default: '' },
     networkPublished: { type: Boolean, default: true },
@@ -270,6 +271,8 @@ const virtualRoomSchema = new Schema(
     micEnabled: { type: Boolean, default: true },
     cameraEnabled: { type: Boolean, default: true },
     waitlistEnabled: { type: Boolean, default: false },
+    guestInvitedAt: Date, // when the assigned guest was last emailed
+    guestInvitedTo: { type: String, default: '' },
   },
   { timestamps: true },
 );

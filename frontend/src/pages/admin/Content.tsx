@@ -55,6 +55,7 @@ export function SpeakersAdmin() {
     { name: 'image', label: 'Profile photograph', type: 'image', hint: 'JPG, PNG or WebP up to 2 MB' },
     { name: 'biography', label: 'Biography', type: 'textarea' },
     { name: 'linkedin', label: 'LinkedIn URL', type: 'url', hint: 'Shown publicly in Global Networking' },
+    { name: 'email', label: 'Guest email (private)', type: 'email', hint: 'Used only to send this guest their room invitation. Never shown publicly.' },
     { name: 'category', label: 'Networking category', type: 'select', options: ['Speaker', 'Investor', 'Founder', 'AI Expert'].map((v) => ({ value: v, label: v })) },
     { name: 'industry', label: 'Industry / expertise' },
     { name: 'networkPublished', label: 'Publish in the Global Networking directory', type: 'checkbox' },
