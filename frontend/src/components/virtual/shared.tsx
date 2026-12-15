@@ -4,7 +4,7 @@ import { savedBookings } from '../../services/api';
 
 export interface Guest { _id: string; name: string; designation: string; organization: string; country?: string; image: string; biography: string }
 export interface RoomCard {
-  _id: string; category: 'qa' | 'expert'; tableNumber: string; name: string; topic: string; description: string; guest: Guest | null; moderatorName: string;
+  _id: string; category: 'qa' | 'expert' | 'startup'; tableNumber: string; name: string; topic: string; description: string; guest: Guest | null; moderatorName: string;
   startTime: string; endTime: string; capacity: number; participantCount: number; available: number;
   state: 'upcoming' | 'open' | 'live' | 'full' | 'closed' | 'completed'; paused: boolean; accessType: 'open' | 'approval'; waitlistEnabled: boolean; chatEnabled: boolean;
   me: 'none' | 'joined' | 'pending' | 'approved' | 'rejected' | 'waitlisted';

@@ -6,6 +6,7 @@ import { ICONS, Icon, RoomCard, StatusPill, range, useAttendee, usePoll } from '
 
 const COPY = {
   qa: { title: 'Live Expert Q&A', text: 'Small virtual tables, each hosted by an industry expert. Pick a guest, join the table and ask your questions face to face.', join: 'Join Room', empty: 'No Q&A tables have been published yet. Check back soon.' },
+  startup: { title: 'Startup Rooms', text: 'Rooms for founders and early-stage startups. Pitch your idea, get feedback from experts and investors, and meet other founders.', join: 'Join Startup Room', empty: 'No startup rooms have been published yet. Check back soon.' },
   expert: { title: 'Expert & Investor Interactions', text: 'Exclusive small-group conversations with venture capitalists, founders, CEOs, CTOs and AI experts. Seats are limited.', join: 'Join Interaction', empty: 'No expert or investor rooms have been published yet. Check back soon.' },
 };
 
@@ -69,7 +70,7 @@ function Card({ r, signedIn, joinLabel, onJoin, busy, error }: { r: RoomCard; si
   );
 }
 
-export default function RoomBoard({ category, onEnter }: { category: 'qa' | 'expert'; onEnter: (id: string) => void }) {
+export default function RoomBoard({ category, onEnter }: { category: 'qa' | 'expert' | 'startup'; onEnter: (id: string) => void }) {
   const attendee = useAttendee();
   const copy = COPY[category];
   const [data, setData] = useState<{ rooms: RoomCard[]; signedIn: boolean } | null>(null);

@@ -12,6 +12,7 @@ const EXPERIENCES: Experience[] = [
   { title: 'Main AI Room', text: 'Watch keynotes, panels and AI presentations live on the central virtual stage.', to: '/virtual-rooms?tab=main', icon: 'M4 5h16v11H4zM9 20h6M12 16v4M8.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3ZM15.5 11a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z' },
   { title: 'Live Expert Q&A', text: 'Join small tables hosted by experts and put your questions to them directly.', to: '/virtual-rooms?tab=qa', icon: 'M4 5h16v11H9l-5 4V5ZM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .7-1 1.2M12 14.5h0' },
   { title: 'Expert & Investor Interactions', text: 'Exclusive small-group conversations with investors, founders and AI leaders.', to: '/virtual-rooms?tab=experts', icon: 'm12 3 2.6 5.6 6 .7-4.4 4.1 1.2 6-5.4-3-5.4 3 1.2-6L3.4 9.3l6-.7L12 3Z' },
+  { title: 'Startups', text: 'Join rooms made for founders and startups: pitch, get feedback and connect with experts and investors.', to: '/virtual-rooms?tab=startups', icon: 'M5 15c-1 2-1 4-1 5 1 0 3 0 5-1M14 4c3-1 5-1 6-1 0 1 0 3-1 6l-6 6-5-5 6-6ZM9 15l-1-1M15 9h.01' },
   { title: 'Global Networking', text: 'Meet professionals, founders, AI experts and students from anywhere.', to: '/virtual-rooms?tab=networking', icon: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' },
 ];
 
@@ -71,7 +72,7 @@ export default function Featured() {
         </Category>
 
         <Category id="featured-experiences" title="Featured Experiences" link={{ to: '/virtual-rooms?tab=main', label: 'View all virtual rooms' }}>
-          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <ul className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {EXPERIENCES.map((e, i) => <ExperienceCard key={e.title} item={e} index={i} />)}
           </ul>
         </Category>

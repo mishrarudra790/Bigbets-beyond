@@ -131,7 +131,7 @@ export async function notifyGuestRoom(guest: { name: string; email: string }, ro
     ],
     rows: [
       ['Room', `${room.tableNumber ? `${room.tableNumber} · ` : ''}${room.name}`],
-      ['Type', room.category === 'qa' ? 'Live Expert Q&A' : 'Expert & Investor Interaction'],
+      ['Type', room.category === 'qa' ? 'Live Expert Q&A' : room.category === 'startup' ? 'Startup Room' : 'Expert & Investor Interaction'],
       ...(room.topic ? [['Topic', room.topic] as [string, string]] : []),
       ['Starts', `${fmt(room.startTime)} IST`],
       ['Ends', `${fmt(room.endTime)} IST`],

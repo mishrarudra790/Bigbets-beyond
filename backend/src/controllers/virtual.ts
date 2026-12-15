@@ -183,7 +183,7 @@ async function myStates(reg: any, roomIds: unknown[]) {
 
 export const listRooms = handler(async (req, res) => {
   await sweepStale();
-  const category = req.query.category === 'expert' ? 'expert' : 'qa';
+  const category = req.query.category === 'expert' ? 'expert' : req.query.category === 'startup' ? 'startup' : 'qa';
   const reg = await findAttendee(req);
   const rooms = await VirtualRoom.find({ category, status: { $ne: 'draft' } }).populate('guestId').sort({ startTime: 1, tableNumber: 1 });
   const mine = await myStates(reg && isConfirmed(reg) ? reg : null, rooms.map((r) => r._id));

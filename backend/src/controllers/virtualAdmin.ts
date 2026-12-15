@@ -117,7 +117,7 @@ export const listAdminRooms = handler(async (_req, res) => {
 });
 
 async function nextTable(category: string) {
-  return `${category === 'qa' ? 'Q' : 'E'}-${(await VirtualRoom.countDocuments({ category })) + 1}`;
+  return `${category === 'qa' ? 'Q' : category === 'startup' ? 'S' : 'E'}-${(await VirtualRoom.countDocuments({ category })) + 1}`;
 }
 
 export const createRoom = handler(async (req, res) => {

@@ -9,6 +9,7 @@ const TABS = [
   { key: 'main', label: 'Main Stage' },
   { key: 'qa', label: 'Live Expert Q&A' },
   { key: 'experts', label: 'Expert & Investor' },
+  { key: 'startups', label: 'Startups' },
   { key: 'networking', label: 'Global Networking' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
@@ -45,6 +46,7 @@ export default function VirtualRooms() {
         ) : tab === 'main' ? <MainStage />
           : tab === 'qa' ? <RoomBoard category="qa" onEnter={(id) => setRoom({ id, from: 'qa' })} />
           : tab === 'experts' ? <RoomBoard category="expert" onEnter={(id) => setRoom({ id, from: 'experts' })} />
+          : tab === 'startups' ? <RoomBoard category="startup" onEnter={(id) => setRoom({ id, from: 'startups' })} />
           : <Networking />}
       </div>
     </div>

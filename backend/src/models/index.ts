@@ -226,7 +226,7 @@ export const Upload = model('Upload', uploadSchema);
 export const ContactMessage = model('ContactMessage', messageSchema);
 
 // ---- Virtual summit hub: main stage, small interactive rooms, networking -------------------------
-export const ROOM_CATEGORIES = ['qa', 'expert'] as const;
+export const ROOM_CATEGORIES = ['qa', 'expert', 'startup'] as const;
 export const ROOM_STATUS = ['draft', 'upcoming', 'open', 'live', 'closed', 'completed'] as const;
 
 const stageSessionSchema = new Schema(

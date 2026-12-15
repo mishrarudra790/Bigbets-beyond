@@ -97,6 +97,14 @@ describe('rooms', () => {
     expect(list.body.data.rooms[0].guest.name).toBe('Ada Guest');
   });
 
+  it('keeps startup rooms in their own category and list', async () => {
+    const r = (await owner('post', '/api/admin/virtual/rooms', roomBody({ name: 'Startup Pitch', category: 'startup' })).expect(201)).body.data;
+    expect(r.tableNumber).toBe('S-1');
+    const list = (await request(app).get('/api/virtual/rooms?category=startup').expect(200)).body.data.rooms;
+    expect(list.map((x: any) => x.name)).toEqual(['Startup Pitch']);
+    expect((await request(app).get('/api/virtual/rooms?category=qa').expect(200)).body.data.rooms.map((x: any) => x.name)).not.toContain('Startup Pitch');
+  });
+
   it('requires a confirmed attendee and an open room', async () => {
     await request(app).post(`/api/virtual/rooms/${a}/join`).expect(401);
     await request(app).post(`/api/virtual/rooms/${a}/join`).set({ ...hdr(people[0]), 'X-Access-Token': 'forged' }).expect(401);

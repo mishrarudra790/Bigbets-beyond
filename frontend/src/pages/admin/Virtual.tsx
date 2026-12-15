@@ -10,8 +10,8 @@ import { api, assetUrl, errorMessage } from '../../services/api';
 import type { Speaker } from '../../types';
 import { dateTime } from '../../utils/format';
 
-type Tab = 'banner' | 'stage' | 'rooms' | 'guests' | 'analytics';
-const TABS: [Tab, string][] = [['banner', 'Main Stage Settings'], ['stage', 'Main AI Stage'], ['rooms', 'Rooms'], ['guests', 'Guests & LinkedIn'], ['analytics', 'Live analytics']];
+type Tab = 'banner' | 'stage' | 'rooms' | 'startup' | 'guests' | 'analytics';
+const TABS: [Tab, string][] = [['banner', 'Main Stage Settings'], ['stage', 'Main AI Stage'], ['rooms', 'Rooms'], ['startup', 'Startup Rooms'], ['guests', 'Guests & LinkedIn'], ['analytics', 'Live analytics']];
 
 const guestOptions = (list?: Speaker[] | null) => [{ value: '', label: 'Not assigned' }, ...(list ?? []).map((s) => ({ value: s._id, label: `${s.name} (${s.organization})` }))];
 
@@ -267,7 +267,7 @@ const inviteText = (i?: Invitation): ['ok' | 'bad', string] | null =>
     : i.state === 'not_configured' ? ['bad', 'The room was saved, but email is not set up on the server (SMTP), so nothing was sent. Use "Copy guest link" and send it to the guest yourself.']
     : ['bad', `The room was saved, but the invitation email to ${i.to} failed. Try "Email guest" again.`];
 
-function Rooms() {
+function Rooms({ startup = false }: { startup?: boolean }) {
   const { can } = useAuth();
   const owner = can('superadmin');
   const manager = can('manager');
@@ -288,8 +288,8 @@ function Rooms() {
 
   const fields: FieldDef[] = [
     { name: 'name', label: 'Room name', required: true },
-    { name: 'category', label: 'Room category', type: 'select', options: [{ value: 'qa', label: 'Live Expert Q&A' }, { value: 'expert', label: 'Expert & Investor Interaction' }] },
-    { name: 'tableNumber', label: 'Table number', hint: 'Leave blank to generate one (Q-1, E-1...)' },
+    { name: 'category', label: 'Room category', type: 'select', options: startup ? [{ value: 'startup', label: 'Startup Room' }] : [{ value: 'qa', label: 'Live Expert Q&A' }, { value: 'expert', label: 'Expert & Investor Interaction' }] },
+    { name: 'tableNumber', label: 'Table number', hint: 'Leave blank to generate one (Q-1, E-1, S-1...)' },
     { name: 'topic', label: 'Discussion topic' },
     { name: 'description', label: 'Room description', type: 'textarea' },
     { name: 'guestId', label: 'Assigned guest or expert', type: 'select', options: guestOptions(speakers.data) },
@@ -312,14 +312,14 @@ function Rooms() {
       {banner}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-soft">Changes appear for attendees within a few seconds. Creating, editing, publishing and deleting rooms is for the Super Admin.</p>
-        {owner && <button className="btn-primary" onClick={() => setEditing({ category: 'qa', provider: 'jitsi', accessType: 'open', capacity: 8, chatEnabled: true, micEnabled: true, cameraEnabled: true, waitlistEnabled: false, status: 'draft' })}>+ Create Virtual Room</button>}
+        {owner && <button className="btn-primary" onClick={() => setEditing({ category: startup ? 'startup' : 'qa', provider: 'jitsi', accessType: 'open', capacity: 8, chatEnabled: true, micEnabled: true, cameraEnabled: true, waitlistEnabled: false, status: 'draft' })}>{startup ? '+ Create Startup Room' : '+ Create Virtual Room'}</button>}
       </div>
       <Async loading={rooms.loading && !rooms.data} error={rooms.error} retry={rooms.reload}>
-        <DataTable columns={['Room', 'Guest', 'When', 'Seats', 'Status', 'Controls']} empty="No virtual rooms yet. Create the first one."
-          rows={(rooms.data ?? []).map((r) => ({
+        <DataTable columns={['Room', 'Guest', 'When', 'Seats', 'Status', 'Controls']} empty={startup ? 'No startup rooms yet. Create the first one.' : 'No virtual rooms yet. Create the first one.'}
+          rows={(rooms.data ?? []).filter((r) => (r.category === 'startup') === startup).map((r) => ({
             key: r._id,
             cells: [
-              <span><b>{r.tableNumber}</b> {r.name}<span className="block text-xs text-soft">{r.category === 'qa' ? 'Live Expert Q&A' : 'Expert & Investor'} · {r.accessType === 'approval' ? 'approval' : 'open'} · {r.provider}</span></span>,
+              <span><b>{r.tableNumber}</b> {r.name}<span className="block text-xs text-soft">{r.category === 'qa' ? 'Live Expert Q&A' : r.category === 'startup' ? 'Startup Room' : 'Expert & Investor'} · {r.accessType === 'approval' ? 'approval' : 'open'} · {r.provider}</span></span>,
               r.guestId ? <span>{r.guestId.name}<span className="block text-xs text-soft">{r.guestInvitedAt ? `Emailed ${dateTime(r.guestInvitedAt)}` : 'Not emailed yet'}</span></span> : <span className="text-violet-300">None</span>,
               dateTime(r.startTime),
               <span>{r.participantCount} / {r.capacity}{r.pendingRequests > 0 && <span className="block text-xs text-amber-300">{r.pendingRequests} requests</span>}{r.waiting > 0 && <span className="block text-xs text-soft">{r.waiting} waiting</span>}</span>,
@@ -396,7 +396,7 @@ function Analytics() {
       </ul>
       <h2 className="mb-3 text-lg font-semibold">Rooms</h2>
       <DataTable columns={['Room', 'Type', 'Status', 'Participants', 'Seats left']} empty="No rooms are published yet."
-        rows={(d?.rooms ?? []).map((r: any) => ({ key: r._id, cells: [r.name, r.category === 'qa' ? 'Q&A' : 'Expert & Investor', <StatusPill value={r.state} />, `${r.participants} / ${r.capacity}`, r.available] }))} />
+        rows={(d?.rooms ?? []).map((r: any) => ({ key: r._id, cells: [r.name, r.category === 'qa' ? 'Q&A' : r.category === 'startup' ? 'Startup' : 'Expert & Investor', <StatusPill value={r.state} />, `${r.participants} / ${r.capacity}`, r.available] }))} />
       {d?.topGuests?.length > 0 && <>
         <h2 className="mb-3 mt-8 text-lg font-semibold">Most viewed guests</h2>
         <DataTable columns={['Guest', 'Profile views', 'LinkedIn clicks']} rows={d.topGuests.map((g: any) => ({ key: g.name, cells: [g.name, g.views, g.clicks] }))} />
@@ -416,7 +416,7 @@ export default function VirtualAdmin() {
           <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-gradient-to-r from-purple2 to-electric text-white' : 'text-soft hover:bg-white/5 hover:text-white'}`}>{label}</button>
         ))}
       </div>
-      {tab === 'banner' ? <BannerSettings /> : tab === 'stage' ? <Stage /> : tab === 'rooms' ? <Rooms /> : tab === 'guests' ? <Guests /> : <Analytics />}
+      {tab === 'banner' ? <BannerSettings /> : tab === 'stage' ? <Stage /> : tab === 'rooms' ? <Rooms /> : tab === 'startup' ? <Rooms startup /> : tab === 'guests' ? <Guests /> : <Analytics />}
     </>
   );
 }

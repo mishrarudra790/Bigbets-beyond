@@ -96,7 +96,7 @@ export default function RoomSession({ roomId, onExit }: { roomId: string; onExit
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-neon">{room.tableNumber} · {room.category === 'qa' ? 'Live Expert Q&A' : 'Expert & Investor'}</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-neon">{room.tableNumber} · {room.category === 'qa' ? 'Live Expert Q&A' : room.category === 'startup' ? 'Startup Rooms' : 'Expert & Investor'}</p>
           <h2 className="font-display text-2xl font-semibold">{room.name}</h2>
           {room.topic && <p className="text-soft">{room.topic}</p>}
         </div>

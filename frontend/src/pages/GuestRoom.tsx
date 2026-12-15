@@ -6,7 +6,7 @@ import { errorMessage, get } from '../services/api';
 
 interface GuestView {
   guest: { name: string; designation: string; organization: string };
-  room: { name: string; tableNumber: string; category: 'qa' | 'expert'; topic: string; description: string; startTime: string; endTime: string; capacity: number; participantCount: number; state: string; accessType: string; moderatorName: string };
+  room: { name: string; tableNumber: string; category: 'qa' | 'expert' | 'startup'; topic: string; description: string; startTime: string; endTime: string; capacity: number; participantCount: number; state: string; accessType: string; moderatorName: string };
   open: boolean; meeting: { provider: 'jitsi' | 'external'; url: string; embed: boolean } | null; providerConfigured: boolean;
 }
 const ist = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(iso)) + ' IST';
@@ -44,7 +44,7 @@ export default function GuestRoom() {
           {room.topic && <p className="text-ice/90">{room.topic}</p>}
           {room.description && <p className="whitespace-pre-line text-sm text-soft">{room.description}</p>}
           <dl className="space-y-2 border-t border-white/10 pt-3 text-sm">
-            <div><dt className="text-soft">Type</dt><dd>{room.category === 'qa' ? 'Live Expert Q&A' : 'Expert & Investor Interaction'}</dd></div>
+            <div><dt className="text-soft">Type</dt><dd>{room.category === 'qa' ? 'Live Expert Q&A' : room.category === 'startup' ? 'Startup Room' : 'Expert & Investor Interaction'}</dd></div>
             <div><dt className="text-soft">When (your time)</dt><dd>{range(room.startTime, room.endTime)}</dd></div>
             <div><dt className="text-soft">When (IST)</dt><dd>{ist(room.startTime)}</dd></div>
             <div><dt className="text-soft">Participants</dt><dd><Icon d={ICONS.users} className="mr-1 inline h-4 w-4" />{room.participantCount} of {room.capacity} · {room.accessType === 'approval' ? 'approval required' : 'open to registered attendees'}</dd></div>

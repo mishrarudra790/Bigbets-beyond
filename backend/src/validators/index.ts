@@ -169,7 +169,7 @@ export const stageSessionSchema = z
   .superRefine(timing);
 export const virtualRoomSchema = z
   .object({
-    category: z.enum(['qa', 'expert']),
+    category: z.enum(['qa', 'expert', 'startup']),
     tableNumber: optionalText(20),
     name: text(120),
     description: optionalText(1500),
