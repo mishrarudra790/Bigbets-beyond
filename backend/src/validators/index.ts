@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { z } from 'zod';
 import { isValidObjectId } from 'mongoose';
 
@@ -36,7 +37,10 @@ const acceptance = {
 export const registrationSchema = z.object({
   fullName: text(100, 2),
   email,
-  mobile: z.string().trim().regex(/^\+[1-9]\d{0,3}[\s-]?\d[\d\s-]{5,14}$/, 'Include the country code, e.g. +91 9876543210'),
+  // Checked against each country's numbering rules and stored in E.164 form (+919876543210).
+  mobile: z.string().trim()
+    .refine((v) => { const p = parsePhoneNumberFromString(v); return p?.isValid() === true && !['FIXED_LINE', 'TOLL_FREE', 'PREMIUM_RATE', 'SHARED_COST', 'PAGER'].includes(p.getType() ?? ''); }, 'Enter a valid mobile number with its country code, e.g. +91 9876543210')
+    .transform((v) => parsePhoneNumberFromString(v)!.number),
   country: text(80, 2),
   organization: text(150),
   designation: text(150),

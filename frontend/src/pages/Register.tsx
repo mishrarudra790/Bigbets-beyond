@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import Confirmation from '../components/Confirmation';
 import { ConsentSection, NO_CONSENT, consentPayload } from '../components/Legal';
+import PhoneInput, { isValidMobile } from '../components/PhoneInput';
 import { Alert, Async, Field } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
@@ -18,7 +19,7 @@ export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI 
 const schema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name').max(100),
   email: z.string().trim().email('Enter a valid email'),
-  mobile: z.string().trim().regex(/^\+[1-9]\d{0,3}[\s-]?\d[\d\s-]{5,14}$/, 'Include the country code, e.g. +91 9876543210'),
+  mobile: z.string().min(1, 'Enter your mobile number').refine(isValidMobile, 'Enter a valid mobile number for the selected country'),
   country: z.string().trim().min(2, 'Enter your country').max(80),
   organization: z.string().trim().min(1, 'Required').max(150),
   designation: z.string().trim().min(1, 'Required').max(150),
@@ -43,7 +44,7 @@ export default function Register() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [duplicate, setDuplicate] = useState(false);
-  const { register, handleSubmit, getValues, formState: { errors } } = useForm<Details>({ resolver: zodResolver(schema), defaultValues: { linkedin: '' } });
+  const { register, control, handleSubmit, getValues, formState: { errors } } = useForm<Details>({ resolver: zodResolver(schema), defaultValues: { linkedin: '' } });
 
   // Signed-in admins receive disabled tickets too; never offer them here.
   const onSale = tickets.data?.filter((t) => t.enabled) ?? [];
@@ -116,7 +117,9 @@ export default function Register() {
             <Field label="Full name" error={errors.fullName?.message}><input className="input" autoComplete="name" {...register('fullName')} /></Field>
             <Field label="Email address" error={errors.email?.message}><input className="input" type="email" autoComplete="email" {...register('email')} /></Field>
             <Field label="Password (8+ characters)" error={errors.password?.message}><input className="input" type="password" autoComplete="new-password" {...register('password')} /></Field>
-            <Field label="Mobile (with country code)" error={errors.mobile?.message}><input className="input" type="tel" autoComplete="tel" placeholder="+91 9876543210" {...register('mobile')} /></Field>
+            <Controller name="mobile" control={control} defaultValue="" render={({ field }) => (
+              <PhoneInput value={field.value} onChange={field.onChange} onBlur={field.onBlur} error={errors.mobile?.message} />
+            )} />
             <Field label="Country" error={errors.country?.message}><input className="input" autoComplete="country-name" {...register('country')} /></Field>
             <Field label="Organization" error={errors.organization?.message}><input className="input" autoComplete="organization" {...register('organization')} /></Field>
             <Field label="Current designation" error={errors.designation?.message}><input className="input" autoComplete="organization-title" {...register('designation')} /></Field>

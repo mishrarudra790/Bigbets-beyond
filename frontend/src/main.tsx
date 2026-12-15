@@ -11,12 +11,12 @@ import GuestRoom from './pages/GuestRoom';
 import Home from './pages/Home';
 import LegalPage from './pages/LegalPage';
 import Login from './pages/Login';
-import Register from './pages/Register';
 import SpeakerPage from './pages/SpeakerPage';
 import VirtualRooms from './pages/VirtualRooms';
 import './index.css';
 
 // The admin area is a separate chunk that public visitors never download.
+const Register = lazy(() => import('./pages/Register')); // keeps the phone-number library out of the first page load
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
 
 const NotFound = () => (
