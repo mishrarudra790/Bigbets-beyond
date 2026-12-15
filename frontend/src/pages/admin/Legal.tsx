@@ -159,7 +159,7 @@ function PaidRegistration({ enabled, onChanged }: { enabled: boolean; onChanged:
   return (
     <div className="glass max-w-2xl space-y-4 p-5">
       <p className="font-semibold">Paid registration is <span className="text-neon">{enabled ? 'on' : 'off'}</span></p>
-      <Alert tone="info">No payment gateway is connected. This switch only publishes your payment terms. It does not charge anyone or add a payment button; registration stays free until a gateway is built in.</Alert>
+      <Alert tone="info">When this is on, any ticket with a price above 0 is paid through PayU's checkout and the seat is confirmed only after PayU reports success. Free tickets stay free. Before turning it on: publish your refund policy with payment terms (Policies tab, Cancellation & Refund), set ticket prices, and make sure the PayU key and salt are set on the server.</Alert>
       {!enabled && (
         <label className="flex gap-3 text-sm">
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#00D9FF]" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
