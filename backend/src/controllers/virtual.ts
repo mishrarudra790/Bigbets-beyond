@@ -2,7 +2,7 @@ import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import { env } from '../config/env';
-import { Announcement, Registration, RoomMessage, RoomParticipant, RoomRequest, Speaker, StagePresence, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
+import { Announcement, Registration, getBanner, RoomMessage, RoomParticipant, RoomRequest, Speaker, StagePresence, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
 import { isConfirmed } from '../services/booking';
 import { assertConsent } from '../services/legal';
 import { AppError, accessToken, escapeRegex, handler, notFound, ok, safeEqual } from '../utils';
@@ -117,7 +117,12 @@ export const stageOverview = handler(async (req, res) => {
     Announcement.find({ scope: { $in: ['all', 'stage'] } }).sort({ createdAt: -1 }).limit(5),
     viewerCount(),
   ]);
+  const b = await getBanner();
+  const eligible = Boolean(me && isConfirmed(me));
+  const show = b.published && b.bannerEnabled && Boolean(b.image);
   ok(res, {
+    // The external link is only handed to confirmed attendees, and only once the Super Admin has switched it on.
+    banner: show ? { image: b.image, status: b.status, playIcon: b.playIcon, newTab: b.newTab, buttonText: b.buttonText, linkable: b.linkEnabled && Boolean(b.linkUrl), link: eligible && b.linkEnabled ? b.linkUrl : '' } : null,
     live: live ? stageCard(live) : null,
     upcoming: upcoming.map(stageCard),
     completed: completed.map((s) => ({ ...stageCard(s), recordingUrl: s.recordingPublished && me && isConfirmed(me) ? s.recordingUrl : '', hasRecording: s.recordingPublished && Boolean(s.recordingUrl) })),

@@ -1,11 +1,12 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { API_ORIGIN, errorMessage, get, post } from '../../services/api';
+import { errorMessage, get, post } from '../../services/api';
 import { Alert, Avatar } from '../ui';
-import { Countdown, Guest, ICONS, Icon, StatusPill, range, useAttendee, useLeaveOnExit, usePoll, when } from './shared';
+import StageBanner, { BannerData } from './StageBanner';
+import { Countdown, Guest, StatusPill, range, useAttendee, usePoll, when } from './shared';
 
 interface StageCard { _id: string; title: string; description: string; startTime: string; endTime: string; status: 'upcoming' | 'live' | 'completed'; moderatorName: string; speaker: Guest | null; hasStream: boolean; recordingUrl?: string; hasRecording?: boolean }
-interface Stage { live: StageCard | null; upcoming: StageCard[]; completed: StageCard[]; announcements: { _id: string; text: string; createdAt: string }[]; viewers: number; signedIn: boolean }
+interface Stage { banner: BannerData | null; live: StageCard | null; upcoming: StageCard[]; completed: StageCard[]; announcements: { _id: string; text: string; createdAt: string }[]; viewers: number; signedIn: boolean }
 interface Question { _id: string; text: string; status: string; createdAt: string }
 
 export const NOT_LIVE = 'The Main AI Stage is not live yet. Stay tuned for an inspiring conversation with global AI leaders.';
@@ -18,50 +19,6 @@ function Speaker({ s }: { s: Guest }) {
         <p className="truncate font-semibold text-white">{s.name}</p>
         <p className="text-sm text-soft">{s.designation}</p>
         <p className="text-sm text-neon">{s.organization}</p>
-      </div>
-    </div>
-  );
-}
-
-/** The broadcast. Attendees are in audience mode: they watch and listen, they do not publish audio or video. */
-function Player({ live, attendee }: { live: StageCard; attendee: NonNullable<ReturnType<typeof useAttendee>> }) {
-  const [url, setUrl] = useState('');
-  const [viewers, setViewers] = useState(0);
-  const [error, setError] = useState('');
-  const box = useRef<HTMLDivElement>(null);
-
-  // Entering also acts as the heartbeat that keeps the viewer count live.
-  usePoll(async () => {
-    try {
-      const r = await post<{ streamUrl: string; viewers: number }>('/virtual/stage/enter', undefined, { headers: attendee.headers });
-      setUrl(r.streamUrl);
-      setViewers(r.viewers);
-      setError('');
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  }, 20_000, [live._id]);
-  // Leaving the stage (another tab, a room, or closing the page) stops the audio and the count.
-  useLeaveOnExit('stage', () => { fetch(`${API_ORIGIN}/api/virtual/stage/leave`, { method: 'POST', headers: attendee.headers, keepalive: true }).catch(() => undefined); });
-
-  const full = () => (document.fullscreenElement ? document.exitFullscreen() : box.current?.requestFullscreen?.());
-  return (
-    <div>
-      <div ref={box} className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
-        {url ? (
-          <iframe title={live.title} src={url} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-presentation allow-popups" />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-soft">
-            {error || (live.hasStream ? 'Connecting to the stage…' : 'The organisers have not added the stream address for this session yet.')}
-          </div>
-        )}
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-soft">
-        <span className="inline-flex items-center gap-2"><Icon d={ICONS.mic} className="h-4 w-4 text-neon" /> Audience mode: your microphone and camera are off</span>
-        <span className="flex items-center gap-3">
-          <span aria-live="polite"><Icon d={ICONS.users} className="mr-1 inline h-4 w-4" />{viewers} watching</span>
-          <button type="button" className="btn-sm" onClick={full}><Icon d={ICONS.expand} className="mr-1.5 h-3.5 w-3.5" />Fullscreen</button>
-        </span>
       </div>
     </div>
   );
@@ -130,14 +87,8 @@ export default function MainStage() {
 
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div>
-          {live ? (
-            attendee ? <Player live={live} attendee={attendee} /> : (
-              <div className="flex aspect-video flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-navy/60 p-6 text-center">
-                <Icon d={ICONS.lock} className="h-8 w-8 text-neon" />
-                <p className="font-semibold">The stage is live. Log in with your registration to watch.</p>
-                <div className="flex flex-wrap justify-center gap-3"><Link to="/login" className="btn-ghost">Log in</Link><Link to="/register" className="btn-primary">Book Your Seat</Link></div>
-              </div>
-            )
+          {stage.banner ? (
+            <StageBanner banner={stage.banner} signedIn={Boolean(attendee)} />
           ) : (
             <div className="flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl border border-white/10 bg-gradient-to-br from-purple2/15 to-electric/10 p-6 text-center">
               <p className="max-w-lg text-lg text-ice">{NOT_LIVE}</p>
@@ -164,7 +115,7 @@ export default function MainStage() {
         </div>
       </div>
 
-      {live && attendee && <Questions attendee={attendee} />}
+      {(live || stage.banner?.status === 'live') && attendee && <Questions attendee={attendee} />}
 
       <section aria-labelledby="stage-schedule">
         <h2 id="stage-schedule" className="mb-3 font-display text-xl font-semibold">Upcoming on the Main Stage</h2>

@@ -205,3 +205,27 @@ export const guestQuery = z.object({
   industry: z.string().trim().max(100).optional(),
 });
 export const stageActionSchema = z.object({ action: z.enum(['start', 'end']) });
+
+const safeHttps = httpUrl.refine((u) => {
+  try {
+    const x = new URL(u);
+    return x.protocol === 'https:' && !x.username && !x.password && !/^(localhost|127\.|10\.|192\.168\.|0\.0\.0\.0)/i.test(x.hostname);
+  } catch {
+    return false;
+  }
+}, 'Use a public https:// link');
+export const bannerSchema = z.object({
+  image: z.union([z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), z.literal('')]).default(''),
+  platform: z.enum(['youtube', 'zoom', 'riverside', 'meet', 'teams', 'other']).default('other'),
+  linkUrl: z.union([safeHttps, z.literal('')]).default(''),
+  linkEnabled: z.coerce.boolean().default(false),
+  status: z.enum(['upcoming', 'live', 'completed']).default('upcoming'),
+  bannerEnabled: z.coerce.boolean().default(true),
+  playIcon: z.coerce.boolean().default(true),
+  newTab: z.coerce.boolean().default(true),
+  buttonText: z.string().trim().min(1).max(40).default('Join Live Session'),
+  published: z.coerce.boolean().default(false),
+}).superRefine((b, ctx) => {
+  if (b.linkEnabled && !b.linkUrl) ctx.addIssue({ code: 'custom', path: ['linkUrl'], message: 'Add the streaming link before enabling it' });
+  if (b.published && !b.image) ctx.addIssue({ code: 'custom', path: ['image'], message: 'Upload a banner image before publishing' });
+});

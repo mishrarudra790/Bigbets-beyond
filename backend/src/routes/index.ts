@@ -15,6 +15,8 @@ import { sendDueReminder } from '../services/scheduler';
 import { AppError } from '../utils';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 2 * 1024 * 1024, files: 1 } });
+// A 1920x1080 banner can be larger than a profile photo.
+const uploadBanner = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } });
 
 // Roles: superadmin passes every check.
 const anyAdmin = requireAdmin();
@@ -136,3 +138,6 @@ api.get('/admin/virtual/rooms/:id/people', anyAdmin, id, vadmin.roomPeople);
 api.delete('/admin/virtual/rooms/:id/participants/:pid', manager, id, vadmin.removeParticipant);
 api.post('/admin/virtual/rooms/:id/requests/:rid', manager, id, validate(v.requestDecisionSchema), vadmin.decideRequest);
 api.get('/admin/virtual/analytics', anyAdmin, vadmin.analytics);
+api.get('/admin/virtual/banner', anyAdmin, vadmin.getStageBanner);
+api.put('/admin/virtual/banner', manager, validate(v.bannerSchema), vadmin.saveStageBanner);
+api.post('/admin/virtual/banner/image', manager, uploadBanner.single('image'), content.uploadImage);

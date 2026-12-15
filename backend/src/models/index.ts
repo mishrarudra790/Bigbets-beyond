@@ -325,6 +325,27 @@ const announcementSchema = new Schema(
 const stagePresenceSchema = new Schema({ registrationId: { type: Schema.Types.ObjectId, required: true, unique: true }, lastSeen: { type: Date, default: Date.now } });
 const statSchema = new Schema({ key: { type: String, unique: true }, value: { type: Number, default: 0 } });
 
+// One document: the clickable Main Stage banner that sends attendees to an external live platform.
+export const BANNER_PLATFORMS = ['youtube', 'zoom', 'riverside', 'meet', 'teams', 'other'] as const;
+const stageBannerSchema = new Schema(
+  {
+    key: { type: String, default: 'main', unique: true },
+    image: { type: String, default: '' },
+    platform: { type: String, enum: BANNER_PLATFORMS, default: 'youtube' },
+    linkUrl: { type: String, default: '' },
+    linkEnabled: { type: Boolean, default: false }, // access is off until the Super Admin turns it on
+    status: { type: String, enum: ['upcoming', 'live', 'completed'], default: 'upcoming' },
+    bannerEnabled: { type: Boolean, default: true },
+    playIcon: { type: Boolean, default: true },
+    newTab: { type: Boolean, default: true },
+    buttonText: { type: String, default: 'Join Live Session' },
+    published: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+);
+export const StageBanner = model('StageBanner', stageBannerSchema);
+export const getBanner = async () => (await StageBanner.findOneAndUpdate({ key: 'main' }, { $setOnInsert: { key: 'main' } }, { upsert: true, new: true }))!;
+
 export const StageSession = model('StageSession', stageSessionSchema);
 export const VirtualRoom = model('VirtualRoom', virtualRoomSchema);
 export const RoomParticipant = model('RoomParticipant', roomParticipantSchema);
@@ -335,7 +356,7 @@ export const Announcement = model('Announcement', announcementSchema);
 export const StagePresence = model('StagePresence', stagePresenceSchema);
 export const Stat = model('Stat', statSchema);
 
-export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat };
+export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat, StageBanner };
 export type Id = Types.ObjectId | string;
 
 export async function getEvent() {

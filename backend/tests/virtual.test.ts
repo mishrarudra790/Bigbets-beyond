@@ -285,3 +285,58 @@ describe('networking and analytics', () => {
     await request(app).get('/api/admin/virtual/analytics').expect(401);
   });
 });
+
+describe('main stage banner', () => {
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
+  const base = { image: '', platform: 'youtube', linkUrl: '', linkEnabled: false, status: 'upcoming', bannerEnabled: true, playIcon: true, buttonText: 'Join Live Session', published: false };
+  let imageUrl = '';
+
+  it('is hidden until published, and the link never reaches visitors', async () => {
+    expect((await request(app).get('/api/virtual/stage')).body.data.banner).toBeNull();
+    const up = await manager('post', '/api/admin/virtual/banner/image').attach('image', png, { filename: 'b.png', contentType: 'image/png' }).expect(201);
+    imageUrl = up.body.data.url;
+    await manager('post', '/api/admin/virtual/banner/image').attach('image', Buffer.from('not an image'), { filename: 'x.png', contentType: 'image/png' }).expect(400);
+    await request(app).post('/api/admin/virtual/banner/image').attach('image', png, 'b.png').expect(401);
+    await manager('put', '/api/admin/virtual/banner', { ...base, image: imageUrl, linkUrl: 'https://youtube.com/live/abc', linkEnabled: true }).expect(200);
+    expect((await request(app).get('/api/virtual/stage')).body.data.banner).toBeNull(); // saved, not published
+  });
+
+  it('only the Super Admin can publish or unpublish', async () => {
+    const draft = { ...base, image: imageUrl, linkUrl: 'https://youtube.com/live/abc', linkEnabled: true, status: 'live' };
+    await manager('put', '/api/admin/virtual/banner', { ...draft, published: true }).expect(403);
+    await viewer('put', '/api/admin/virtual/banner', draft).expect(403);
+    await owner('put', '/api/admin/virtual/banner', { ...draft, published: true }).expect(200);
+    await manager('put', '/api/admin/virtual/banner', { ...draft, published: true, status: 'completed' }).expect(200); // status changes are fine
+    await owner('put', '/api/admin/virtual/banner', { ...draft, published: true, status: 'live' }).expect(200);
+  });
+
+  it('gives the streaming link only to confirmed attendees', async () => {
+    const visitor = (await request(app).get('/api/virtual/stage').expect(200)).body.data.banner;
+    expect(visitor.image).toBe(imageUrl);
+    expect(visitor.status).toBe('live');
+    expect(visitor.linkable).toBe(true);
+    expect(visitor.link).toBe('');
+    expect(JSON.stringify(visitor)).not.toContain('youtube.com');
+    expect((await request(app).get('/api/virtual/stage').set({ ...hdr(people[0]), 'X-Access-Token': 'forged' })).body.data.banner.link).toBe('');
+    expect((await request(app).get('/api/virtual/stage').set(hdr(people[0])).expect(200)).body.data.banner.link).toBe('https://youtube.com/live/abc');
+  });
+
+  it('keeps access off until the link is enabled, and rejects unsafe links', async () => {
+    const draft = { ...base, image: imageUrl, linkUrl: 'https://zoom.us/j/123', platform: 'zoom', published: true };
+    await owner('put', '/api/admin/virtual/banner', { ...draft, linkEnabled: false }).expect(200);
+    const b = (await request(app).get('/api/virtual/stage').set(hdr(people[0]))).body.data.banner;
+    expect(b.linkable).toBe(false);
+    expect(b.link).toBe('');
+    for (const bad of ['http://zoom.us/j/1', 'javascript:alert(1)', 'https://localhost/x', 'https://user:pw@zoom.us/j/1', 'ftp://x.com/a']) {
+      await owner('put', '/api/admin/virtual/banner', { ...draft, linkUrl: bad }).expect(422);
+    }
+    await owner('put', '/api/admin/virtual/banner', { ...draft, linkUrl: '', linkEnabled: true }).expect(422);
+    await owner('put', '/api/admin/virtual/banner', { ...draft, image: '' }).expect(422); // cannot publish without an image
+    await owner('put', '/api/admin/virtual/banner', { ...draft, image: 'https://evil.example/x.png' }).expect(422); // only our own uploads
+  });
+
+  it('shows nothing when the banner is disabled', async () => {
+    await owner('put', '/api/admin/virtual/banner', { ...base, image: imageUrl, published: true, bannerEnabled: false }).expect(200);
+    expect((await request(app).get('/api/virtual/stage')).body.data.banner).toBeNull();
+  });
+});

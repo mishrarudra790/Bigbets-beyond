@@ -1,5 +1,5 @@
 import { audit } from '../middleware';
-import { Announcement, Registration, RoomMessage, RoomParticipant, RoomRequest, Speaker, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
+import { Announcement, Registration, getBanner, RoomMessage, RoomParticipant, RoomRequest, Speaker, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
 import { AppError, handler, notFound, ok, randomToken } from '../utils';
 import { activeInRooms, release, releaseAll, roomState, sweepStale, viewerCount } from './virtual';
 
@@ -227,4 +227,17 @@ export const analytics = handler(async (_req, res) => {
     topGuests: guests.slice(0, 5).map((g) => ({ name: g.name, views: g.profileViews, clicks: g.linkedinClicks })),
     rooms: rooms.map((r) => ({ _id: r._id, name: r.name, category: r.category, state: roomState(r), participants: r.participantCount, capacity: r.capacity, available: Math.max(0, r.capacity - r.participantCount) })),
   });
+});
+
+// ---- Main Stage banner ----------------------------------------------------------------------
+export const getStageBanner = handler(async (_req, res) => ok(res, await getBanner()));
+
+export const saveStageBanner = handler(async (req, res) => {
+  const b = await getBanner();
+  // Putting the banner in front of attendees, or taking it down, is a Super Admin decision.
+  if (req.body.published !== b.published) ownerOnly(req);
+  b.set(req.body);
+  await b.save();
+  await audit(req, 'stage.banner', b.id, { published: b.published, status: b.status, linkEnabled: b.linkEnabled });
+  ok(res, b);
 });

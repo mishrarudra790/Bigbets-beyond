@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DataTable, FieldDef, FormModal, PageHead } from '../../components/admin';
 import { Alert, Async, Badge, Modal } from '../../components/ui';
+import StageBanner from '../../components/virtual/StageBanner';
 import { StatusPill, usePoll } from '../../components/virtual/shared';
 import { useAuth } from '../../context/AuthContext';
 import { useFetch } from '../../hooks/useFetch';
-import { api, errorMessage } from '../../services/api';
+import { api, assetUrl, errorMessage } from '../../services/api';
 import type { Speaker } from '../../types';
 import { dateTime } from '../../utils/format';
 
-type Tab = 'stage' | 'rooms' | 'guests' | 'analytics';
-const TABS: [Tab, string][] = [['stage', 'Main AI Stage'], ['rooms', 'Rooms'], ['guests', 'Guests & LinkedIn'], ['analytics', 'Live analytics']];
+type Tab = 'banner' | 'stage' | 'rooms' | 'guests' | 'analytics';
+const TABS: [Tab, string][] = [['banner', 'Main Stage Settings'], ['stage', 'Main AI Stage'], ['rooms', 'Rooms'], ['guests', 'Guests & LinkedIn'], ['analytics', 'Live analytics']];
 
 const guestOptions = (list?: Speaker[] | null) => [{ value: '', label: 'Not assigned' }, ...(list ?? []).map((s) => ({ value: s._id, label: `${s.name} (${s.organization})` }))];
 
@@ -25,6 +26,131 @@ function useAct(reload: () => unknown) {
   };
   const banner = <>{error && <div className="mb-4"><Alert>{error}</Alert></div>}{notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}</>;
   return { act, banner };
+}
+
+// ---------------------------------------------------------------------------------------------
+interface Banner { image: string; platform: string; linkUrl: string; linkEnabled: boolean; status: 'upcoming' | 'live' | 'completed'; bannerEnabled: boolean; playIcon: boolean; newTab: boolean; buttonText: string; published: boolean }
+const PLATFORMS = [['youtube', 'YouTube Live'], ['zoom', 'Zoom'], ['riverside', 'Riverside'], ['meet', 'Google Meet'], ['teams', 'Microsoft Teams'], ['other', 'Other (https link)']];
+const detect = (url: string) => {
+  try {
+    const h = new URL(url).hostname.replace(/^www\./, '');
+    return /(^|\.)(youtube\.com|youtu\.be)$/.test(h) ? 'youtube' : /(^|\.)zoom\.us$/.test(h) ? 'zoom' : /riverside\.(fm|com)$/.test(h) ? 'riverside' : h === 'meet.google.com' ? 'meet' : /(teams\.microsoft\.com|teams\.live\.com)$/.test(h) ? 'teams' : 'other';
+  } catch { return null; }
+};
+const MAX_MB = 5;
+const KEYS = ['image', 'platform', 'linkUrl', 'linkEnabled', 'status', 'bannerEnabled', 'playIcon', 'newTab', 'buttonText', 'published'] as const;
+/** Only the editable fields, so server-added ones (ids, timestamps) never count as a change. */
+const editable = (b: Banner): Banner => Object.fromEntries(KEYS.map((k) => [k, b[k]])) as unknown as Banner;
+
+function BannerSettings() {
+  const { can } = useAuth();
+  const saved = useFetch<Banner>('/admin/virtual/banner');
+  const [draft, setDraft] = useState<Banner | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [size, setSize] = useState('');
+  const file = useRef<HTMLInputElement>(null);
+  const owner = can('superadmin');
+  const manager = can('manager');
+  useEffect(() => { if (saved.data && !draft) setDraft(editable(saved.data)); }, [saved.data, draft]);
+  useEffect(() => {
+    if (!draft?.image) return setSize('');
+    const i = new Image();
+    i.onload = () => setSize(`${i.naturalWidth} × ${i.naturalHeight}`);
+    i.src = assetUrl(draft.image);
+  }, [draft?.image]);
+
+  if (!draft) return <Async loading={saved.loading} error={saved.error} retry={saved.reload}>{null}</Async>;
+  const set = (patch: Partial<Banner>) => { setDraft({ ...draft, ...patch }); setNotice(''); };
+  const dirty = !saved.data || JSON.stringify(editable(draft)) !== JSON.stringify(editable(saved.data));
+  const linkOk = /^https:\/\//i.test(draft.linkUrl);
+
+  async function upload(f?: File) {
+    if (!f) return;
+    setError('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(f.type)) return setError('Use a PNG, JPG, JPEG or WebP image.');
+    if (f.size > MAX_MB * 1024 * 1024) return setError(`That image is ${(f.size / 1048576).toFixed(1)} MB. The limit is ${MAX_MB} MB.`);
+    setBusy(true);
+    try {
+      const form = new FormData();
+      form.append('image', f);
+      set({ image: (await api.post('/admin/virtual/banner/image', form)).data.data.url });
+    } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); if (file.current) file.current.value = ''; }
+  }
+  async function save(patch: Partial<Banner> = {}, done = 'Changes saved.') {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const next = { ...draft, ...patch } as Banner;
+      const res = (await api.put('/admin/virtual/banner', next)).data.data as Banner;
+      setDraft(editable(res)); await saved.reload(); setNotice(done);
+    } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); }
+  }
+  const preview = { image: draft.image, status: draft.status, playIcon: draft.playIcon, newTab: draft.newTab, buttonText: draft.buttonText || 'Join Live Session', linkable: draft.linkEnabled && linkOk, link: draft.linkEnabled && linkOk ? draft.linkUrl : '' };
+  const lab = 'label';
+
+  return (
+    <div className="grid gap-6 xl:grid-cols-[1fr_1.1fr]">
+      <div className="space-y-6">
+        {error && <Alert>{error}</Alert>}
+        {notice && <Alert tone="success">{notice}</Alert>}
+
+        <section className="glass space-y-3 p-5">
+          <h2 className="text-lg font-semibold">Banner image</h2>
+          <p className="text-sm text-soft">PNG, JPG, JPEG or WebP, up to {MAX_MB} MB. Recommended 1920 × 1080 pixels (16:9).{size && <> Current image: <b className="text-white">{size}</b>{size !== '1920 × 1080' && <span className="text-amber-300"> (not 1920 × 1080; it is shown whole, with bars if it is not 16:9)</span>}.</>}</p>
+          <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => upload(e.target.files?.[0])} disabled={!manager} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary !min-h-[40px]" disabled={busy || !manager} onClick={() => file.current?.click()}>{draft.image ? 'Replace image' : 'Upload image'}</button>
+            {draft.image && <button type="button" className="btn-ghost !min-h-[40px]" disabled={busy || !manager} onClick={() => window.confirm('Remove the banner image? Attendees will see the default message again once you save.') && set({ image: '', published: false })}>Remove image</button>}
+          </div>
+        </section>
+
+        <section className="glass space-y-4 p-5">
+          <h2 className="text-lg font-semibold">External live stream</h2>
+          <label className="block"><span className={lab}>Streaming platform</span>
+            <select className="input" value={draft.platform} onChange={(e) => set({ platform: e.target.value })} disabled={!manager}>{PLATFORMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          <label className="block"><span className={lab}>Live streaming URL</span>
+            <input className="input" type="url" inputMode="url" placeholder="https://" value={draft.linkUrl} disabled={!manager} onChange={(e) => set({ linkUrl: e.target.value.trim(), platform: detect(e.target.value.trim()) ?? draft.platform })} />
+            <span className="mt-1 block text-xs text-soft">A public https:// link to YouTube Live, Zoom, Riverside, Google Meet, Microsoft Teams or similar. It opens on that platform; nothing is embedded here.</span>
+            {draft.linkUrl && !linkOk && <span className="mt-1 block text-xs text-red-300">The link must start with https://</span>}</label>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-sm" disabled={!linkOk} onClick={() => window.open(draft.linkUrl, '_blank', 'noopener,noreferrer')}>Test link (opens in a new tab)</button>
+          </div>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={draft.linkEnabled} disabled={!manager} onChange={(e) => set({ linkEnabled: e.target.checked })} /><span><b>Make the banner clickable.</b> Until this is on, attendees see the image only.</span></label>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={draft.newTab} disabled={!manager} onChange={(e) => set({ newTab: e.target.checked })} /><span>Open the link in a new browser tab (recommended, so attendees can return to the summit).</span></label>
+        </section>
+
+        <section className="glass space-y-4 p-5">
+          <h2 className="text-lg font-semibold">Status and appearance</h2>
+          <label className="block"><span className={lab}>Event status shown on the banner</span>
+            <select className="input" value={draft.status} onChange={(e) => set({ status: e.target.value as Banner['status'] })} disabled={!manager}><option value="upcoming">Upcoming</option><option value="live">Live</option><option value="completed">Completed</option></select></label>
+          <label className="block"><span className={lab}>Button text</span><input className="input" maxLength={40} value={draft.buttonText} disabled={!manager} onChange={(e) => set({ buttonText: e.target.value })} placeholder="Join Live Session" /></label>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={draft.playIcon} disabled={!manager} onChange={(e) => set({ playIcon: e.target.checked })} />Show the play icon on the banner</label>
+          <label className="flex items-center gap-3 text-sm"><input type="checkbox" checked={draft.bannerEnabled} disabled={!manager} onChange={(e) => set({ bannerEnabled: e.target.checked })} />Banner enabled</label>
+        </section>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className="btn-primary" disabled={busy || !dirty || !manager} onClick={() => save({ published: draft.published })}>{busy ? 'Working…' : 'Save Changes'}</button>
+          <button type="button" className="btn-ghost" disabled={busy || !owner || dirty || (!draft.published && !draft.image)} onClick={() => save({ published: !draft.published }, draft.published ? 'Banner unpublished. Attendees see the default message.' : 'Banner published.')}>{draft.published ? 'Unpublish banner' : 'Publish banner'}</button>
+          <span className="text-sm text-soft">{dirty ? 'You have unsaved changes. Save before publishing.' : draft.published ? 'Published: attendees can see it.' : 'Not published: attendees do not see it yet.'}</span>
+        </div>
+        {!owner && <p className="text-xs text-soft">Only the Super Admin can publish or unpublish the banner.</p>}
+      </div>
+
+      <div className="space-y-3">
+        <h2 className="text-lg font-semibold">Preview <span className="text-sm font-normal text-soft">(what a confirmed attendee will see)</span></h2>
+        {draft.image && draft.bannerEnabled ? <StageBanner banner={preview} signedIn preview /> : (
+          <div className="flex aspect-video items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-purple2/15 to-electric/10 p-6 text-center text-ice">
+            {draft.image ? 'The banner is disabled. Attendees see the default message.' : 'The Main AI Stage is not live yet. Stay tuned for an inspiring conversation with global AI leaders.'}
+          </div>
+        )}
+        <ul className="space-y-1 text-sm text-soft">
+          <li>{draft.published && draft.bannerEnabled && draft.image ? 'Live to attendees.' : 'Attendees currently see the default "not live yet" message.'}</li>
+          <li>{!draft.image ? 'No image: the default message is shown.' : !draft.linkEnabled ? 'Image only: the banner is not clickable.' : !linkOk ? 'Add a valid https link to make it clickable.' : 'Clickable for logged-in, confirmed attendees. Visitors are asked to log in.'}</li>
+        </ul>
+      </div>
+    </div>
+  );
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -49,7 +175,6 @@ function Stage() {
     { name: 'moderatorName', label: 'Moderator name' },
     { name: 'startTime', label: 'Starts (IST)', type: 'datetime', required: true },
     { name: 'endTime', label: 'Ends (IST)', type: 'datetime', required: true },
-    { name: 'streamUrl', label: 'Live stream or meeting URL', type: 'url', hint: 'An embeddable https address (YouTube Live, Vimeo, Jitsi...). Only confirmed attendees receive it.' },
     { name: 'recordingUrl', label: 'Recording URL', type: 'url' },
     { name: 'recordingPublished', label: 'Publish the recording to attendees', type: 'checkbox' },
   ];
@@ -266,7 +391,7 @@ function Analytics() {
 }
 
 export default function VirtualAdmin() {
-  const [tab, setTab] = useState<Tab>('rooms');
+  const [tab, setTab] = useState<Tab>('banner');
   return (
     <>
       <PageHead title="Virtual Room Management" />
@@ -275,7 +400,7 @@ export default function VirtualAdmin() {
           <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-gradient-to-r from-purple2 to-electric text-white' : 'text-soft hover:bg-white/5 hover:text-white'}`}>{label}</button>
         ))}
       </div>
-      {tab === 'stage' ? <Stage /> : tab === 'rooms' ? <Rooms /> : tab === 'guests' ? <Guests /> : <Analytics />}
+      {tab === 'banner' ? <BannerSettings /> : tab === 'stage' ? <Stage /> : tab === 'rooms' ? <Rooms /> : tab === 'guests' ? <Guests /> : <Analytics />}
     </>
   );
 }
