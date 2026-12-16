@@ -101,7 +101,7 @@ export function EventAdmin() {
     { name: 'startTime', label: 'Starts', type: 'datetime', required: true },
     { name: 'endTime', label: 'Ends', type: 'datetime', required: true },
     { name: 'organizers', label: 'Organizers', required: true },
-    { name: 'about', label: 'About', type: 'textarea', required: true },
+    { name: 'about', label: 'About', type: 'textarea', required: true, hint: 'Line breaks and blank lines show on the website exactly as you type them.' },
     { name: 'contactEmail', label: 'Public contact email', type: 'email' },
     { name: 'published', label: 'Published: show content and open registration', type: 'checkbox' },
   ];

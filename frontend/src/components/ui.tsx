@@ -98,7 +98,7 @@ export const SectionHead = ({ eyebrow, title, text }: { eyebrow: string; title: 
   <Reveal className="mb-10 max-w-2xl">
     <p className="eyebrow">{eyebrow}</p>
     <h2 className="h-section">{title}</h2>
-    {text && <p className="mt-4 text-soft">{text}</p>}
+    {text && <p className="mt-4 whitespace-pre-line break-words text-soft">{text}</p>}
   </Reveal>
 );
 
