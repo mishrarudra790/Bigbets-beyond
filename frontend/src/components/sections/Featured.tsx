@@ -1,10 +1,10 @@
 import { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { PARTNERS } from '../../data/partners';
 import { useFetch } from '../../hooks/useFetch';
 import type { Speaker } from '../../types';
 import { Experience, ExperienceCard, PartnerCard, SpeakerCard } from '../featured/cards';
 import { Alert, Reveal } from '../ui';
+import { useEvent } from '../../context/EventContext';
 
 const SHOWN = 3;
 
@@ -53,6 +53,7 @@ function Remote({ state, empty, children }: { state: { loading: boolean; error: 
 }
 
 export default function Featured() {
+  const partners = useEvent().event?.partners ?? [];
   const speakers = useFetch<Speaker[]>('/speakers');
 
   return (
@@ -78,8 +79,8 @@ export default function Featured() {
         </Category>
 
         <Category id="featured-partners" title="Partners & Sponsors" link={{ to: '/#contact', label: 'Partner with us' }}>
-          {PARTNERS.length ? (
-            <ul className={grid}>{PARTNERS.map((p, i) => <PartnerCard key={p.name} partner={p} index={i} />)}</ul>
+          {partners.length ? (
+            <ul className={grid}>{partners.map((p, i) => <PartnerCard key={`${p.name}-${i}`} partner={p} index={i} />)}</ul>
           ) : (
             <p className="feature-card px-6 py-10 text-center text-sm text-[#AAB5CC]">Partners will be announced soon.</p>
           )}

@@ -18,7 +18,7 @@ export const getEventDetails = handler(async (_req, res) => {
   const e = await getEvent();
   ok(res, {
     name: e.name, tagline: e.tagline, startTime: e.startTime, endTime: e.endTime, organizers: e.organizers,
-    about: e.about, contactEmail: e.contactEmail, published: e.published,
+    about: e.about, contactEmail: e.contactEmail, published: e.published, partners: e.partners,
   });
 });
 
@@ -33,6 +33,13 @@ export const updateEvent = handler(async (req, res) => {
   );
   await audit(req, 'event.update', 'main', { published: req.body.published });
   ok(res, event);
+});
+
+export const updatePartners = handler(async (req, res) => {
+  await getEvent();
+  await EventSettings.updateOne({ key: 'main' }, { partners: req.body.partners });
+  await audit(req, 'partners.update', 'main', { count: req.body.partners.length });
+  ok(res, { partners: req.body.partners });
 });
 
 // ---------- Speakers ----------

@@ -235,3 +235,13 @@ export const bannerSchema = z.object({
   if (b.linkEnabled && !b.linkUrl) ctx.addIssue({ code: 'custom', path: ['linkUrl'], message: 'Add the streaming link before enabling it' });
   if (b.published && !b.image) ctx.addIssue({ code: 'custom', path: ['image'], message: 'Upload a banner image before publishing' });
 });
+
+export const partnersSchema = z.object({
+  partners: z.array(z.object({
+    name: text(100),
+    category: text(60),
+    description: optionalText(300),
+    logo: z.union([httpUrl, z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), z.literal('')]).default(''),
+    website: optionalUrl,
+  })).max(30),
+});

@@ -1,6 +1,13 @@
+export interface Partner {
+  name: string;
+  category: string; // e.g. Co-organizer, Title Sponsor, Community Partner
+  description: string;
+  logo?: string;
+  website?: string;
+}
 export interface EventDetails {
   name: string; tagline: string; startTime: string; endTime: string; organizers: string; about: string;
-  contactEmail: string; published: boolean;
+  contactEmail: string; published: boolean; partners?: Partner[];
 }
 export interface SessionRef { _id: string; title: string; description?: string; startTime: string; endTime: string; category?: string }
 export interface Speaker {

@@ -46,6 +46,7 @@ api.post('/auth/reset-password', limiter(10), validate(v.resetSchema), auth.rese
 
 api.get('/event', content.getEventDetails);
 api.put('/event', manager, validate(v.eventSchema), content.updateEvent);
+api.put('/partners', manager, validate(v.partnersSchema), content.updatePartners);
 api.post('/contact', limiter(5), validate(v.contactSchema), content.contact);
 
 api.post('/registrations', limiter(20), validate(v.registrationSchema), booking.register);

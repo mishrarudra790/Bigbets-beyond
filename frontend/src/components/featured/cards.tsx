@@ -1,8 +1,7 @@
 import { ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { Partner } from '../../data/partners';
 import { assetUrl } from '../../services/api';
-import type { Session, Speaker } from '../../types';
+import type { Session, Speaker, Partner } from '../../types';
 import { initials, shortDay, time } from '../../utils/format';
 import { Reveal } from '../ui';
 

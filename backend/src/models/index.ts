@@ -166,6 +166,14 @@ const eventSchema = new Schema(
         'A global virtual summit bringing senior professionals, founders, AI experts and students together to explore Artificial Intelligence, the future of work, AI innovation, entrepreneurship, business transformation, leadership and global collaboration.',
     },
     contactEmail: { type: String, default: '' },
+    // Homepage "Partners & Sponsors" cards, edited in the admin. The default keeps the original two.
+    partners: {
+      type: [{ _id: false, name: String, category: String, description: String, logo: String, website: String }],
+      default: () => [
+        { name: 'ABTalksOnAI', category: 'Co-organizer', description: 'Hosting conversations on artificial intelligence and its impact.', logo: '', website: '' },
+        { name: 'ABTech', category: 'Co-organizer', description: 'Supporting the technology and delivery of the event.', logo: '', website: '' },
+      ],
+    },
     published: { type: Boolean, default: false },
     paidRegistrationEnabled: { type: Boolean, default: false },
     reminderSentAt: Date,

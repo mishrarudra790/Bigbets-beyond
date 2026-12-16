@@ -5,6 +5,7 @@ import { AdminLogin, ForgotPassword, ResetPassword } from './AuthPages';
 import { EventAdmin, SpeakersAdmin, TicketsAdmin } from './Content';
 import { ActivityAdmin, Reports } from './Operations';
 import LegalAdmin from './Legal';
+import PartnersAdmin from './Partners';
 import Overview from './Overview';
 import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
@@ -20,6 +21,7 @@ export default function AdminApp() {
           <Route index element={<Overview />} />
           <Route path="registrations" element={<Registrations />} />
           <Route path="speakers" element={<SpeakersAdmin />} />
+          <Route path="partners" element={<PartnersAdmin />} />
           <Route path="event" element={<EventAdmin />} />
           <Route path="virtual" element={<VirtualAdmin />} />
           <Route path="legal" element={<LegalAdmin />} />

@@ -11,6 +11,8 @@ const BENEFITS = [
 
 export default function About() {
   const { event } = useEvent();
+  // The same list the admin edits under Partners & Sponsors.
+  const organizers = (event?.partners ?? []).filter((p) => /organi[sz]er/i.test(p.category));
   return (
     <section id="about" className="section">
       <div className="container-x">
@@ -29,16 +31,16 @@ export default function About() {
             </Reveal>
           ))}
         </div>
-        <Reveal className="mt-4 grid gap-4 md:grid-cols-2">
-          <div className="glass bg-gradient-to-br from-neon/10 to-transparent p-6">
-            <h3 className="mb-2 text-lg font-semibold">ABTalksOnAI</h3>
-            <p className="text-sm text-soft">Co-organizer of the summit, hosting conversations on artificial intelligence and its impact.</p>
-          </div>
-          <div className="glass bg-gradient-to-br from-neon/10 to-transparent p-6">
-            <h3 className="mb-2 text-lg font-semibold">ABTech</h3>
-            <p className="text-sm text-soft">Co-organizer of the summit, supporting the technology and delivery of the event.</p>
-          </div>
-        </Reveal>
+        {organizers.length > 0 && (
+          <Reveal className="mt-4 grid gap-4 md:grid-cols-2">
+            {organizers.map((p, i) => (
+              <div key={`${p.name}-${i}`} className="glass bg-gradient-to-br from-neon/10 to-transparent p-6">
+                <h3 className="mb-2 text-lg font-semibold">{p.name}</h3>
+                <p className="text-sm text-soft">{p.description}</p>
+              </div>
+            ))}
+          </Reveal>
+        )}
       </div>
     </section>
   );
