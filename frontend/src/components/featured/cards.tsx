@@ -146,7 +146,8 @@ export function PartnerCard({ partner, index }: { partner: Partner; index: numbe
       <p className="mt-4 text-sm text-[#AAB5CC]">{partner.description}</p>
       {partner.website && (
         <div className="mt-auto pt-4">
-          <a href={partner.website} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-neon underline underline-offset-4">Visit website ↗</a>
+          {/* Stretched over the card, so a click anywhere on it opens the company's page. */}
+          <a href={partner.website} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${partner.name} website (opens in a new tab)`} className="text-sm font-semibold text-neon underline underline-offset-4 after:absolute after:inset-0 after:content-['']">Visit website ↗</a>
         </div>
       )}
     </FeatureCard>

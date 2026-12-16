@@ -10,8 +10,8 @@ const FIELDS: FieldDef[] = [
   { name: 'name', label: 'Name', required: true },
   { name: 'category', label: 'Label under the name', required: true, hint: 'For example Co-organizer, Title Sponsor or Community Partner. Organizers also appear in the About section.' },
   { name: 'description', label: 'Short description', type: 'textarea', rows: 3 },
-  { name: 'logo', label: 'Logo (optional; the first letter is shown without one)', type: 'image' },
-  { name: 'website', label: 'Website (optional)', type: 'url' },
+  { name: 'logo', label: 'Company logo (PNG, JPG or WEBP up to 2 MB; the first letter is shown without one)', type: 'image' },
+  { name: 'website', label: 'Company page link', type: 'url', hint: 'Full address starting with https://. Clicking the card opens it in a new tab.' },
 ];
 
 export default function PartnersAdmin() {
