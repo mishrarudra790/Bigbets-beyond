@@ -1,3 +1,4 @@
+import PassTickets from './PassTickets';
 import ExperienceAdmin from './Experience';
 import EventTimeAdmin from './EventTime';
 import { Navigate, Route, Routes } from 'react-router-dom';
@@ -31,7 +32,8 @@ export default function AdminApp() {
           <Route path="experience" element={<ExperienceAdmin />} />
           <Route path="virtual" element={<VirtualAdmin />} />
           <Route path="legal" element={<LegalAdmin />} />
-          <Route path="tickets" element={<TicketsAdmin />} />
+          <Route path="tickets" element={<PassTickets />} />
+          <Route path="tickets/other" element={<TicketsAdmin />} />
           <Route path="reports" element={<Reports />} />
           <Route path="activity" element={<ActivityAdmin />} />
         </Route>

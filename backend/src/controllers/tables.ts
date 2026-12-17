@@ -3,6 +3,7 @@ import { Registration, Table } from '../models';
 import { audit } from '../middleware';
 import { isConfirmed } from '../services/booking';
 import { assertConsent } from '../services/legal';
+import { passAllows } from '../services/passes';
 import { AppError, accessToken, handler, notFound, ok, safeEqual } from '../utils';
 
 /** Only a logged-in participant with a confirmed registration may see or join tables. */
@@ -12,6 +13,7 @@ async function requireParticipant(req: Request) {
   const reg = id && token && safeEqual(token, accessToken(id)) ? await Registration.findOne({ registrationId: id }) : null;
   if (!reg) throw new AppError(401, 'Please log in to visit the virtual rooms', 'UNAUTHENTICATED');
   if (!isConfirmed(reg)) throw new AppError(403, 'Your booking is not confirmed', 'NOT_ELIGIBLE');
+  if (!(await passAllows(reg, 'experts'))) throw new AppError(403, 'Your pass does not include expert tables', 'NOT_ELIGIBLE');
   await assertConsent(reg);
 }
 

@@ -6,6 +6,7 @@ import { AppError, newRegistrationId, notFound, transaction } from '../utils';
 import { notifyRegistration, notifyRoom, queueMail } from './email';
 import { assertCurrentVersions, recordConsent } from './legal';
 import { payuConfigured } from './payu';
+import { PASSES, TIERS, Tier, claimInvite } from './passes';
 import type { RegistrationInput } from '../validators';
 
 export const isConfirmed = (r: { registrationStatus: string }) => r.registrationStatus === 'approved';
@@ -21,11 +22,13 @@ export async function releaseSeat(reg: { seatAllocated: boolean; ticketId: Id },
   reg.seatAllocated = false;
 }
 
-export async function createRegistration(input: RegistrationInput, meta: { ip?: string; userAgent?: string } = {}) {
+type Extra = { companyWebsite?: string; invite?: { _id: unknown; tier: string; registrationId?: unknown } };
+
+export async function createRegistration(input: RegistrationInput & Extra, meta: { ip?: string; userAgent?: string } = {}) {
   const event = await getEvent();
   if (!event.published) throw new AppError(403, 'Registration is not open yet', 'REGISTRATION_CLOSED');
 
-  const { password, acceptTerms, acceptPrivacy, termsVersion, privacyVersion, communicationConsent, recordingConsent, ...details } = input;
+  const { password, acceptTerms, acceptPrivacy, termsVersion, privacyVersion, communicationConsent, recordingConsent, invite, ...details } = input;
   await assertCurrentVersions(termsVersion, privacyVersion);
   const consent = { termsVersion, privacyVersion, communication: communicationConsent, recording: recordingConsent };
   const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
@@ -33,19 +36,25 @@ export async function createRegistration(input: RegistrationInput, meta: { ip?: 
   try {
     const result = await transaction(async (session) => {
       const ticket = await Ticket.findById(input.ticketId).session(session);
-      if (!ticket || !ticket.enabled) throw new AppError(400, 'This ticket is not available', 'TICKET_UNAVAILABLE');
+      // Passes replace the older tickets once they exist. A private pass needs its own invitation.
+      const sold = ticket?.tier
+        ? ticket.onSale && (!PASSES[ticket.tier as Tier].private || invite?.tier === ticket.tier)
+        : ticket?.enabled && !(await Ticket.exists({ tier: { $in: TIERS } }).session(session));
+      if (!ticket || !sold) throw new AppError(400, 'This ticket is not available', 'TICKET_UNAVAILABLE');
       if (ticket.bookingDeadline < new Date()) throw new AppError(400, 'Booking for this ticket has closed', 'DEADLINE_PASSED');
 
       // Paid tickets stay pending, holding the seat, until PayU confirms the payment.
-      const price = event.paidRegistrationEnabled ? ticket.price ?? 0 : 0;
+      // A pass is never given away just because payments are switched off.
+      const price = ticket.tier || event.paidRegistrationEnabled ? ticket.price ?? 0 : 0;
       const mustPay = price > 0;
-      if (mustPay && !payuConfigured()) throw new AppError(503, 'Payments are not available right now. Please try again later.', 'PAYMENTS_UNAVAILABLE');
+      if (mustPay && (!payuConfigured() || !event.paidRegistrationEnabled)) throw new AppError(503, 'Payments are not available right now. Please try again later.', 'PAYMENTS_UNAVAILABLE');
       if (!(await takeSeat(ticket._id, session))) throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
 
       const [reg] = await Registration.create(
         [{
           ...details,
           passwordHash,
+          inviteId: invite?._id,
           consent: { ...consent, acceptedAt: new Date() },
           registrationId: newRegistrationId(),
           registrationStatus: mustPay ? 'pending' : 'approved',
@@ -55,6 +64,7 @@ export async function createRegistration(input: RegistrationInput, meta: { ip?: 
         { session },
       );
       await recordConsent(reg, consent, 'registration', meta, session);
+      if (invite) await claimInvite(invite, reg._id, session);
       return reg;
     });
     if (isConfirmed(result)) {

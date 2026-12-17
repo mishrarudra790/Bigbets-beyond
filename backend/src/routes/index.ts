@@ -9,6 +9,7 @@ import * as legal from '../controllers/legal';
 import * as payments from '../controllers/payments';
 import * as lobby from '../controllers/lobby';
 import * as experience from '../controllers/experience';
+import * as passes from '../controllers/passes';
 import * as guests from '../controllers/guests';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
@@ -75,6 +76,18 @@ api.delete('/admin/lobby/rooms/:id', owner, id, lobby.deleteRoom);
 api.post('/admin/lobby/image', owner, uploadBanner.single('image'), content.uploadImage);
 api.get('/admin/lobby/:key', owner, lobby.getSection);
 api.put('/admin/lobby/:key', owner, lobby.saveSection);
+
+// Ticket passes. Private ones are reachable only with an invitation.
+api.get('/passes', limiter(300), passes.publicPasses);
+api.get('/passes/invite', limiter(60), passes.openInvite);
+api.post('/passes/invite/register', limiter(20), validate(v.invitedRegistrationSchema), passes.registerInvited);
+api.post('/passes/upgrade', limiter(20), validate(v.upgradeSchema), passes.upgrade);
+api.get('/admin/passes', anyAdmin, passes.adminPasses);
+api.put('/admin/passes/:tier', owner, validate(v.passSchema), passes.savePass);
+api.get('/admin/passes/:tier/invites', owner, passes.listInvites);
+api.post('/admin/passes/:tier/invites', owner, validate(v.passInviteSchema), passes.createInvite);
+api.patch('/admin/passes/:tier/invites/:id', owner, id, validate(v.passInviteUpdateSchema), passes.updateInvite);
+api.post('/admin/passes/:tier/invites/:id/send', owner, id, passes.sendInvite);
 
 // Summit experience sections: the server checks access before handing out a destination.
 api.get('/experience', experience.listCards);

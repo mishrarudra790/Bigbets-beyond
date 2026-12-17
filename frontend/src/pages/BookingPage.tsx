@@ -1,3 +1,4 @@
+import { PassBand, Tier } from '../components/passes';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import AccessLinkForm from '../components/AccessLinkForm';
@@ -92,6 +93,7 @@ export default function BookingPage() {
                 <button className="btn-primary mt-4 w-full sm:w-auto" disabled={paying} onClick={pay}>{paying ? 'Opening PayU…' : `Pay ${rupees(booking.payment.amount)}`}</button>
               </div>
             )}
+            {booking.passTier && <div className={ticket ? 'mx-auto max-w-2xl' : ''}><PassBand tier={booking.passTier as Tier} name={booking.ticket} /></div>}
             {ticket ? <BookingSuccess booking={booking} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
             <div className={ticket ? 'glass mx-auto max-w-2xl space-y-6 p-5 sm:p-8' : 'contents'}>
             <ConsentManager key={String(booking.consent.needsAcceptance)} booking={booking} token={token} onSaved={load} />

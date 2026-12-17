@@ -6,6 +6,7 @@ import { ExperienceInvite, ExperienceKey, ExperienceSection, EXPERIENCE_KEYS, Re
 import { AppError, accessToken, safeEqual } from '../utils';
 import { isConfirmed } from './booking';
 import { needsAcceptance } from './legal';
+import { passAllows } from './passes';
 
 const base = { image: '', status: 'auto', opensAt: null as Date | null, closesAt: null as Date | null, visible: true };
 
@@ -68,7 +69,7 @@ function visitor(req: Request): Identity | null {
   }
 }
 
-export type Refusal = 'hidden' | 'disabled' | 'closed' | 'upcoming' | 'sign-in' | 'ticket' | 'consent' | 'invite';
+export type Refusal = 'hidden' | 'disabled' | 'closed' | 'upcoming' | 'sign-in' | 'ticket' | 'upgrade' | 'consent' | 'invite';
 export interface Access { section: Section; allowed: boolean; reason: Refusal | 'ok'; identity: Identity | null }
 
 const GONE = ['cancelled', 'rejected'];
@@ -93,6 +94,7 @@ export async function resolveAccess(key: ExperienceKey, req: Request): Promise<A
   if (section.access === 'invite') return result('invite');
   if (!account || !reg) return result('sign-in');
   if (section.access === 'ticket' && !isConfirmed(reg)) return result('ticket');
+  if (section.access === 'ticket' && !(await passAllows(reg, key))) return result('upgrade');
   return result((await needsAcceptance(reg)) ? 'consent' : 'ok');
 }
 
@@ -103,6 +105,7 @@ const ERRORS: Record<Refusal, [number, string, string]> = {
   upcoming: [409, 'This section has not opened yet.', 'NOT_OPEN'],
   'sign-in': [401, 'Please log in with your registration to join', 'UNAUTHENTICATED'],
   ticket: [403, 'Your booking is not confirmed yet', 'NOT_ELIGIBLE'],
+  upgrade: [403, 'Your pass does not include this. Upgrade your pass to join.', 'NOT_ELIGIBLE'],
   consent: [403, 'Please accept the current Terms & Conditions and Privacy Policy on your booking page', 'CONSENT_REQUIRED'],
   invite: [403, 'This section is by invitation only', 'NOT_INVITED'],
 };

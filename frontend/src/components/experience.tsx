@@ -46,6 +46,7 @@ export const noticeTitle = (d: Decision) =>
     : d.reason === 'disabled' || d.reason === 'hidden' ? 'Not available right now'
     : d.reason === 'invite' ? 'By invitation only'
     : d.reason === 'consent' ? 'One more step'
+    : d.reason === 'upgrade' ? 'Upgrade your pass'
     : d.allowed ? 'Link coming soon'
     : d.access === 'ticket' ? 'Unlock the BEYOND Experience' : 'Sign in to continue';
 
@@ -65,6 +66,9 @@ export function AccessNotice({ decision: d, sectionKey }: { decision: Decision; 
   if (d.allowed) return <p className="text-soft">The link for {d.title} has not been published yet. Please check back closer to the event.</p>;
   if (d.reason === 'consent') {
     return <><p className="text-soft">Please accept the current Terms &amp; Conditions and Privacy Policy on your booking page, then try again.</p>{booking && <Link to={booking} className="btn-primary mt-5 w-full">Open my booking</Link>}</>;
+  }
+  if (d.reason === 'upgrade') {
+    return <><p className="text-soft">Your current pass does not include {d.title}. See the passes you can upgrade to.</p><Link to="/register" className="btn-primary mt-5 w-full">Upgrade Your Pass</Link></>;
   }
   if (d.reason === 'invite') {
     return <><p className="text-soft">{d.title} is open to personally invited guests. If you were invited, open the link in your invitation, or sign in with the invited account.</p><Link to={signIn} className="btn-ghost mt-5 w-full">Sign In</Link></>;

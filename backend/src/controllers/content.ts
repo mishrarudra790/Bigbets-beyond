@@ -252,6 +252,7 @@ export const updateTicket = handler(async (req, res) => {
   const ticket = await transaction(async (session) => {
     const ticket = await Ticket.findById(req.params.id).session(session);
     if (!ticket) throw notFound('Ticket');
+    if (ticket.tier) throw new AppError(409, 'Manage this pass under Ticket Management', 'IS_PASS');
     const available = ticket.available + (req.body.capacity - ticket.capacity);
     if (available < 0) throw new AppError(409, `Capacity cannot be below the ${ticket.capacity - ticket.available} seats already taken`, 'CAPACITY');
     ticket.set({ ...req.body, available });
@@ -265,6 +266,7 @@ export const deleteTicket = handler(async (req, res) => {
   if (await Registration.exists({ ticketId: req.params.id })) {
     throw new AppError(409, 'This ticket has registrations. Disable it instead.', 'IN_USE');
   }
+  if (await Ticket.exists({ _id: req.params.id, tier: { $ne: null } })) throw new AppError(409, 'Passes cannot be deleted. Stop their sale instead.', 'IS_PASS');
   const ticket = await Ticket.findByIdAndDelete(req.params.id);
   if (!ticket) throw notFound('Ticket');
   await audit(req, 'ticket.delete', ticket.id, { name: ticket.name });

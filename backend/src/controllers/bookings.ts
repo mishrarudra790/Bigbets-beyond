@@ -17,7 +17,7 @@ async function authorise(req: Request, registrationId: string) {
 }
 
 async function publicView(registrationId: string) {
-  const reg = await Registration.findOne({ registrationId }).populate<{ ticketId: any }>('ticketId', 'name').populate<{ roomId: any }>('roomId', 'name');
+  const reg = await Registration.findOne({ registrationId }).populate<{ ticketId: any }>('ticketId', 'name tier').populate<{ roomId: any }>('roomId', 'name');
   if (!reg) throw notFound('Registration');
   const event = await getEvent();
   return {
@@ -25,6 +25,7 @@ async function publicView(registrationId: string) {
     fullName: reg.fullName,
     email: reg.email,
     ticket: reg.ticketId?.name ?? '',
+    passTier: reg.ticketId?.tier ?? '',
     registrationStatus: reg.registrationStatus,
     confirmed: isConfirmed(reg),
     consent: {

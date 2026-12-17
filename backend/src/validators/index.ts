@@ -352,3 +352,32 @@ export const experienceSchema = z
 
 export const inviteSchema = z.object({ email, name: optionalText(100), sendEmail: z.boolean().default(true) });
 export const visitorSchema = z.object({ name: text(60, 2) });
+
+// ---------- Passes ----------
+const website = z.string().trim().max(300)
+  .transform((v) => (v && !/^https?:\/\//i.test(v) ? `https://${v}` : v))
+  .refine((v) => /^https?:\/\/[^\s/]+\.[^\s/]{2,}/i.test(v), 'Enter your company website');
+
+/** The invitation form. Country, category and ticket are decided by the server. */
+export const invitedRegistrationSchema = registrationSchema
+  .omit({ country: true, category: true, ticketId: true, linkedin: true })
+  .extend({ companyWebsite: website, linkedin: linkedin.refine(Boolean, 'Enter your LinkedIn profile') });
+
+export const passSchema = z.object({
+  price: z.coerce.number().min(0).max(1_000_000).multipleOf(0.01),
+  benefits: z.array(text(200)).min(1).max(20),
+  capacity: z.coerce.number().int().min(0).max(100000),
+  bookingDeadline: date,
+  onSale: z.boolean(),
+});
+
+const expiry = z.preprocess((v) => (v === '' ? null : v), z.coerce.date().nullable());
+export const passInviteSchema = z.object({
+  email: z.union([email, z.literal('')]).default(''),
+  name: optionalText(100),
+  phone: z.string().trim().max(30).default(''),
+  expiresAt: expiry.default(null),
+  sendEmail: z.boolean().default(false),
+});
+export const passInviteUpdateSchema = z.object({ active: z.boolean().optional(), expiresAt: expiry.optional() });
+export const upgradeSchema = z.object({ tier: z.enum(['main-stage', 'exhibitor', 'platinum', 'diamond']), companyWebsite: website.optional() });

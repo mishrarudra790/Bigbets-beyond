@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 
 const NAV = [
   ['', 'Overview'], ['registrations', 'Registrations'], ['speakers', 'Guests & Speakers'], ['partners', 'Partners & Sponsors'], ['event', 'Event & Agenda'],
-  ['virtual', 'Virtual Room Management'], ['tickets', 'Tickets'], ['legal', 'Legal & consent'], ['reports', 'Reports'], ['activity', 'Activity'],
+  ['virtual', 'Virtual Room Management'], ['tickets', 'Ticket Management'], ['legal', 'Legal & consent'], ['reports', 'Reports'], ['activity', 'Activity'],
 ];
 
 // Homepage event lobby: shown to the Super Admin only (the server enforces the same).

@@ -10,9 +10,9 @@ import { Alert, Async, Field } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, post, saveBooking } from '../services/api';
-import type { Booking, Legal, Ticket } from '../types';
+import { Pass, PassCard, RANK, useMyBooking } from '../components/passes';
+import type { Booking, Legal } from '../types';
 import { payNow, rupees } from '../services/payments';
-import { day } from '../utils/format';
 
 export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI Expert / Researcher', 'Student', 'Other'] as const;
 
@@ -29,11 +29,12 @@ const schema = z.object({
 });
 type Details = z.infer<typeof schema>;
 
-const STEPS = ['Personal details', 'Ticket', 'Confirmation'];
+const STEPS = ['Choose your pass', 'Your details', 'Confirmation'];
 
 export default function Register() {
   const { event } = useEvent();
-  const tickets = useFetch<Ticket[]>('/tickets');
+  const tickets = useFetch<{ paymentsOpen: boolean; passes: Pass[] }>('/passes');
+  const mine = useMyBooking();
   const legal = useFetch<Legal>('/legal');
   const [consent, setConsent] = useState(NO_CONSENT);
   const [consentTried, setConsentTried] = useState(false);
@@ -46,10 +47,9 @@ export default function Register() {
   const [duplicate, setDuplicate] = useState(false);
   const { register, control, handleSubmit, getValues, formState: { errors } } = useForm<Details>({ resolver: zodResolver(schema), defaultValues: { linkedin: '' } });
 
-  // Signed-in admins receive disabled tickets too; never offer them here.
-  const onSale = tickets.data?.filter((t) => t.enabled) ?? [];
+  const onSale = tickets.data?.passes ?? [];
   const ticket = onSale.find((t) => t._id === ticketId);
-  const closed = (t: Ticket) => t.available <= 0 || new Date(t.bookingDeadline) < new Date();
+  const buyable = (t: Pass) => t.open && (!t.price || Boolean(tickets.data?.paymentsOpen));
   const go = (n: number) => {
     setStep(n);
     window.scrollTo(0, 0);
@@ -99,10 +99,31 @@ export default function Register() {
     );
   }
 
+  // A signed-in participant never registers twice: a higher pass is an upgrade.
+  async function upgrade(t: Pass) {
+    setBusy(true);
+    setError('');
+    try {
+      await post('/passes/upgrade', { tier: t.tier }, { headers: { 'X-Registration-Id': mine!.registrationId, 'X-Access-Token': mine!.token } });
+      await payNow(mine!.registrationId, mine!.token);
+    } catch (e) {
+      setError(errorMessage(e));
+      setBusy(false);
+    }
+  }
+  const upgradable = (t: Pass) => Boolean(mine?.passTier) && RANK.indexOf(t.tier) > RANK.indexOf(mine!.passTier as Pass['tier']);
+
+  const cardAction = (t: Pass) => {
+    if (mine) return upgradable(t) ? (buyable(t) ? `Upgrade for ${rupees(t.price)}` : 'Upgrades open soon') : 'Included in your booking';
+    if (!t.open) return t.soldOut ? 'Sold out' : 'Booking closed';
+    if (!buyable(t)) return 'Booking opens soon';
+    return t.price ? 'Book Your Seat' : 'Register for Free';
+  };
+
   return (
     <div className="container-x max-w-3xl py-10 sm:py-14">
       <p className="eyebrow">Book your seat</p>
-      <h1 className="h-section mb-8">Register for the summit</h1>
+      <h1 className="h-section mb-8">{mine ? 'Your summit pass' : 'Register for the summit'}</h1>
       <ol className="mb-8 grid grid-cols-3 gap-2">
         {STEPS.map((s, i) => (
           <li key={s} aria-current={i === step ? 'step' : undefined} className={`border-t-2 pt-2 text-xs sm:text-sm ${i <= step ? 'border-neon text-white' : 'border-white/15 text-white/40'}`}>
@@ -111,9 +132,27 @@ export default function Register() {
         ))}
       </ol>
 
-      <div className="glass p-5 sm:p-8">
-        {step === 0 && (
-          <form noValidate onSubmit={handleSubmit(() => go(1))} className="grid gap-4 sm:grid-cols-2">
+      {step === 0 && (
+        <>
+          {mine && <p className="mb-5 text-soft">You are registered with <strong className="text-white">{mine.ticket}</strong>. <Link to={`/booking/${mine.registrationId}`} className="text-neon underline">View my booking</Link></p>}
+          {error && <div className="mb-4"><Alert>{error}</Alert></div>}
+          <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={!onSale.length} emptyText="No passes are on sale right now.">
+            <div className="grid gap-5 sm:grid-cols-2">
+              {onSale.map((t) => (
+                <PassCard key={t._id} pass={t} action={cardAction(t)} disabled={busy || !buyable(t) || Boolean(mine && !upgradable(t))}
+                  onSelect={() => (mine ? upgrade(t) : (setTicketId(t._id), setError(''), go(1)))} />
+              ))}
+            </div>
+          </Async>
+          {!mine && <p className="mt-5 text-center text-sm text-soft">Already registered? <Link to="/login?next=%2Fregister" className="text-neon underline">Log in</Link> to view or upgrade your pass.</p>}
+        </>
+      )}
+
+      {step > 0 && (
+        <div className="glass p-5 sm:p-8">
+          {step === 1 && ticket && (
+            <form noValidate onSubmit={handleSubmit(submit)} className="grid gap-4 sm:grid-cols-2">
+              <p className="text-sm sm:col-span-2">Selected: <strong>{ticket.name}</strong> · {ticket.price ? rupees(ticket.price) : 'Free'} <button type="button" className="ml-2 text-neon underline" onClick={() => go(0)}>Change</button></p>
             <Field label="Full name" error={errors.fullName?.message}><input className="input" autoComplete="name" {...register('fullName')} /></Field>
             <Field label="Email address" error={errors.email?.message}><input className="input" type="email" autoComplete="email" {...register('email')} /></Field>
             <Field label="Password (8+ characters)" error={errors.password?.message}><input className="input" type="password" autoComplete="new-password" {...register('password')} /></Field>
@@ -130,58 +169,35 @@ export default function Register() {
                 {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
               </select>
             </Field>
-            <div className="sm:col-span-2"><button className="btn-primary w-full sm:w-auto">Continue to tickets</button></div>
-          </form>
-        )}
-
-        {step === 1 && (
-          <div>
-            <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={!onSale.length} emptyText="No tickets are on sale right now.">
-              <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Ticket">
-                {onSale.map((t) => (
-                  <label key={t._id} className={`flex cursor-pointer flex-col rounded-xl border p-4 transition ${ticketId === t._id ? 'border-neon bg-neon/10' : 'border-white/10'} ${closed(t) ? 'cursor-not-allowed opacity-50' : 'hover:border-neon/60'}`}>
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="font-display font-semibold">{t.name}{legal.data?.paidRegistrationEnabled && t.price ? <span className="ml-2 text-neon">{rupees(t.price)}</span> : null}</span>
-                      <input type="radio" name="ticket" className="h-5 w-5 accent-[#00D9FF]" checked={ticketId === t._id} disabled={closed(t)} onChange={() => setTicketId(t._id)} />
-                    </span>
-                    <ul className="mt-3 list-inside list-disc text-sm text-soft">{t.benefits.map((b) => <li key={b}>{b}</li>)}</ul>
-                    <span className="mt-3 text-xs text-white/50">
-                      {t.available <= 0 ? 'Sold out' : new Date(t.bookingDeadline) < new Date() ? 'Booking closed' : `${t.available} seats available · book by ${day(t.bookingDeadline)}`}
-                    </span>
-                  </label>
-                ))}
+              <div className="sm:col-span-2">
+                <Async loading={legal.loading} error={legal.error} retry={legal.reload} empty={legal.data ? false : undefined}>
+                  {legal.data && <ConsentSection legal={legal.data} values={consent} onChange={setConsent} showErrors={consentTried} />}
+                </Async>
               </div>
-            </Async>
-            <div className="mt-6">
-              <Async loading={legal.loading} error={legal.error} retry={legal.reload} empty={legal.data ? false : undefined}>
-                {legal.data && <ConsentSection legal={legal.data} values={consent} onChange={setConsent} showErrors={consentTried} />}
-              </Async>
-            </div>
-            {error && (
-              <div className="mt-4 space-y-3">
-                <Alert>{error}</Alert>
-                {duplicate && <Link className="btn-ghost" to="/login">Log in</Link>}
+              {error && (
+                <div className="space-y-3 sm:col-span-2">
+                  <Alert>{error}</Alert>
+                  {duplicate && <Link className="btn-ghost" to="/login?next=%2Fregister">Log in</Link>}
+                </div>
+              )}
+              <div className="flex flex-col-reverse gap-3 sm:col-span-2 sm:flex-row sm:justify-between">
+                <button type="button" className="btn-ghost" onClick={() => go(0)}>Back</button>
+                <button className="btn-primary" disabled={!legal.data || busy}>{busy ? 'Please wait…' : ticket.price ? `Register and pay ${rupees(ticket.price)}` : 'Register for Free'}</button>
               </div>
-            )}
-            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-              <button className="btn-ghost" onClick={() => go(0)}>Back</button>
-              <button className="btn-primary" disabled={!ticket || !legal.data || busy} onClick={submit}>
-                {busy ? 'Please wait…' : legal.data?.paidRegistrationEnabled && ticket?.price ? `Register and pay ${rupees(ticket.price)}` : 'Register'}
-              </button>
-            </div>
-          </div>
-        )}
+            </form>
+          )}
 
-        {step === 2 && booking && (
-          <>
-            <Confirmation booking={booking} />
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-              <Link className="btn-primary" to={`/booking/${booking.registrationId}`}>View my booking</Link>
-              <Link className="btn-ghost" to="/">Back to home</Link>
-            </div>
-          </>
-        )}
-      </div>
+          {step === 2 && booking && (
+            <>
+              <Confirmation booking={booking} />
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link className="btn-primary" to={`/booking/${booking.registrationId}`}>View my booking</Link>
+                <Link className="btn-ghost" to="/">Back to home</Link>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

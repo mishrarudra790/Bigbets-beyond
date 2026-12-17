@@ -27,10 +27,10 @@ export interface Room {
 }
 export interface Ticket {
   _id: string; name: string; price?: number; benefits: string[]; capacity: number; available: number;
-  bookingDeadline: string; enabled: boolean; order: number;
+  bookingDeadline: string; enabled: boolean; order: number; tier?: string;
 }
 export interface Booking {
-  registrationId: string; fullName: string; email: string; ticket: string;
+  registrationId: string; fullName: string; email: string; ticket: string; passTier?: string;
   registrationStatus: string; confirmed: boolean; room: { id: string; name: string } | null;
   eventName: string; eventDate: string;
   payment?: { status: 'pending' | 'paid' | 'failed'; amount: number } | null;

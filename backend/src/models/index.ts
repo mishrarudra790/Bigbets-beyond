@@ -34,6 +34,7 @@ const registrationSchema = new Schema(
     organization: { type: String, required: true },
     designation: { type: String, required: true },
     linkedin: { type: String, default: '' },
+    companyWebsite: { type: String, default: '' },
     category: { type: String, required: true },
     ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket', required: true },
     roomId: ref('Room'),
@@ -56,6 +57,13 @@ const registrationSchema = new Schema(
       refundStatus: { type: String, enum: ['none', 'requested', 'processed', 'rejected'], default: 'none' },
       paidAt: Date,
     },
+    // A higher pass waiting for payment. The current pass stays valid until PayU confirms.
+    upgrade: {
+      ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket' },
+      inviteId: { type: Schema.Types.ObjectId },
+      transactionId: String,
+    },
+    inviteId: { type: Schema.Types.ObjectId },
     // True while this registration occupies one unit of ticket inventory.
     seatAllocated: { type: Boolean, default: false },
     // Only one active registration per email address.
@@ -154,9 +162,13 @@ const ticketSchema = new Schema(
     enabled: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
     isSample: { type: Boolean, default: false },
+    // Set only on the five summit passes. They keep enabled=false and use onSale instead.
+    tier: { type: String },
+    onSale: { type: Boolean, default: true },
   },
   { timestamps: true },
 );
+ticketSchema.index({ tier: 1 }, { unique: true, sparse: true });
 
 const eventSchema = new Schema(
   {
@@ -408,6 +420,23 @@ export const LobbyRoom = model('LobbyRoom', lobbyRoomSchema);
 
 export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat, StageBanner };
 export type Id = Types.ObjectId | string;
+
+// ---------- Private pass invitations ----------
+const passInviteSchema = new Schema(
+  {
+    tier: { type: String, required: true },
+    email: { type: String, default: '', lowercase: true, trim: true }, // when set, only this email may book
+    name: { type: String, default: '' },
+    phone: { type: String, default: '' },
+    token: { type: String, required: true, unique: true, select: false },
+    active: { type: Boolean, default: true },
+    expiresAt: { type: Date, default: null },
+    registrationId: { type: Schema.Types.ObjectId, ref: 'Registration', default: null }, // the one booking made with it
+    usedAt: Date,
+  },
+  { timestamps: true },
+);
+export const PassInvite = model('PassInvite', passInviteSchema);
 
 // ---------- Summit experience sections ----------
 export const EXPERIENCE_KEYS = ['stage', 'qa', 'experts', 'startups', 'networking', 'awards'] as const;

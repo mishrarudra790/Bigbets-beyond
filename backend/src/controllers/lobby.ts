@@ -3,6 +3,7 @@ import { LOBBY_KEYS, LobbyKey, LobbyRoom, LobbySection } from '../models';
 import { audit } from '../middleware';
 import { isConfirmed } from '../services/booking';
 import { needsAcceptance } from '../services/legal';
+import { passAllows } from '../services/passes';
 import { AppError, handler, notFound, ok } from '../utils';
 import { lobbyNewsSchema, lobbySectionSchema } from '../validators';
 import { findAttendee } from './virtual';
@@ -26,7 +27,7 @@ const DEFAULTS: Record<LobbyKey, any> = {
 
 async function confirmedAttendee(req: Request) {
   const reg = await findAttendee(req);
-  return Boolean(reg && isConfirmed(reg) && !(await needsAcceptance(reg)));
+  return reg && isConfirmed(reg) && !(await needsAcceptance(reg)) ? reg : null;
 }
 
 const isExternal = (u: string) => /^https:/i.test(u);
@@ -35,11 +36,13 @@ const isExternal = (u: string) => /^https:/i.test(u);
 export const getLobby = handler(async (req, res) => {
   const [docs, attendee] = await Promise.all([LobbySection.find(), confirmedAttendee(req)]);
   const published = Object.fromEntries(docs.filter((d) => d.published).map((d) => [d.key, d.published]));
+  const [stagePass, startupPass] = attendee ? await Promise.all([passAllows(attendee, 'stage'), passAllows(attendee, 'startups')]) : [false, false];
   const view = (key: LobbyKey) => {
     const s = published[key] ?? DEFAULTS[key];
     if (!s.enabled) return null;
     const { attendeesOnly, ...rest } = s;
-    const locked = attendeesOnly && isExternal(s.url) && !attendee;
+    const holds = key === 'stage' ? stagePass : key === 'startup' ? startupPass : Boolean(attendee);
+    const locked = attendeesOnly && isExternal(s.url) && !holds;
     return { ...rest, url: locked ? '' : s.url, locked };
   };
   const news = published.news ?? DEFAULTS.news;
@@ -87,7 +90,8 @@ const sort = { order: 1, name: 1 } as const;
 export const listRooms = handler(async (req, res) => {
   const section = (await LobbySection.findOne({ key: 'rooms' }))?.published ?? DEFAULTS.rooms;
   if (!section.enabled) return ok(res, { enabled: false, title: section.title, description: '', rooms: [], canJoin: false });
-  const [rooms, canJoin] = await Promise.all([LobbyRoom.find({ active: true }).sort(sort), confirmedAttendee(req)]);
+  const [rooms, attendee] = await Promise.all([LobbyRoom.find({ active: true }).sort(sort), confirmedAttendee(req)]);
+  const canJoin = Boolean(attendee && (await passAllows(attendee, 'qa', 'experts')));
   ok(res, {
     enabled: true, title: section.title, description: section.description, canJoin,
     // Joining links are sent to confirmed attendees only.

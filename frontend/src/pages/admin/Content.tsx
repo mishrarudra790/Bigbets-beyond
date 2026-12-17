@@ -264,7 +264,7 @@ export function TicketsAdmin() {
       <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={tickets.data ? false : undefined}>
         <DataTable
           columns={['Ticket', 'Seats left', 'Deadline', 'State', 'Actions']}
-          rows={(tickets.data ?? []).map((t) => ({
+          rows={(tickets.data ?? []).filter((t) => !t.tier).map((t) => ({
             key: t._id,
             cells: [
               t.name,

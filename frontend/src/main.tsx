@@ -19,6 +19,7 @@ import './index.css';
 
 // The admin area is a separate chunk that public visitors never download.
 const Register = lazy(() => import('./pages/Register')); // keeps the phone-number library out of the first page load
+const Invite = lazy(() => import('./pages/Invite'));
 const GuestJoin = lazy(() => import('./pages/GuestJoin'));
 const AdminApp = lazy(() => import('./pages/admin/AdminApp'));
 
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="lobby/rooms" element={<LobbyRooms />} />
                 <Route path="virtual-rooms" element={<VirtualRooms />} />
                 <Route path="experience/:key" element={<Experience />} />
+                <Route path="invite/:tier" element={<Invite />} />
                 <Route path="booking/:id" element={<BookingPage />} />
                 <Route path="*" element={<NotFound />} />
               </Route>

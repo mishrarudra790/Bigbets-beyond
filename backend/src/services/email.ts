@@ -15,6 +15,7 @@ const transport = env.SMTP_HOST
 
 export type EmailType =
   | 'experience_invite'
+  | 'pass_invite'
   | 'registration_received' | 'registration_approved' | 'registration_rejected'
   | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'access_link' | 'contact' | 'guest_room_invitation';
 
