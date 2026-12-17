@@ -8,7 +8,7 @@ import { useEvent } from '../context/EventContext';
 import { useParticipant } from '../context/ParticipantContext';
 
 const LINKS = [
-  ['Home', 'home'], ['About', 'about'], ['Speakers', 'speakers'], ['Agenda', 'agenda'],
+  ['Home', 'home'], ['About', 'about'], ['Guests', 'speakers'], ['Agenda', 'agenda'],
   ['Virtual Rooms', 'rooms'], ['FAQs', 'faqs'], ['Contact', 'contact'],
 ];
 

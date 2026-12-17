@@ -13,7 +13,7 @@ export interface SessionRef { _id: string; title: string; description?: string; 
 export interface Speaker {
   _id: string; name: string; designation: string; organization: string; country: string; image: string;
   biography: string; linkedin: string; sessionIds: SessionRef[]; order: number; isSample?: boolean;
-  email?: string; category?: string; industry?: string; networkPublished?: boolean; profileViews?: number; linkedinClicks?: number;
+  email?: string; phone?: string; whatsapp?: string; selfRegistered?: boolean; consentAt?: string; category?: string; industry?: string; networkPublished?: boolean; profileViews?: number; linkedinClicks?: number;
 }
 export interface Session {
   _id: string; title: string; description: string; category: string; startTime: string; endTime: string;

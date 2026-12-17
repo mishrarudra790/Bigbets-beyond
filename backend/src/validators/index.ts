@@ -78,6 +78,8 @@ export const speakerSchema = z.object({
   biography: optionalText(3000),
   linkedin,
   email: z.union([email, z.literal('')]).optional(), // omitted = unchanged
+  phone: z.string().trim().max(30).optional(),
+  whatsapp: z.string().trim().max(30).optional(),
   category: z.enum(['Speaker', 'Investor', 'Founder', 'AI Expert']).default('Speaker'),
   industry: optionalText(100),
   networkPublished: z.coerce.boolean().default(true),
@@ -287,4 +289,22 @@ export const lobbyRoomSchema = z.object({
   link: lobbyLink,
   active: z.boolean().default(true),
   order: z.coerce.number().int().default(0),
+});
+
+// ---------- Guest self-registration ----------
+const phoneNumber = (what: string) => z.string().trim()
+  .refine((n) => parsePhoneNumberFromString(n)?.isValid() === true, `Enter a valid ${what} number with its country code`)
+  .transform((n) => parsePhoneNumberFromString(n)!.number as string);
+
+export const guestProfileSchema = z.object({
+  name: text(100, 2),
+  organization: text(150),
+  designation: text(150),
+  country: text(80, 2),
+  biography: text(3000, 20),
+  phone: phoneNumber('contact'),
+  whatsapp: phoneNumber('WhatsApp'),
+  linkedin,
+  // Sent as a form field, so it arrives as text.
+  confirm: z.literal('true', { error: 'Please tick the box to confirm your details and allow them to be shown on the website' }),
 });

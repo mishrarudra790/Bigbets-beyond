@@ -8,6 +8,7 @@ import * as tables from '../controllers/tables';
 import * as legal from '../controllers/legal';
 import * as payments from '../controllers/payments';
 import * as lobby from '../controllers/lobby';
+import * as guests from '../controllers/guests';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
@@ -72,6 +73,12 @@ api.delete('/admin/lobby/rooms/:id', owner, id, lobby.deleteRoom);
 api.post('/admin/lobby/image', owner, uploadBanner.single('image'), content.uploadImage);
 api.get('/admin/lobby/:key', owner, lobby.getSection);
 api.put('/admin/lobby/:key', owner, lobby.saveSection);
+
+// Guest self-registration: reachable only with the secret link an admin shares.
+api.get('/guest-profile', limiter(60), guests.guestForm);
+api.post('/guest-profile', limiter(10), upload.single('photo'), guests.submitProfile);
+api.get('/admin/guest-link', manager, guests.getGuestLink);
+api.post('/admin/guest-link/reset', manager, guests.resetGuestLink);
 
 api.get('/legal', legal.getLegal);
 api.post('/registrations/:id/consent', limiter(30), validate(v.consentSchema), legal.acceptPolicies);

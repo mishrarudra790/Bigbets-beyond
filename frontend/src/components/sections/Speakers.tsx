@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useFetch } from '../../hooks/useFetch';
 import type { Speaker } from '../../types';
 import { shortDay, time } from '../../utils/format';
-import { Async, Avatar, Modal, Reveal, SectionHead } from '../ui';
+import GuestCarousel from '../GuestCarousel';
+import { Async, Avatar, Modal, SectionHead } from '../ui';
 
 export function SpeakerDetail({ speaker }: { speaker: Speaker }) {
   return (
@@ -44,11 +45,12 @@ export default function Speakers() {
   return (
     <section id="speakers" className="section section-alt">
       <div className="container-x">
-        <SectionHead eyebrow="Speakers & guests" title="Voices shaping the conversation" />
-        <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="Speakers will be announced soon.">
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {data?.map((s, i) => (
-              <Reveal key={s._id} delay={(i % 4) * 0.05} className="glass group flex flex-col overflow-hidden card-hover">
+        <SectionHead eyebrow="Guests" title="Meet our guests" />
+        <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="Guests will be announced soon.">
+          <GuestCarousel hold={Boolean(selected)} items={(data ?? []).map((s) => ({
+            key: s._id,
+            node: (
+              <article className="glass group flex w-full flex-col overflow-hidden card-hover">
                 <button onClick={() => setSelected(s)} className="flex flex-1 flex-col text-left" aria-label={`View profile of ${s.name}`}>
                   <Avatar name={s.name} image={s.image} className="aspect-[4/3] w-full" />
                   <span className="flex flex-1 flex-col p-5">
@@ -64,9 +66,9 @@ export default function Speakers() {
                   <Link to={`/speakers/${s._id}`} className="py-1 text-white/60 hover:text-neon">Full profile</Link>
                   {s.linkedin && <a href={s.linkedin} target="_blank" rel="noopener noreferrer" className="py-1 text-white/60 hover:text-neon">LinkedIn ↗</a>}
                 </div>
-              </Reveal>
-            ))}
-          </div>
+              </article>
+            ),
+          }))} />
         </Async>
       </div>
       {selected && (

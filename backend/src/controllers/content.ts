@@ -44,17 +44,18 @@ export const updatePartners = handler(async (req, res) => {
 
 // ---------- Speakers ----------
 const speakerFields = 'name designation organization country image biography linkedin sessionIds order isSample category industry networkPublished';
+const privateFields = '+email +phone +whatsapp +selfRegistered +consentAt';
 
 export const listSpeakers = handler(async (req, res) => {
   const v = await visibility(req);
   if (!v.visible) return ok(res, []);
-  ok(res, await Speaker.find().select(v.admin ? `${speakerFields} +email` : speakerFields).sort({ order: 1, name: 1 }).populate('sessionIds', 'title startTime endTime category'));
+  ok(res, await Speaker.find().select(v.admin ? `${speakerFields} ${privateFields}` : speakerFields).sort({ order: 1, name: 1 }).populate('sessionIds', 'title startTime endTime category'));
 });
 
 export const getSpeaker = handler(async (req, res) => {
   const v = await visibility(req);
   const speaker = v.visible
-    ? await Speaker.findById(req.params.id).select(v.admin ? `${speakerFields} +email` : speakerFields).populate('sessionIds', 'title description startTime endTime category')
+    ? await Speaker.findById(req.params.id).select(v.admin ? `${speakerFields} ${privateFields}` : speakerFields).populate('sessionIds', 'title description startTime endTime category')
     : null;
   if (!speaker) throw notFound('Speaker');
   ok(res, speaker);
@@ -104,11 +105,8 @@ export const deleteSpeaker = handler(async (req, res) => {
   ok(res, { deleted: true });
 });
 
-export const uploadImage = handler(async (req, res) => {
-  const file = req.file;
-  if (!file) throw new AppError(400, 'Choose an image to upload', 'NO_FILE');
-  // Trust the file's signature bytes, not the declared type.
-  const b = file.buffer;
+/** Stores a JPG, PNG or WebP after checking the file's signature bytes, not the declared type. */
+export async function storeImage(b: Buffer) {
   const type =
     b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg'
     : b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'image/png'
@@ -116,8 +114,14 @@ export const uploadImage = handler(async (req, res) => {
     : null;
   if (!type) throw new AppError(400, 'Only JPG, PNG or WebP images are allowed', 'INVALID_FILE');
   const upload = await Upload.create({ data: b, contentType: type });
-  await audit(req, 'upload.create', upload.id);
-  ok(res, { url: `/api/uploads/${upload.id}` }, 201);
+  return { id: upload.id as string, url: `/api/uploads/${upload.id}` };
+}
+
+export const uploadImage = handler(async (req, res) => {
+  if (!req.file) throw new AppError(400, 'Choose an image to upload', 'NO_FILE');
+  const { id, url } = await storeImage(req.file.buffer);
+  await audit(req, 'upload.create', id);
+  ok(res, { url }, 201);
 });
 
 export const getUpload = handler(async (req, res) => {

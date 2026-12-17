@@ -4,7 +4,7 @@ import { Spinner } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 
 const NAV = [
-  ['', 'Overview'], ['registrations', 'Registrations'], ['speakers', 'Speakers'], ['partners', 'Partners & Sponsors'], ['event', 'Event & Agenda'],
+  ['', 'Overview'], ['registrations', 'Registrations'], ['speakers', 'Guests & Speakers'], ['partners', 'Partners & Sponsors'], ['event', 'Event & Agenda'],
   ['virtual', 'Virtual Room Management'], ['tickets', 'Tickets'], ['legal', 'Legal & consent'], ['reports', 'Reports'], ['activity', 'Activity'],
 ];
 

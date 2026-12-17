@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { DataTable, EntityForm, FieldDef, FormModal, PageHead } from '../../components/admin';
-import { Alert, Async, Avatar } from '../../components/ui';
+import { Alert, Async, Avatar, Modal } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useEvent } from '../../context/EventContext';
 import { useFetch } from '../../hooks/useFetch';
@@ -43,9 +43,60 @@ const Buttons = ({ onEdit, onDelete }: { onEdit: () => void; onDelete?: () => vo
 );
 
 // ---------- Speakers ----------
+/** The private link organisers send to guests so they can create their own profile. */
+function GuestLink({ onRefresh }: { onRefresh: () => unknown }) {
+  const [link, setLink] = useState('');
+  const [note, setNote] = useState('');
+  const load = async (reset: boolean) => {
+    setNote('');
+    try {
+      const r = reset ? await api.post('/admin/guest-link/reset') : await api.get('/admin/guest-link');
+      setLink(r.data.data.link);
+      if (reset) setNote('New link created. The old one no longer works.');
+    } catch (e) {
+      setNote(errorMessage(e));
+    }
+  };
+  const copy = () => navigator.clipboard.writeText(link).then(() => setNote('Link copied. Send it only to invited guests.'), () => setNote('Could not copy. Select the link and copy it.'));
+  return (
+    <section className="glass mb-5 space-y-3 p-4">
+      <h2 className="font-semibold">Guest profile link</h2>
+      <p className="text-sm text-soft">Send this link to a guest. They fill in their own details, and the profile appears on the website as soon as they save it. Anyone who has the link can add a profile, so share it privately and replace it if it spreads.</p>
+      {link && <input className="input" readOnly aria-label="Guest profile link" value={link} onFocus={(e) => e.target.select()} />}
+      <div className="flex flex-wrap gap-2">
+        {!link ? <button type="button" className="btn-primary" onClick={() => load(false)}>Show link</button> : <>
+          <button type="button" className="btn-primary" onClick={copy}>Copy link</button>
+          <a className="btn-ghost" href={`https://wa.me/?text=${encodeURIComponent(`Please create your guest profile for the summit: ${link}`)}`} target="_blank" rel="noopener noreferrer">Share on WhatsApp ↗</a>
+          <button type="button" className="btn-ghost" onClick={() => window.confirm('Replace the link? The current one will stop working.') && load(true)}>Replace link</button>
+        </>}
+        <button type="button" className="btn-ghost" onClick={() => onRefresh()}>Refresh list</button>
+      </div>
+      {note && <p role="status" className="text-sm text-neon">{note}</p>}
+    </section>
+  );
+}
+
+function GuestDetails({ guest: g, onClose }: { guest: Speaker; onClose: () => void }) {
+  const rows: [string, string | undefined][] = [
+    ['Name', g.name], ['Company', g.organization], ['Designation', g.designation], ['Country', g.country], ['Profile', g.biography],
+    ['Contact number', g.phone], ['WhatsApp number', g.whatsapp], ['LinkedIn', g.linkedin], ['Email', g.email],
+    ['Added by', g.selfRegistered ? 'The guest, through the guest link' : 'Organisers'],
+    ['Consent', g.consentAt ? `Ticked "my details are correct and may be shown on the website" on ${dateTime(g.consentAt)}` : 'Not given through the guest form'],
+  ];
+  return (
+    <Modal title={g.name} onClose={onClose}>
+      {g.image && <Avatar name={g.name} image={g.image} className="mb-4 h-24 w-24 rounded-xl" />}
+      <dl className="grid gap-y-3 text-sm sm:grid-cols-[9rem_1fr]">
+        {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-white/45">{k}</dt><dd className="whitespace-pre-line break-words">{v || '—'}</dd></div>)}
+      </dl>
+    </Modal>
+  );
+}
+
 export function SpeakersAdmin() {
   const speakers = useFetch<Speaker[]>('/speakers');
   const sessions = useFetch<Session[]>('/agenda');
+  const [viewing, setViewing] = useState<Speaker | null>(null);
   const crud = useCrud('/speakers', () => Promise.all([speakers.reload(), sessions.reload()]));
   const fields: FieldDef[] = [
     { name: 'name', label: 'Full name', required: true },
@@ -56,6 +107,8 @@ export function SpeakersAdmin() {
     { name: 'biography', label: 'Biography', type: 'textarea' },
     { name: 'linkedin', label: 'LinkedIn URL', type: 'url', hint: 'Shown publicly in Global Networking' },
     { name: 'email', label: 'Guest email (private)', type: 'email', hint: 'Used only to send this guest their room invitation. Never shown publicly.' },
+    { name: 'phone', label: 'Contact number (private)', hint: 'With country code, e.g. +919876543210' },
+    { name: 'whatsapp', label: 'WhatsApp number (private)' },
     { name: 'category', label: 'Networking category', type: 'select', options: ['Speaker', 'Investor', 'Founder', 'AI Expert'].map((v) => ({ value: v, label: v })) },
     { name: 'industry', label: 'Industry / expertise' },
     { name: 'networkPublished', label: 'Publish in the Global Networking directory', type: 'checkbox' },
@@ -64,24 +117,29 @@ export function SpeakersAdmin() {
   ];
   return (
     <>
-      <PageHead title="Speakers">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ order: 0, category: 'Speaker', networkPublished: true })}>Add speaker</button>}</PageHead>
+      <PageHead title="Guests & Speakers">{crud.writable && <button className="btn-primary" onClick={() => crud.setEditing({ order: 0, category: 'Speaker', networkPublished: true })}>Add guest</button>}</PageHead>
+      {crud.writable && <GuestLink onRefresh={speakers.reload} />}
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <Async loading={speakers.loading} error={speakers.error} retry={speakers.reload} empty={speakers.data ? false : undefined}>
         <DataTable
-          columns={['Speaker', 'Role', 'Country', 'Sessions', 'Actions']}
+          columns={['Guest', 'Role', 'Contact (private)', 'Consent', 'Actions']}
           rows={(speakers.data ?? []).map((s) => ({
             key: s._id,
             cells: [
               <span className="flex items-center gap-3"><Avatar name={s.name} image={s.image} className="h-10 w-10 shrink-0 rounded-lg !text-sm" />{s.name}</span>,
               `${s.designation}, ${s.organization}`,
-              s.country,
-              s.sessionIds.map((x) => x.title).join(', ') || '—',
-              crud.writable ? <Buttons onEdit={() => crud.setEditing({ ...s, sessionIds: s.sessionIds.map((x) => x._id) })} onDelete={() => crud.remove(s._id, s.name)} /> : null,
+              <span className="text-xs">{s.phone || '—'}{s.whatsapp && <span className="block">WhatsApp {s.whatsapp}</span>}</span>,
+              s.consentAt ? <span className="text-xs text-emerald-300">Confirmed by guest<span className="block text-soft">{dateTime(s.consentAt)}</span></span> : <span className="text-xs text-soft">Added by organisers</span>,
+              <div className="flex flex-wrap justify-end gap-2 md:justify-start">
+                <button type="button" className="btn-sm" onClick={() => setViewing(s)}>Details</button>
+                {crud.writable && <Buttons onEdit={() => crud.setEditing({ ...s, sessionIds: s.sessionIds.map((x) => x._id) })} onDelete={() => crud.remove(s._id, s.name)} />}
+              </div>,
             ],
           }))}
         />
       </Async>
-      {crud.editing && <FormModal title={crud.editing._id ? 'Edit speaker' : 'Add speaker'} fields={fields} source={crud.editing} onSubmit={crud.save} onClose={() => crud.setEditing(null)} />}
+      {viewing && <GuestDetails guest={viewing} onClose={() => setViewing(null)} />}
+      {crud.editing && <FormModal title={crud.editing._id ? 'Edit guest' : 'Add guest'} fields={fields} source={crud.editing} onSubmit={crud.save} onClose={() => crud.setEditing(null)} />}
     </>
   );
 }

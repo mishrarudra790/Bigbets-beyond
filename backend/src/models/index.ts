@@ -79,6 +79,11 @@ const speakerSchema = new Schema(
     biography: { type: String, default: '' },
     linkedin: { type: String, default: '' },
     email: { type: String, default: '', select: false }, // private: used only to send room invitations, never public
+    // Private contact details: only signed-in admins ever receive them.
+    phone: { type: String, default: '', select: false },
+    whatsapp: { type: String, default: '', select: false },
+    selfRegistered: { type: Boolean, default: false, select: false },
+    consentAt: { type: Date, select: false }, // when the guest confirmed the details and agreed to publication
     category: { type: String, enum: ['Speaker', 'Investor', 'Founder', 'AI Expert'], default: 'Speaker' },
     industry: { type: String, default: '' },
     networkPublished: { type: Boolean, default: true },
@@ -166,6 +171,7 @@ const eventSchema = new Schema(
         'A global virtual summit bringing senior professionals, founders, AI experts and students together to explore Artificial Intelligence, the future of work, AI innovation, entrepreneurship, business transformation, leadership and global collaboration.',
     },
     contactEmail: { type: String, default: '' },
+    guestFormKey: { type: String, default: '' }, // secret in the guest self-registration link
     // Homepage "Partners & Sponsors" cards, edited in the admin. The default keeps the original two.
     partners: {
       type: [{ _id: false, name: String, category: String, description: String, logo: String, website: String }],

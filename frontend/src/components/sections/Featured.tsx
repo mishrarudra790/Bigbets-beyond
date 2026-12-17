@@ -66,7 +66,7 @@ export default function Featured() {
           <p className="mt-4 text-[#AAB5CC] sm:text-lg">Meet the minds, ideas, and experiences shaping the future of AI.</p>
         </Reveal>
 
-        <Category id="featured-speakers" title="Elite Guests & Speakers" link={{ to: '/#speakers', label: 'View all speakers' }}>
+        <Category id="featured-speakers" title="Elite Guests & Speakers" link={{ to: '/#speakers', label: 'View all guests' }}>
           <Remote state={speakers} empty="Speakers will be announced soon.">
             {speakers.data?.slice(0, SHOWN).map((s, i) => <SpeakerCard key={s._id} speaker={s} index={i} />)}
           </Remote>
