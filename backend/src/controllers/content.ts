@@ -1,4 +1,4 @@
-import { Registration, VirtualRoom, Room, Session, Speaker, Ticket, Upload, getEvent, EventSettings, ContactMessage } from '../models';
+import { Registration, VirtualRoom, Room, Session, Speaker, Ticket, Upload, getEvent, shiftSessions, EventSettings, ContactMessage } from '../models';
 import { env } from '../config/env';
 import { audit, readAdmin } from '../middleware';
 import { sendMail } from '../services/email';
@@ -17,7 +17,8 @@ async function visibility(req: Request) {
 export const getEventDetails = handler(async (_req, res) => {
   const e = await getEvent();
   ok(res, {
-    name: e.name, tagline: e.tagline, startTime: e.startTime, endTime: e.endTime, organizers: e.organizers,
+    name: e.name, tagline: e.tagline, startTime: e.startTime, endTime: e.endTime, timeZone: e.timeZone, organizers: e.organizers,
+    serverTime: new Date(), // countdowns follow this, not the visitor's own clock
     about: e.about, contactEmail: e.contactEmail, published: e.published, partners: e.partners,
   });
 });
@@ -25,7 +26,10 @@ export const getEventDetails = handler(async (_req, res) => {
 export const updateEvent = handler(async (req, res) => {
   await getEvent();
   const before = await EventSettings.findOne({ key: 'main' });
-  const reschedule = before && before.startTime.getTime() !== req.body.startTime.getTime();
+  const { startTime, endTime } = req.body;
+  const retimed = Boolean(before && startTime) && (before!.startTime.getTime() !== startTime.getTime() || before!.endTime.getTime() !== endTime.getTime());
+  if (retimed && req.admin!.role !== 'superadmin') throw new AppError(403, 'Only the Super Admin can change the event date and time', 'FORBIDDEN');
+  const reschedule = retimed && before!.startTime.getTime() !== startTime.getTime();
   const event = await EventSettings.findOneAndUpdate(
     { key: 'main' },
     { ...req.body, ...(reschedule ? { $unset: { reminderSentAt: 1 } } : {}) },
@@ -33,6 +37,16 @@ export const updateEvent = handler(async (req, res) => {
   );
   await audit(req, 'event.update', 'main', { published: req.body.published });
   ok(res, event);
+});
+
+export const updateEventTime = handler(async (req, res) => {
+  const before = await getEvent();
+  const { startTime, endTime, timeZone, moveSessions } = req.body;
+  const moved = startTime.getTime() - before.startTime.getTime();
+  await EventSettings.updateOne({ key: 'main' }, { $set: { startTime, endTime, timeZone }, ...(moved ? { $unset: { reminderSentAt: 1 } } : {}) });
+  if (moveSessions && moved) await shiftSessions(moved);
+  await audit(req, 'event.retime', 'main', { startTime, endTime, timeZone, movedSessions: Boolean(moveSessions && moved) });
+  ok(res, { startTime, endTime, timeZone });
 });
 
 export const updatePartners = handler(async (req, res) => {

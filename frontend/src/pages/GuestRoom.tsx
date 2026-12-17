@@ -1,3 +1,4 @@
+import { dateTime, useZone } from '../utils/format';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Icon, ICONS, StatusPill, range, usePoll } from '../components/virtual/shared';
@@ -9,10 +10,10 @@ interface GuestView {
   room: { name: string; tableNumber: string; category: 'qa' | 'expert' | 'startup'; topic: string; description: string; startTime: string; endTime: string; capacity: number; participantCount: number; state: string; accessType: string; moderatorName: string };
   open: boolean; meeting: { provider: 'jitsi' | 'external'; url: string; embed: boolean } | null; providerConfigured: boolean;
 }
-const ist = (iso: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(iso)) + ' IST';
 
 /** Where an assigned guest lands from the link in their invitation email. The key in the link is the only credential. */
 export default function GuestRoom() {
+  useZone();
   const { id } = useParams();
   const [token] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '');
   const [data, setData] = useState<GuestView | null>(null);
@@ -46,7 +47,7 @@ export default function GuestRoom() {
           <dl className="space-y-2 border-t border-white/10 pt-3 text-sm">
             <div><dt className="text-soft">Type</dt><dd>{room.category === 'qa' ? 'Live Expert Q&A' : room.category === 'startup' ? 'Startup Room' : 'Expert & Investor Interaction'}</dd></div>
             <div><dt className="text-soft">When (your time)</dt><dd>{range(room.startTime, room.endTime)}</dd></div>
-            <div><dt className="text-soft">When (IST)</dt><dd>{ist(room.startTime)}</dd></div>
+            <div><dt className="text-soft">When (event time)</dt><dd>{dateTime(room.startTime)}</dd></div>
             <div><dt className="text-soft">Participants</dt><dd><Icon d={ICONS.users} className="mr-1 inline h-4 w-4" />{room.participantCount} of {room.capacity} · {room.accessType === 'approval' ? 'approval required' : 'open to registered attendees'}</dd></div>
             {room.moderatorName && <div><dt className="text-soft">Moderator</dt><dd>{room.moderatorName}</dd></div>}
           </dl>

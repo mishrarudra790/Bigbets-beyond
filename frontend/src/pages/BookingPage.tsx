@@ -8,11 +8,12 @@ import { Alert, Spinner } from '../components/ui';
 import { payNow, rupees } from '../services/payments';
 import { errorMessage, forgetBooking, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
-import { time } from '../utils/format';
+import { timeRange, useZone } from '../utils/format';
 
 interface Join { room: string; meetingUrl: string; qaInfo: string; schedule: { _id: string; title: string; startTime: string; endTime: string }[] }
 
 export default function BookingPage() {
+  useZone();
   const { id = '' } = useParams();
   const { hash, pathname } = useLocation();
   const navigate = useNavigate();
@@ -103,7 +104,7 @@ export default function BookingPage() {
                   <div className="space-y-3">
                     <h3 className="text-lg font-semibold">{join.room}</h3>
                     {join.qaInfo && <p className="text-sm text-soft">{join.qaInfo}</p>}
-                    <ul className="text-sm text-soft">{join.schedule.map((s) => <li key={s._id}>{time(s.startTime)}–{time(s.endTime)} IST · {s.title}</li>)}</ul>
+                    <ul className="text-sm text-soft">{join.schedule.map((s) => <li key={s._id}>{timeRange(s.startTime, s.endTime)} · {s.title}</li>)}</ul>
                     <a className="btn-primary w-full" href={join.meetingUrl} target="_blank" rel="noopener noreferrer">Enter the meeting ↗</a>
                   </div>
                 )}

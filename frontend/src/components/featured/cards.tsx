@@ -2,7 +2,7 @@ import { ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { assetUrl } from '../../services/api';
 import type { Session, Speaker, Partner } from '../../types';
-import { initials, shortDay, time } from '../../utils/format';
+import { initials, shortDay, time, useZone, zoneName } from '../../utils/format';
 import { Reveal } from '../ui';
 
 const Icon = ({ d, className = 'h-4 w-4' }: { d: string; className?: string }) => (
@@ -79,6 +79,7 @@ export const duration = (s: Session) => {
 export interface SessionPerson { _id: string; name: string; image?: string }
 
 export function SessionCard({ session, speakers, index, onExplore }: { session: Session; speakers: SessionPerson[]; index: number; onExplore: () => void }) {
+  useZone();
   return (
     <FeatureCard index={index}>
       <div aria-hidden className="feature-bar h-1" />
@@ -100,7 +101,7 @@ export function SessionCard({ session, speakers, index, onExplore }: { session: 
           <dl className="mb-4 space-y-1.5 border-t border-white/10 pt-4 text-sm text-[#AAB5CC]">
             <div className="flex items-center gap-2">
               <dt><Icon d={CALENDAR} /><span className="sr-only">Date and time</span></dt>
-              <dd><time dateTime={session.startTime}>{shortDay(session.startTime)} · {time(session.startTime)} IST</time></dd>
+              <dd><time dateTime={session.startTime}>{shortDay(session.startTime)} · {time(session.startTime)} {zoneName(session.startTime)}</time></dd>
             </div>
             <div className="flex items-center gap-2">
               <dt><Icon d={CLOCK} /><span className="sr-only">Duration</span></dt>

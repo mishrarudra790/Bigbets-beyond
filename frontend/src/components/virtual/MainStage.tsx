@@ -1,3 +1,4 @@
+import { useZone } from '../../utils/format';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage, get, post } from '../../services/api';
@@ -68,6 +69,7 @@ function Questions({ attendee }: { attendee: NonNullable<ReturnType<typeof useAt
 }
 
 export default function MainStage() {
+  useZone();
   const attendee = useAttendee();
   const gate = useJoinGate();
   const [stage, setStage] = useState<Stage | null>(null);

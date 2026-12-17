@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useFetch } from '../../hooks/useFetch';
 import type { Speaker } from '../../types';
-import { shortDay, time } from '../../utils/format';
+import { shortDay, timeRange, useZone } from '../../utils/format';
 import GuestCarousel from '../GuestCarousel';
 import { Async, Avatar, Modal, SectionHead } from '../ui';
 
 export function SpeakerDetail({ speaker }: { speaker: Speaker }) {
+  useZone();
   return (
     <div>
       <div className="flex items-center gap-4">
@@ -25,7 +26,7 @@ export function SpeakerDetail({ speaker }: { speaker: Speaker }) {
             {speaker.sessionIds.map((s) => (
               <li key={s._id} className="rounded-lg border border-white/10 p-3 text-sm">
                 <p className="font-medium">{s.title}</p>
-                <p className="text-white/50">{shortDay(s.startTime)} · {time(s.startTime)}–{time(s.endTime)} IST</p>
+                <p className="text-white/50">{shortDay(s.startTime)} · {timeRange(s.startTime, s.endTime)}</p>
               </li>
             ))}
           </ul>

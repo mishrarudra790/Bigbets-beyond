@@ -7,7 +7,7 @@ import { Alert, Async, Badge, Field, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useFetch } from '../../hooks/useFetch';
 import { api, assetUrl, errorMessage } from '../../services/api';
-import { fromIstInput, toIstInput } from '../../utils/format';
+import { fromZoneInput, toZoneInput } from '../../utils/format';
 
 const TITLES: Record<LobbyKey | 'news', string> = {
   stage: 'Manage Main Stage', rooms: 'Manage Small Rooms', startup: 'Manage Startup Zone', price: 'Manage Price Section', news: 'Manage Live News',
@@ -210,8 +210,8 @@ function NewsEditor() {
             <Field label={`Announcement ${i + 1}`}><input className="input" maxLength={200} value={item.text} onChange={(e) => update(i, { text: e.target.value })} /></Field>
             <div className="grid gap-3 md:grid-cols-3">
               <Field label="Link (optional)"><input className="input" value={item.url} onChange={(e) => update(i, { url: e.target.value.trim() })} /></Field>
-              <Field label="Show from (IST, optional)"><input type="datetime-local" className="input" value={toIstInput(item.startAt)} onChange={(e) => update(i, { startAt: fromIstInput(e.target.value) })} /></Field>
-              <Field label="Show until (IST, optional)"><input type="datetime-local" className="input" value={toIstInput(item.endAt)} onChange={(e) => update(i, { endAt: fromIstInput(e.target.value) })} /></Field>
+              <Field label="Show from (event time, optional)"><input type="datetime-local" className="input" value={toZoneInput(item.startAt)} onChange={(e) => update(i, { startAt: fromZoneInput(e.target.value) })} /></Field>
+              <Field label="Show until (event time, optional)"><input type="datetime-local" className="input" value={toZoneInput(item.endAt)} onChange={(e) => update(i, { endAt: fromZoneInput(e.target.value) })} /></Field>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-sm" disabled={i === 0} aria-label={`Move announcement ${i + 1} up`} onClick={() => move(i, -1)}>↑</button>

@@ -1,25 +1,23 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useFetch } from '../../hooks/useFetch';
 import type { Session } from '../../types';
-import { IST, localZone, shortDay, time } from '../../utils/format';
+import { shortDay, time, useZone, zoneName } from '../../utils/format';
+import TimeZoneSelect from '../TimeZoneSelect';
 import { Async, Reveal, SectionHead } from '../ui';
 
 export default function Agenda() {
-  const { data, loading, error, reload } = useFetch<Session[]>('/agenda');
-  const [local, setLocal] = useState(false);
-  const zone = local ? localZone : IST;
+  const { data, loading, error, reload, refresh } = useFetch<Session[]>('/agenda');
+  const zone = useZone();
+  useEffect(() => {
+    const id = window.setInterval(() => { if (document.visibilityState !== 'hidden') refresh(); }, 60_000);
+    return () => window.clearInterval(id);
+  }, [refresh]);
 
   return (
     <section id="agenda" className="section">
       <div className="container-x">
         <SectionHead eyebrow="Agenda" title="The day at a glance" />
-        <div className="mb-8 inline-flex flex-wrap gap-1 rounded-xl border border-white/10 p-1" role="group" aria-label="Timezone">
-          {[[false, 'IST (India)'], [true, `My time (${localZone})`]].map(([value, text]) => (
-            <button key={String(value)} aria-pressed={local === value} onClick={() => setLocal(value as boolean)} className={`min-h-[40px] rounded-lg px-4 text-sm ${local === value ? 'bg-brand font-semibold text-white' : 'text-soft'}`}>
-              {text}
-            </button>
-          ))}
-        </div>
+        <TimeZoneSelect className="mb-8" />
         <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="The agenda will be published soon.">
           <ol className="relative border-l border-neon/30 pl-5 sm:pl-8">
             {data?.map((s) => (
@@ -28,7 +26,7 @@ export default function Agenda() {
                 <Reveal className="glass grid gap-3 p-5 md:grid-cols-[11rem_1fr]">
                   <div>
                     <p className="font-display font-semibold text-neon">{time(s.startTime, zone)} – {time(s.endTime, zone)}</p>
-                    <p className="text-xs text-white/45">{shortDay(s.startTime, zone)} · {local ? 'local time' : 'IST'}</p>
+                    <p className="text-xs text-white/45">{shortDay(s.startTime, zone)} · {zoneName(s.startTime, zone)}</p>
                   </div>
                   <div>
                     <p className="mb-1 text-xs uppercase tracking-widest text-white/45">{s.category}</p>

@@ -1,6 +1,6 @@
 import { FormEvent, ReactNode, useState } from 'react';
 import { api, errorMessage } from '../services/api';
-import { fromIstInput, toIstInput } from '../utils/format';
+import { eventZone, fromZoneInput, toZoneInput } from '../utils/format';
 import { Alert, Field, Modal } from './ui';
 
 export const PageHead = ({ title, children }: { title: string; children?: ReactNode }) => (
@@ -68,7 +68,7 @@ function initial(fields: FieldDef[], source: Values) {
       const v = source[f.name];
       if (f.type === 'checkbox') return [f.name, Boolean(v)];
       if (f.type === 'multiselect') return [f.name, v ?? []];
-      if (f.type === 'datetime') return [f.name, toIstInput(v)];
+      if (f.type === 'datetime') return [f.name, toZoneInput(v)];
       if (f.type === 'lines') return [f.name, (v ?? []).join('\n')];
       return [f.name, v ?? ''];
     }),
@@ -79,7 +79,7 @@ function payload(fields: FieldDef[], values: Values) {
   return Object.fromEntries(
     fields.map((f) => {
       const v = values[f.name];
-      if (f.type === 'datetime') return [f.name, fromIstInput(v)];
+      if (f.type === 'datetime') return [f.name, fromZoneInput(v)];
       if (f.type === 'lines') return [f.name, String(v).split('\n').map((s) => s.trim()).filter(Boolean)];
       return [f.name, v];
     }),
@@ -149,7 +149,7 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
           );
         }
         return (
-          <Field key={f.name} label={f.label} hint={f.type === 'datetime' ? 'Indian Standard Time (IST)' : f.hint}>
+          <Field key={f.name} label={f.label} hint={f.type === 'datetime' ? `Event time zone: ${eventZone()}` : f.hint}>
             {f.type === 'textarea' || f.type === 'lines' ? (
               <textarea rows={f.rows ?? 4} {...common} />
             ) : f.type === 'select' ? (

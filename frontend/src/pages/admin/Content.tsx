@@ -6,7 +6,7 @@ import { useEvent } from '../../context/EventContext';
 import { useFetch } from '../../hooks/useFetch';
 import { api, errorMessage, get } from '../../services/api';
 import type { Room, Session, Speaker, Ticket } from '../../types';
-import { dateTime, day, time } from '../../utils/format';
+import { dateTime, day, time, eventZone, timeRange } from '../../utils/format';
 
 type Values = Record<string, any>;
 
@@ -142,7 +142,7 @@ export function SpeakersAdmin() {
     { name: 'industry', label: 'Industry / expertise' },
     { name: 'networkPublished', label: 'Publish in the Global Networking directory', type: 'checkbox' },
     { name: 'order', label: 'Display order', type: 'number' },
-    { name: 'sessionIds', label: 'Assigned sessions', type: 'multiselect', options: sessions.data?.map((s) => ({ value: s._id, label: `${time(s.startTime)} · ${s.title}` })) },
+    { name: 'sessionIds', label: 'Assigned sessions', type: 'multiselect', options: sessions.data?.map((s) => ({ value: s._id, label: `${time(s.startTime, eventZone())} · ${s.title}` })) },
   ];
   return (
     <>
@@ -185,8 +185,6 @@ export function EventAdmin() {
   const eventFields: FieldDef[] = [
     { name: 'name', label: 'Event name', required: true },
     { name: 'tagline', label: 'Tagline', required: true },
-    { name: 'startTime', label: 'Starts', type: 'datetime', required: true },
-    { name: 'endTime', label: 'Ends', type: 'datetime', required: true },
     { name: 'organizers', label: 'Organizers', required: true },
     { name: 'about', label: 'About', type: 'textarea', required: true, hint: 'Line breaks and blank lines show on the website exactly as you type them.' },
     { name: 'contactEmail', label: 'Public contact email', type: 'email' },
@@ -209,6 +207,7 @@ export function EventAdmin() {
       <div className="grid gap-6 xl:grid-cols-[22rem_1fr]">
         <section className="glass h-fit p-5">
           <h2 className="mb-4 font-semibold">Event details {event && <span className={`ml-2 text-xs ${event.published ? 'text-emerald-300' : 'text-violet-300'}`}>{event.published ? 'Published' : 'Draft'}</span>}</h2>
+          <p className="mb-4 text-sm text-soft">{event && `${dateTime(event.startTime)}. `}Date, time and time zone are set by the Super Admin under Event Date &amp; Time.</p>
           {event && crud.writable && (
             <EntityForm fields={eventFields} source={event} submitLabel="Save event"
               onSubmit={async (data) => { setSaved(false); await api.put('/event', data); await reloadPublic(); await Promise.all([sessions.reload(), speakers.reload(), rooms.reload()]); setSaved(true); }} />
@@ -218,11 +217,11 @@ export function EventAdmin() {
         <section>
           <Async loading={sessions.loading} error={sessions.error} retry={sessions.reload} empty={sessions.data ? false : undefined}>
             <DataTable
-              columns={['When (IST)', 'Session', 'Speaker', 'Room', 'Actions']}
+              columns={['When (event time)', 'Session', 'Speaker', 'Room', 'Actions']}
               rows={(sessions.data ?? []).map((s) => ({
                 key: s._id,
                 cells: [
-                  <span>{time(s.startTime)}–{time(s.endTime)}<span className="block text-xs text-white/45">{day(s.startTime)}</span></span>,
+                  <span>{timeRange(s.startTime, s.endTime, eventZone())}<span className="block text-xs text-white/45">{day(s.startTime, eventZone())}</span></span>,
                   <span>{s.title}<span className="block text-xs text-white/45">{s.category}</span></span>,
                   s.speakerId?.name ?? '—',
                   s.roomId?.name ?? 'Main stage',

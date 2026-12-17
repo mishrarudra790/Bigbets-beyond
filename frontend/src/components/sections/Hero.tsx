@@ -2,22 +2,33 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useEvent } from '../../context/EventContext';
-import { day } from '../../utils/format';
+import { day, localZone, now, timeRange, useZone } from '../../utils/format';
+import TimeZoneSelect from '../TimeZoneSelect';
 import Globe from '../Globe';
 
 function Countdown({ to, end }: { to: string; end: string }) {
-  const [now, setNow] = useState(Date.now());
+  const [current, setCurrent] = useState(now);
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
+    setCurrent(now());
+    const t = setInterval(() => setCurrent(now()), 500);
     return () => clearInterval(t);
-  }, []);
-  const left = new Date(to).getTime() - now;
-  if (left <= 0) return <p className="text-center font-display text-xl text-neon">{now < new Date(end).getTime() ? 'The summit is live now' : 'The summit has concluded'}</p>;
+  }, [to]);
+  const left = new Date(to).getTime() - current;
+  if (left <= 0) {
+    if (current >= new Date(end).getTime()) return <p className="text-center font-display text-xl text-neon">The summit has concluded</p>;
+    return (
+      <div role="status" className="glass mx-auto max-w-3xl px-4 py-8 text-center">
+        <p className="font-display text-2xl font-bold uppercase text-gradient sm:text-4xl">Beyond is now live</p>
+        <Link to="/virtual-rooms" className="btn-primary mt-5 sm:px-10">Join Event</Link>
+      </div>
+    );
+  }
+  const seconds = Math.ceil(left / 1000);
   const parts = [
-    ['Days', Math.floor(left / 86400000)],
-    ['Hours', Math.floor(left / 3600000) % 24],
-    ['Minutes', Math.floor(left / 60000) % 60],
-    ['Seconds', Math.floor(left / 1000) % 60],
+    ['Days', Math.floor(seconds / 86400)],
+    ['Hours', Math.floor(seconds / 3600) % 24],
+    ['Minutes', Math.floor(seconds / 60) % 60],
+    ['Seconds', seconds % 60],
   ] as const;
   return (
     <div role="timer" aria-label="Time until the summit" className="mx-auto grid max-w-3xl grid-cols-4 gap-2 sm:gap-4">
@@ -57,8 +68,9 @@ function Visual() {
 
 export default function Hero() {
   const { event } = useEvent();
-  const start = event?.startTime ?? '2027-01-23T10:00:00+05:30';
-  const end = event?.endTime ?? '2027-01-23T18:00:00+05:30';
+  const zone = useZone();
+  const start = event?.startTime ?? '2027-01-30T10:00:00+05:30';
+  const end = event?.endTime ?? '2027-01-30T18:00:00+05:30';
   const name = event?.name ?? 'Virtual AI Event Summit 2027';
   return (
     <section id="home" className="aurora relative overflow-hidden">
@@ -73,6 +85,11 @@ export default function Hero() {
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-lg text-soft sm:text-xl lg:mx-0">{event?.tagline ?? 'Where AI Leaders, Innovators and the Future Connect.'}</p>
             <p className="mt-6 inline-block rounded-full border border-neon/30 bg-neon/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-neon sm:text-sm">{day(start)} | Global Virtual Event</p>
+            <div className="mt-3 flex flex-col items-center gap-2 lg:items-start">
+              <p className="font-display text-base font-semibold sm:text-lg">{timeRange(start, end)} <span className="text-sm font-normal text-soft">· {zone.replace(/_/g, ' ')}</span></p>
+              <p className="text-xs text-soft">{zone === localZone ? 'Event time is displayed in your local time zone.' : 'Event time is displayed in the time zone you selected.'}</p>
+              <TimeZoneSelect />
+            </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
               <Link to="/register" className="btn-primary sm:px-8">Register Now</Link>
               <Link to="/#speakers" className="btn-ghost sm:px-8">Explore Speakers</Link>

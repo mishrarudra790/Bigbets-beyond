@@ -1,3 +1,4 @@
+import { useZone } from '../../utils/format';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage, get, post } from '../../services/api';
@@ -26,6 +27,7 @@ function actionFor(r: RoomCard, signedIn: boolean, joinLabel: string): Action | 
 }
 
 function Card({ r, signedIn, joinLabel, onJoin, busy, error }: { r: RoomCard; signedIn: boolean; joinLabel: string; onJoin: (r: RoomCard) => void; busy: boolean; error: string }) {
+  useZone();
   const [more, setMore] = useState(false);
   const a = actionFor(r, signedIn, joinLabel);
   const gate = useJoinGate();

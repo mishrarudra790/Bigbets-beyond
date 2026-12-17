@@ -134,12 +134,32 @@ export const eventSchema = z
   .object({
     name: text(150),
     tagline: text(250),
-    startTime: date,
-    endTime: date,
+    // Timing is set on the Event Date & Time screen; it may be left out here.
+    startTime: date.optional(),
+    endTime: date.optional(),
     organizers: text(150),
     about: text(3000),
     contactEmail: z.union([email, z.literal('')]).default(''),
     published: z.boolean(),
+  })
+  .refine((s) => Boolean(s.startTime) === Boolean(s.endTime), { message: 'Give both the start and the end', path: ['endTime'] })
+  .refine((s) => !s.startTime || !s.endTime || s.endTime > s.startTime, { message: 'End must be after start', path: ['endTime'] });
+
+const isTimeZone = (zone: string) => {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: zone });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const eventTimeSchema = z
+  .object({
+    startTime: date,
+    endTime: date,
+    timeZone: z.string().trim().max(60).refine(isTimeZone, 'Choose a valid time zone'),
+    moveSessions: z.boolean().default(false),
   })
   .refine((s) => s.endTime > s.startTime, { message: 'End must be after start', path: ['endTime'] });
 

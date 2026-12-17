@@ -10,6 +10,7 @@ const NAV = [
 
 // Homepage event lobby: shown to the Super Admin only (the server enforces the same).
 const LOBBY_NAV = [
+  ['event-time', 'Event Date & Time'],
   ['lobby-stage', 'Manage Main Stage'], ['lobby-rooms', 'Manage Small Rooms'], ['lobby-startup', 'Manage Startup Zone'],
   ['lobby-price', 'Manage Price Section'], ['lobby-news', 'Manage Live News'],
 ];

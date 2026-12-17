@@ -1,3 +1,4 @@
+import { useZone } from '../../utils/format';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { API_ORIGIN, errorMessage, get, post } from '../../services/api';
 import { Alert, Avatar } from '../ui';
@@ -19,6 +20,7 @@ const REASONS: Record<string, string> = {
 
 /** Inside one small room. Leaving, switching tab or closing the page gives the seat back. */
 export default function RoomSession({ roomId, onExit }: { roomId: string; onExit: (to: 'rooms' | 'stage') => void }) {
+  useZone();
   const attendee = useAttendee();
   const [s, setS] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);

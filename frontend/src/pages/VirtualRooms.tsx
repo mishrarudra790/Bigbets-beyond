@@ -4,6 +4,7 @@ import MainStage from '../components/virtual/MainStage';
 import Networking from '../components/virtual/Networking';
 import RoomBoard from '../components/virtual/RoomBoard';
 import RoomSession from '../components/virtual/RoomSession';
+import TimeZoneSelect from '../components/TimeZoneSelect';
 
 const TABS = [
   { key: 'main', label: 'Main Stage' },
@@ -32,6 +33,7 @@ export default function VirtualRooms() {
         <p className="eyebrow">Virtual summit</p>
         <h1 className="h-section">{showTabs ? 'Main AI Room' : current.label}</h1>
         <p className="mt-2 max-w-2xl text-soft">Watch the main stage, join small rooms with experts and investors, and meet the people shaping the future of AI. <Link to="/" className="text-neon underline">Back to the homepage</Link></p>
+        <TimeZoneSelect className="mt-3" />
       </div>
 
       {showTabs && <div role="tablist" aria-label="Main AI Room sections" className="sticky top-16 z-20 -mx-4 mb-8 flex gap-2 overflow-x-auto border-b border-white/10 bg-navy/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-3">

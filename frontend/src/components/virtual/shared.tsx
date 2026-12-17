@@ -1,3 +1,4 @@
+import { now, shortDay, timeRange, viewZone, zoneName } from '../../utils/format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParticipant } from '../../context/ParticipantContext';
 import { savedBookings } from '../../services/api';
@@ -48,13 +49,9 @@ export function usePoll(fn: () => unknown, ms: number, deps: unknown[] = []) {
   }, [ms, ...deps]);
 }
 
-const zoneName = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value ?? '';
-/** Shown in the attendee's own timezone, with the zone named. */
-export const when = (iso: string) => {
-  const d = new Date(iso);
-  return `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(d)} ${zoneName(d)}`;
-};
-export const range = (a: string, b: string) => `${when(a)} – ${new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit' }).format(new Date(b))}`;
+/** Shown in the attendee's own (or chosen) timezone, with the zone named. Components using these call useZone(). */
+export const when = (iso: string) => `${new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: viewZone() }).format(new Date(iso))} ${zoneName(iso)}`;
+export const range = (a: string, b: string) => `${shortDay(a)}, ${timeRange(a, b)}`;
 
 const PILL: Record<string, string> = {
   live: 'border-red-400/50 bg-red-500/15 text-red-200', open: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200',
@@ -69,9 +66,9 @@ export const StatusPill = ({ value }: { value: string }) => (
 );
 
 export function Countdown({ to, className = '' }: { to: string; className?: string }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => { const id = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(id); }, []);
-  const s = Math.max(0, Math.floor((new Date(to).getTime() - now) / 1000));
+  const [current, setCurrent] = useState(now);
+  useEffect(() => { const id = window.setInterval(() => setCurrent(now()), 1000); return () => window.clearInterval(id); }, []);
+  const s = Math.max(0, Math.floor((new Date(to).getTime() - current) / 1000));
   const parts = [[Math.floor(s / 86400), 'd'], [Math.floor(s / 3600) % 24, 'h'], [Math.floor(s / 60) % 60, 'm'], [s % 60, 's']] as const;
   return (
     <span className={`font-display tabular-nums ${className}`} role="timer" aria-label={`Starts in ${parts.map(([n, u]) => `${n}${u}`).join(' ')}`}>

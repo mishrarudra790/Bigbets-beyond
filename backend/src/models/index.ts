@@ -163,8 +163,10 @@ const eventSchema = new Schema(
     key: { type: String, default: 'main', unique: true },
     name: { type: String, default: 'Virtual AI Event Summit 2027' },
     tagline: { type: String, default: 'Where AI Leaders, Innovators and the Future Connect.' },
-    startTime: { type: Date, default: () => new Date('2027-01-23T10:00:00+05:30') },
-    endTime: { type: Date, default: () => new Date('2027-01-23T18:00:00+05:30') },
+    // Stored in UTC. timeZone is the event's primary zone: the one admins type times in and emails quote.
+    startTime: { type: Date, default: () => new Date('2027-01-30T10:00:00+05:30') },
+    endTime: { type: Date, default: () => new Date('2027-01-30T18:00:00+05:30') },
+    timeZone: { type: String, default: 'Asia/Kolkata' },
     organizers: { type: String, default: 'ABTalksOnAI × ABTech' },
     about: {
       type: String,
@@ -407,6 +409,30 @@ export const LobbyRoom = model('LobbyRoom', lobbyRoomSchema);
 export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat, StageBanner };
 export type Id = Types.ObjectId | string;
 
+const OLD_DEFAULT_START = new Date('2027-01-23T10:00:00+05:30').getTime();
+let upgraded = false;
+
+/**
+ * Settings saved before the event had a time zone may still carry the old default date (23 January).
+ * Runs once: that date moves to 30 January, together with the agenda sessions of that day.
+ */
+async function upgradeEventTiming() {
+  const before = await EventSettings.findOneAndUpdate({ key: 'main', timeZone: { $exists: false } }, { $set: { timeZone: 'Asia/Kolkata' } }).lean();
+  if (before?.startTime && new Date(before.startTime).getTime() === OLD_DEFAULT_START) {
+    const week = 7 * 24 * 3600_000;
+    const end = new Date(before.endTime!).getTime();
+    await EventSettings.updateOne({ key: 'main' }, { $set: { startTime: new Date(OLD_DEFAULT_START + week), endTime: new Date(end + week) }, $unset: { reminderSentAt: 1 } });
+    await shiftSessions(week, { startTime: { $gte: new Date(OLD_DEFAULT_START - 12 * 3600_000), $lte: new Date(end + 12 * 3600_000) } });
+  }
+  upgraded = true;
+}
+
+/** Moves agenda sessions by the same amount, keeping their lengths. */
+export function shiftSessions(ms: number, filter: Record<string, unknown> = {}) {
+  return Session.updateMany(filter, [{ $set: { startTime: { $add: ['$startTime', ms] }, endTime: { $add: ['$endTime', ms] } } }]);
+}
+
 export async function getEvent() {
+  if (!upgraded) await upgradeEventTiming();
   return (await EventSettings.findOneAndUpdate({ key: 'main' }, { $setOnInsert: { key: 'main' } }, { upsert: true, new: true, setDefaultsOnInsert: true }))!;
 }

@@ -89,16 +89,22 @@ export async function notifyRoom(reg: Person, roomName: string) {
   });
 }
 
+/** An email cannot know where it is read, so it quotes the event's time zone and UTC. */
+export function inZone(date: Date, timeZone = 'Asia/Kolkata') {
+  const format = (zone: string) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: zone }).format(date);
+  const name = timeZone === 'Asia/Kolkata' ? 'IST' : timeZone;
+  return `${format(timeZone)} ${name} (${format('UTC')} UTC)`;
+}
+
 export async function notifyEvent(type: 'event_reminder' | 'joining_instructions', reg: Person, roomName?: string) {
   const event = await getEvent();
-  const when = new Intl.DateTimeFormat('en-IN', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(event.startTime);
   await sendMail(reg.email, type, type === 'event_reminder' ? `Reminder: ${event.name}` : `How to join ${event.name}`, {
     title: type === 'event_reminder' ? 'The summit is almost here' : 'Your joining instructions',
     paragraphs: [
       `Hello ${reg.fullName},`,
       'Open your private booking page and press "Join room". Please join 10 minutes early, use a stable connection, and keep your link private.',
     ],
-    rows: [['Starts', `${when} IST`], ['Room', roomName ?? 'To be assigned'], ['Registration ID', reg.registrationId]],
+    rows: [['Starts', inZone(event.startTime, event.timeZone)], ['Room', roomName ?? 'To be assigned'], ['Registration ID', reg.registrationId]],
     button: { label: 'Open my booking', url: bookingUrl(reg.registrationId) },
   });
 }
@@ -119,7 +125,7 @@ interface GuestRoom { name: string; tableNumber: string; category: string; topic
 
 /** Tells an assigned guest about their room, with a personal link to enter it as host. */
 export async function notifyGuestRoom(guest: { name: string; email: string }, room: GuestRoom, url: string) {
-  const fmt = (d: Date) => new Intl.DateTimeFormat('en-GB', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(d);
+  const { timeZone } = await getEvent();
   return sendMail(guest.email, 'guest_room_invitation', `You are hosting: ${room.name}`, {
     title: 'You have been assigned to a virtual room',
     paragraphs: [
@@ -133,8 +139,8 @@ export async function notifyGuestRoom(guest: { name: string; email: string }, ro
       ['Room', `${room.tableNumber ? `${room.tableNumber} · ` : ''}${room.name}`],
       ['Type', room.category === 'qa' ? 'Live Expert Q&A' : room.category === 'startup' ? 'Startup Room' : 'Expert & Investor Interaction'],
       ...(room.topic ? [['Topic', room.topic] as [string, string]] : []),
-      ['Starts', `${fmt(room.startTime)} IST`],
-      ['Ends', `${fmt(room.endTime)} IST`],
+      ['Starts', inZone(room.startTime, timeZone)],
+      ['Ends', inZone(room.endTime, timeZone)],
       ['Participants', `Up to ${room.capacity}`],
       ['Access', room.accessType === 'approval' ? 'Attendees need approval' : 'Open to registered attendees'],
       ...(room.moderatorName ? [['Moderator', room.moderatorName] as [string, string]] : []),

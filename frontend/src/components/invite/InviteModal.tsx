@@ -19,7 +19,7 @@ const Badge = ({ name, tone }: { name: Parameters<typeof Icon>[0]['name']; tone:
 /** The invitation dialog. Shares the public event page only, never a personal booking page. */
 export default function InviteModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { event } = useEvent();
-  const dateLabel = event ? day(event.startTime) : '';
+  const dateLabel = event ? day(event.startTime, event.timeZone) : '';
   const url = publicSiteUrl();
   const [toast, setToast] = useState<{ ok: boolean; text: string } | null>(null);
   const panel = useRef<HTMLDivElement>(null);
