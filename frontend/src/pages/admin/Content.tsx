@@ -76,7 +76,35 @@ function GuestLink({ onRefresh }: { onRefresh: () => unknown }) {
   );
 }
 
-function GuestDetails({ guest: g, onClose }: { guest: Speaker; onClose: () => void }) {
+/** The personal link that lets one guest change their own profile. */
+function EditLink({ id }: { id: string }) {
+  const [link, setLink] = useState('');
+  const [note, setNote] = useState('');
+  const load = async (replace: boolean) => {
+    try {
+      const r = await api.post(`/admin/guests/${id}/edit-link`, { replace });
+      setLink(r.data.data.link);
+      setNote(replace ? 'New link created. The old one no longer works.' : '');
+    } catch (e) {
+      setNote(errorMessage(e));
+    }
+  };
+  const copy = () => navigator.clipboard.writeText(link).then(() => setNote('Link copied. Send it only to this guest.'), () => setNote('Could not copy. Select the link and copy it.'));
+  return (
+    <div className="mb-4 space-y-2">
+      {link && <input className="input" readOnly aria-label="Guest's personal edit link" value={link} onFocus={(e) => e.target.select()} />}
+      <div className="flex flex-wrap gap-2">
+        {!link ? <button type="button" className="btn-sm" onClick={() => load(false)}>Get this guest's edit link</button> : <>
+          <button type="button" className="btn-sm" onClick={copy}>Copy link</button>
+          <button type="button" className="btn-sm" onClick={() => window.confirm('Replace this edit link? The current one will stop working.') && load(true)}>Replace link</button>
+        </>}
+      </div>
+      {note && <p role="status" className="text-sm text-neon">{note}</p>}
+    </div>
+  );
+}
+
+function GuestDetails({ guest: g, writable, onClose }: { guest: Speaker; writable: boolean; onClose: () => void }) {
   const rows: [string, string | undefined][] = [
     ['Name', g.name], ['Company', g.organization], ['Designation', g.designation], ['Country', g.country], ['Profile', g.biography],
     ['Contact number', g.phone], ['WhatsApp number', g.whatsapp], ['LinkedIn', g.linkedin], ['Email', g.email],
@@ -86,6 +114,7 @@ function GuestDetails({ guest: g, onClose }: { guest: Speaker; onClose: () => vo
   return (
     <Modal title={g.name} onClose={onClose}>
       {g.image && <Avatar name={g.name} image={g.image} className="mb-4 h-24 w-24 rounded-xl" />}
+      {writable && <EditLink id={g._id} />}
       <dl className="grid gap-y-3 text-sm sm:grid-cols-[9rem_1fr]">
         {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-white/45">{k}</dt><dd className="whitespace-pre-line break-words">{v || '—'}</dd></div>)}
       </dl>
@@ -138,7 +167,7 @@ export function SpeakersAdmin() {
           }))}
         />
       </Async>
-      {viewing && <GuestDetails guest={viewing} onClose={() => setViewing(null)} />}
+      {viewing && <GuestDetails guest={viewing} writable={crud.writable} onClose={() => setViewing(null)} />}
       {crud.editing && <FormModal title={crud.editing._id ? 'Edit guest' : 'Add guest'} fields={fields} source={crud.editing} onSubmit={crud.save} onClose={() => crud.setEditing(null)} />}
     </>
   );

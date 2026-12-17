@@ -84,6 +84,7 @@ const speakerSchema = new Schema(
     whatsapp: { type: String, default: '', select: false },
     selfRegistered: { type: Boolean, default: false, select: false },
     consentAt: { type: Date, select: false }, // when the guest confirmed the details and agreed to publication
+    editKey: { type: String, default: '', select: false, index: true }, // secret in the guest's personal edit link
     category: { type: String, enum: ['Speaker', 'Investor', 'Founder', 'AI Expert'], default: 'Speaker' },
     industry: { type: String, default: '' },
     networkPublished: { type: Boolean, default: true },

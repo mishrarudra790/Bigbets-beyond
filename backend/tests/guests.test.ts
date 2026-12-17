@@ -66,6 +66,32 @@ describe('guest self-registration', () => {
     expect(full.consentAt).toBeTruthy();
   });
 
+  it('lets a guest edit only their own profile with their personal link', async () => {
+    const id = (await admin.get('/api/speakers')).body.data[0]._id;
+    await request(app).post(`/api/admin/guests/${id}/edit-link`).expect(401);
+    const linkOf = async (replace = false) => ((await admin.post(`/api/admin/guests/${id}/edit-link`).set('X-CSRF-Token', csrf).send({ replace }).expect(200)).body.data.link as string).split('#edit=')[1];
+    const edit = await linkOf();
+    expect(await linkOf()).toBe(edit);
+    await request(app).get('/api/guest-profile/mine').expect(403);
+    await request(app).get('/api/guest-profile/mine').set('X-Edit-Key', key).expect(403);
+    const mine = (await request(app).get('/api/guest-profile/mine').set('X-Edit-Key', edit).expect(200)).body.data;
+    expect(mine).toMatchObject({ name: 'Priya Shah', whatsapp: '+919876543211' });
+    const put = (body: Record<string, string>, k: string) => {
+      const r = request(app).put('/api/guest-profile/mine').set('X-Edit-Key', k);
+      Object.entries(body).forEach(([n, v]) => r.field(n, v));
+      return r;
+    };
+    await put({ ...profile, confirm: 'false' }, edit).expect(422);
+    await put({ ...profile, designation: 'CEO' }, edit).expect(200);
+    const pub = (await request(app).get('/api/speakers')).body.data;
+    expect(pub).toHaveLength(1);
+    expect(pub[0].designation).toBe('CEO');
+    expect(pub[0].image).toBe(mine.image); // photo kept
+    expect(JSON.stringify(pub) + JSON.stringify((await admin.get('/api/speakers')).body)).not.toContain(edit);
+    expect(await linkOf(true)).not.toBe(edit);
+    await put(profile, edit).expect(403);
+  });
+
   it('refuses duplicates and dead links, and lets an admin remove the guest', async () => {
     await send(profile).expect(409);
     await admin.post('/api/admin/guest-link/reset').set('X-CSRF-Token', csrf).expect(200);

@@ -77,6 +77,9 @@ api.put('/admin/lobby/:key', owner, lobby.saveSection);
 // Guest self-registration: reachable only with the secret link an admin shares.
 api.get('/guest-profile', limiter(60), guests.guestForm);
 api.post('/guest-profile', limiter(10), upload.single('photo'), guests.submitProfile);
+api.get('/guest-profile/mine', limiter(60), guests.myProfile);
+api.put('/guest-profile/mine', limiter(20), upload.single('photo'), guests.updateProfile);
+api.post('/admin/guests/:id/edit-link', manager, guests.guestEditLink);
 api.get('/admin/guest-link', manager, guests.getGuestLink);
 api.post('/admin/guest-link/reset', manager, guests.resetGuestLink);
 
