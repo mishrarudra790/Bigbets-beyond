@@ -6,6 +6,7 @@ import { EventAdmin, SpeakersAdmin, TicketsAdmin } from './Content';
 import { ActivityAdmin, Reports } from './Operations';
 import LegalAdmin from './Legal';
 import PartnersAdmin from './Partners';
+import LobbyAdmin from './Lobby';
 import Overview from './Overview';
 import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
@@ -22,6 +23,7 @@ export default function AdminApp() {
           <Route path="registrations" element={<Registrations />} />
           <Route path="speakers" element={<SpeakersAdmin />} />
           <Route path="partners" element={<PartnersAdmin />} />
+          {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}
           <Route path="event" element={<EventAdmin />} />
           <Route path="virtual" element={<VirtualAdmin />} />
           <Route path="legal" element={<LegalAdmin />} />

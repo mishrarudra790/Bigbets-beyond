@@ -372,6 +372,31 @@ export const Announcement = model('Announcement', announcementSchema);
 export const StagePresence = model('StagePresence', stagePresenceSchema);
 export const Stat = model('Stat', statSchema);
 
+// ---------- Homepage event lobby ----------
+export const LOBBY_KEYS = ['stage', 'rooms', 'startup', 'price', 'news'] as const;
+export type LobbyKey = (typeof LOBBY_KEYS)[number];
+
+// One document per lobby section. Attendees only ever see `published`; `draft` is the admin's work in progress.
+const lobbySectionSchema = new Schema(
+  { key: { type: String, enum: LOBBY_KEYS, required: true, unique: true }, draft: Schema.Types.Mixed, published: Schema.Types.Mixed, publishedAt: Date },
+  { timestamps: true, minimize: false },
+);
+export const LobbySection = model('LobbySection', lobbySectionSchema);
+
+const lobbyRoomSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    description: { type: String, default: '' },
+    expert: { type: String, default: '' },
+    image: { type: String, default: '' },
+    link: { type: String, default: '' },
+    active: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+export const LobbyRoom = model('LobbyRoom', lobbyRoomSchema);
+
 export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat, StageBanner };
 export type Id = Types.ObjectId | string;
 

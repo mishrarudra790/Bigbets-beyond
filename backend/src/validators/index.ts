@@ -245,3 +245,46 @@ export const partnersSchema = z.object({
     website: optionalUrl,
   })).max(30),
 });
+
+// ---------- Homepage event lobby ----------
+/** A page on this site ("/virtual-rooms") or an https address. Anything else (javascript:, //host) is refused. */
+const lobbyLink = z.string().trim().max(500).refine(
+  (u) => u === '' || /^\/(?![\/\\])[^\s\\]*$/.test(u) || /^https:\/\/[^\s/]+\S*$/i.test(u),
+  'Use a page on this site, such as /virtual-rooms, or a full https:// address',
+);
+const uploadedImage = z.union([z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), z.literal('')]).default('');
+
+export const lobbySectionSchema = z.object({
+  title: text(80),
+  description: optionalText(400),
+  image: uploadedImage,
+  url: lobbyLink,
+  buttonText: text(40),
+  enabled: z.boolean(),
+  attendeesOnly: z.boolean(),
+  status: z.enum(['none', 'live', 'upcoming']).default('none'),
+});
+
+export const lobbyNewsSchema = z.object({
+  title: text(40),
+  enabled: z.boolean(),
+  speed: z.coerce.number().int().min(20).max(200),
+  items: z.array(
+    z.object({
+      text: text(200),
+      url: lobbyLink.default(''),
+      startAt: z.union([z.string().datetime({ offset: true }), z.literal('')]).default(''),
+      endAt: z.union([z.string().datetime({ offset: true }), z.literal('')]).default(''),
+    }).refine((i) => !i.startAt || !i.endAt || new Date(i.endAt) > new Date(i.startAt), { message: 'The end time must be after the start time', path: ['endAt'] }),
+  ).max(30),
+});
+
+export const lobbyRoomSchema = z.object({
+  name: text(100),
+  description: optionalText(400),
+  expert: optionalText(100),
+  image: uploadedImage,
+  link: lobbyLink,
+  active: z.boolean().default(true),
+  order: z.coerce.number().int().default(0),
+});

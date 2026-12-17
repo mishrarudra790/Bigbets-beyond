@@ -146,3 +146,13 @@
   .ticket-main, .ticket-stub { animation: none; }
   .ticket, .ticket:hover { transition: none; transform: none; }
 }
+
+/* Event lobby news ticker: two identical tracks slide left, one after the other. */
+@keyframes lobby-ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+.ticker-track { animation: lobby-ticker var(--ticker-duration, 30s) linear infinite; }
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .ticker-window { overflow-x: auto; }
+  .ticker-track { animation: none; }
+  .ticker-copy { display: none; }
+}

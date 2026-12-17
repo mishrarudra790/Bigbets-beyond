@@ -7,6 +7,7 @@ import * as content from '../controllers/content';
 import * as tables from '../controllers/tables';
 import * as legal from '../controllers/legal';
 import * as payments from '../controllers/payments';
+import * as lobby from '../controllers/lobby';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
@@ -60,6 +61,17 @@ api.patch('/registrations/:id/status', manager, id, validate(v.statusSchema), bo
 // PayU posts a form here after payment; the response hash is verified in the handler.
 api.post('/payments/payu/start/:id', limiter(20), payments.startPayment);
 api.post('/payments/payu/return', limiter(120), express.urlencoded({ extended: false, limit: '20kb' }), payments.payuReturn);
+
+// Homepage event lobby. Every management route is for the Super Admin only.
+api.get('/lobby', lobby.getLobby);
+api.get('/lobby/rooms', lobby.listRooms);
+api.get('/admin/lobby/rooms', owner, lobby.adminRooms);
+api.post('/admin/lobby/rooms', owner, validate(v.lobbyRoomSchema), lobby.createRoom);
+api.put('/admin/lobby/rooms/:id', owner, id, validate(v.lobbyRoomSchema), lobby.updateRoom);
+api.delete('/admin/lobby/rooms/:id', owner, id, lobby.deleteRoom);
+api.post('/admin/lobby/image', owner, uploadBanner.single('image'), content.uploadImage);
+api.get('/admin/lobby/:key', owner, lobby.getSection);
+api.put('/admin/lobby/:key', owner, lobby.saveSection);
 
 api.get('/legal', legal.getLegal);
 api.post('/registrations/:id/consent', limiter(30), validate(v.consentSchema), legal.acceptPolicies);

@@ -10,6 +10,7 @@ import BookingPage from './pages/BookingPage';
 import GuestRoom from './pages/GuestRoom';
 import Home from './pages/Home';
 import LegalPage from './pages/LegalPage';
+import LobbyRooms from './pages/LobbyRooms';
 import Login from './pages/Login';
 import SpeakerPage from './pages/SpeakerPage';
 import VirtualRooms from './pages/VirtualRooms';
@@ -44,6 +45,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="disclaimer" element={<LegalPage key="disclaimer" type="disclaimer" />} />
                 <Route path="speakers/:id" element={<SpeakerPage />} />
                 <Route path="guest/room/:id" element={<GuestRoom />} />
+                <Route path="lobby/rooms" element={<LobbyRooms />} />
                 <Route path="virtual-rooms" element={<VirtualRooms />} />
                 <Route path="booking/:id" element={<BookingPage />} />
                 <Route path="*" element={<NotFound />} />

@@ -11,7 +11,7 @@ import { AppError, accessToken, escapeRegex, guestRoomToken, handler, notFound, 
 // Who is calling. Attendees prove themselves with the registration id + access token the booking
 // flow already issues; the server re-checks the registration on every call.
 // ---------------------------------------------------------------------------------------------
-async function findAttendee(req: Request) {
+export async function findAttendee(req: Request) {
   const id = req.get('x-registration-id') ?? '';
   const token = req.get('x-access-token') ?? '';
   return id && token && safeEqual(token, accessToken(id)) ? Registration.findOne({ registrationId: id }) : null;

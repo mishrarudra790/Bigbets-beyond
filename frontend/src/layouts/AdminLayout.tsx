@@ -8,6 +8,12 @@ const NAV = [
   ['virtual', 'Virtual Room Management'], ['tickets', 'Tickets'], ['legal', 'Legal & consent'], ['reports', 'Reports'], ['activity', 'Activity'],
 ];
 
+// Homepage event lobby: shown to the Super Admin only (the server enforces the same).
+const LOBBY_NAV = [
+  ['lobby-stage', 'Manage Main Stage'], ['lobby-rooms', 'Manage Small Rooms'], ['lobby-startup', 'Manage Startup Zone'],
+  ['lobby-price', 'Manage Price Section'], ['lobby-news', 'Manage Live News'],
+];
+
 export default function AdminLayout() {
   const { user, loading, logout } = useAuth();
   const [open, setOpen] = useState(false);
@@ -22,7 +28,7 @@ export default function AdminLayout() {
         </div>
         <div className={`${open ? 'block' : 'hidden'} px-3 pb-4 lg:block`}>
           <nav className="space-y-1">
-            {NAV.map(([path, name]) => (
+            {[...NAV, ...(user.role === 'superadmin' ? LOBBY_NAV : [])].map(([path, name]) => (
               <NavLink key={path} to={path ? `/admin/dashboard/${path}` : '/admin/dashboard'} end onClick={() => setOpen(false)}
                 className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm ${isActive ? 'bg-brand font-semibold text-white' : 'text-soft hover:bg-white/5'}`}>
                 {name}
