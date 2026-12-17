@@ -2,26 +2,28 @@ import type { Request } from 'express';
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import { env } from '../config/env';
-import { Announcement, Registration, getBanner, RoomMessage, RoomParticipant, RoomRequest, Speaker, StagePresence, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
-import { isConfirmed } from '../services/booking';
-import { assertConsent } from '../services/legal';
-import { AppError, accessToken, escapeRegex, guestRoomToken, handler, notFound, ok, safeEqual } from '../utils';
+import { Announcement, ExperienceKey, getBanner, RoomMessage, RoomParticipant, RoomRequest, Speaker, StagePresence, StageQuestion, StageSession, Stat, VirtualRoom } from '../models';
+import { findAttendee, assertAllowed, requireEntry, resolveAccess } from '../services/access';
+import { AppError, escapeRegex, guestRoomToken, handler, notFound, ok, safeEqual } from '../utils';
 
 // ---------------------------------------------------------------------------------------------
 // Who is calling. Attendees prove themselves with the registration id + access token the booking
 // flow already issues; the server re-checks the registration on every call.
 // ---------------------------------------------------------------------------------------------
-export async function findAttendee(req: Request) {
-  const id = req.get('x-registration-id') ?? '';
-  const token = req.get('x-access-token') ?? '';
-  return id && token && safeEqual(token, accessToken(id)) ? Registration.findOne({ registrationId: id }) : null;
+export { findAttendee };
+
+const SECTION_OF = { qa: 'qa', expert: 'experts', startup: 'startups' } as const;
+
+/** Who is taking part, for leaving: works even after a section has closed. */
+async function whoIs(req: Request, key: ExperienceKey) {
+  return (await findAttendee(req)) ?? (await resolveAccess(key, req)).identity;
 }
-async function attendee(req: Request) {
-  const reg = await findAttendee(req);
-  if (!reg) throw new AppError(401, 'Please log in with your registration to join', 'UNAUTHENTICATED');
-  if (!isConfirmed(reg)) throw new AppError(403, 'Your booking is not confirmed yet', 'NOT_ELIGIBLE');
-  await assertConsent(reg);
-  return reg;
+
+/** The visitor must pass the access rule of the section this room belongs to. */
+async function roomEntry(req: Request) {
+  const room = await VirtualRoom.findOne({ _id: req.params.id, status: { $ne: 'draft' } });
+  if (!room) throw notFound('Room');
+  return requireEntry(SECTION_OF[room.category as keyof typeof SECTION_OF], req);
 }
 
 const STALE_MS = 2 * 60_000; // a participant who stops checking in releases their seat
@@ -110,7 +112,7 @@ const stageCard = (s: any) => ({
 });
 
 export const stageOverview = handler(async (req, res) => {
-  const me = await findAttendee(req);
+  const access = await resolveAccess('stage', req);
   const [live, upcoming, completed, announcements, viewers] = await Promise.all([
     StageSession.findOne({ status: 'live' }).populate('speakerId').sort({ startedAt: -1 }),
     StageSession.find({ status: 'upcoming' }).populate('speakerId').sort({ startTime: 1 }).limit(20),
@@ -119,23 +121,23 @@ export const stageOverview = handler(async (req, res) => {
     viewerCount(),
   ]);
   const b = await getBanner();
-  const eligible = Boolean(me && isConfirmed(me));
+  const eligible = access.allowed;
   const show = b.published && b.bannerEnabled && Boolean(b.image);
   ok(res, {
     // The external link is only handed to confirmed attendees, and only once the Super Admin has switched it on.
     banner: show ? { image: b.image, status: b.status, playIcon: b.playIcon, newTab: b.newTab, buttonText: b.buttonText, linkable: b.linkEnabled && Boolean(b.linkUrl), link: eligible && b.linkEnabled ? b.linkUrl : '' } : null,
     live: live ? stageCard(live) : null,
     upcoming: upcoming.map(stageCard),
-    completed: completed.map((s) => ({ ...stageCard(s), recordingUrl: s.recordingPublished && me && isConfirmed(me) ? s.recordingUrl : '', hasRecording: s.recordingPublished && Boolean(s.recordingUrl) })),
+    completed: completed.map((s) => ({ ...stageCard(s), recordingUrl: s.recordingPublished && eligible ? s.recordingUrl : '', hasRecording: s.recordingPublished && Boolean(s.recordingUrl) })),
     announcements: announcements.map((a) => ({ _id: a._id, text: a.text, createdAt: a.createdAt })),
     viewers,
-    signedIn: Boolean(me && isConfirmed(me)),
+    signedIn: Boolean(eligible && access.identity),
   });
 });
 
 /** Audience-mode entry: the stream address is only given to confirmed attendees. Also the heartbeat. */
 export const stageEnter = handler(async (req, res) => {
-  const reg = await attendee(req);
+  const reg = await requireEntry('stage', req);
   // Joining the stage ends any small-room membership, so audio never plays from two places.
   const active = await RoomParticipant.findOne({ registrationId: reg._id, status: 'active' });
   if (active) await release(active._id, active.roomId, 'left');
@@ -147,20 +149,20 @@ export const stageEnter = handler(async (req, res) => {
 });
 
 export const stageLeave = handler(async (req, res) => {
-  const reg = await findAttendee(req);
+  const reg = await whoIs(req, 'stage');
   if (reg) await StagePresence.deleteOne({ registrationId: reg._id });
   ok(res, { left: true });
 });
 
 export const askQuestion = handler(async (req, res) => {
-  const reg = await attendee(req);
+  const reg = await requireEntry('stage', req);
   const live = await StageSession.findOne({ status: 'live' });
   const q = await StageQuestion.create({ sessionId: live?._id ?? null, registrationId: reg._id, name: reg.fullName, text: req.body.text });
   ok(res, { _id: q._id, text: q.text, status: q.status, createdAt: q.createdAt }, 201);
 });
 
 export const myQuestions = handler(async (req, res) => {
-  const reg = await attendee(req);
+  const reg = await requireEntry('stage', req);
   const items = await StageQuestion.find({ registrationId: reg._id }).sort({ createdAt: -1 }).limit(20);
   ok(res, items.map((q) => ({ _id: q._id, text: q.text, status: q.status, createdAt: q.createdAt })));
 });
@@ -184,10 +186,11 @@ async function myStates(reg: any, roomIds: unknown[]) {
 export const listRooms = handler(async (req, res) => {
   await sweepStale();
   const category = req.query.category === 'expert' ? 'expert' : req.query.category === 'startup' ? 'startup' : 'qa';
-  const reg = await findAttendee(req);
+  const access = await resolveAccess(SECTION_OF[category], req);
+  const reg = access.identity;
   const rooms = await VirtualRoom.find({ category, status: { $ne: 'draft' } }).populate('guestId').sort({ startTime: 1, tableNumber: 1 });
-  const mine = await myStates(reg && isConfirmed(reg) ? reg : null, rooms.map((r) => r._id));
-  ok(res, { rooms: rooms.map((r) => cardOf(r, mine)), signedIn: Boolean(reg && isConfirmed(reg)), providerConfigured: providerConfigured() });
+  const mine = await myStates(reg, rooms.map((r) => r._id));
+  ok(res, { rooms: rooms.map((r) => cardOf(r, mine)), signedIn: Boolean(reg), providerConfigured: providerConfigured() });
 });
 
 async function activeMembership(regId: unknown) {
@@ -195,7 +198,7 @@ async function activeMembership(regId: unknown) {
 }
 
 export const joinRoom = handler(async (req, res) => {
-  const reg = await attendee(req);
+  const reg = await roomEntry(req);
   await sweepStale();
   const room = await VirtualRoom.findOne({ _id: req.params.id, status: { $ne: 'draft' } });
   if (!room) throw notFound('Room');
@@ -252,7 +255,8 @@ export const joinRoom = handler(async (req, res) => {
 });
 
 export const leaveRoom = handler(async (req, res) => {
-  const reg = await findAttendee(req);
+  const room = await VirtualRoom.findById(req.params.id);
+  const reg = room ? await whoIs(req, SECTION_OF[room.category as keyof typeof SECTION_OF]) : null;
   if (reg) {
     const m = await RoomParticipant.findOne({ roomId: req.params.id, registrationId: reg._id, status: 'active' });
     if (m) await release(m._id, m.roomId, 'left');
@@ -262,7 +266,7 @@ export const leaveRoom = handler(async (req, res) => {
 
 /** What the in-room screen polls: it doubles as the check-in that keeps the seat. */
 export const roomSession = handler(async (req, res) => {
-  const reg = await attendee(req);
+  const reg = await roomEntry(req);
   const room = await VirtualRoom.findOne({ _id: req.params.id, status: { $ne: 'draft' } }).populate('guestId');
   if (!room) throw notFound('Room');
   const member = await RoomParticipant.findOneAndUpdate({ roomId: room._id, registrationId: reg._id, status: 'active' }, { lastSeen: new Date() }, { new: true });
@@ -295,7 +299,7 @@ export const roomSession = handler(async (req, res) => {
 });
 
 async function memberOrThrow(req: Request) {
-  const reg = await attendee(req);
+  const reg = await roomEntry(req);
   const room = await VirtualRoom.findById(req.params.id);
   if (!room) throw notFound('Room');
   const member = await RoomParticipant.findOne({ roomId: room._id, registrationId: reg._id, status: 'active' });
@@ -326,6 +330,7 @@ const profile = (s: any) => ({
 });
 
 export const listGuests = handler(async (req, res) => {
+  assertAllowed(await resolveAccess('networking', req));
   const { q, category, country, industry } = req.query as Record<string, string | undefined>;
   const filter: Record<string, unknown> = { networkPublished: true };
   if (category) filter.category = category;

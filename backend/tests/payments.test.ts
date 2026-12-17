@@ -118,14 +118,14 @@ describe('PayU payments', () => {
   });
 
   it('visitors and unpaid bookings can look at rooms but cannot join any', async () => {
-    const room = (await call('post', '/api/admin/virtual/rooms', { category: 'startup', name: 'Pitch', capacity: 5, provider: 'external', meetingUrl: 'https://meet.example.com/secret-xyz', accessType: 'open', status: 'upcoming', startTime: '2027-01-30T04:30:00Z', endTime: '2027-01-30T05:30:00Z' })).body.data._id;
+    const room = (await call('post', '/api/admin/virtual/rooms', { category: 'qa', name: 'Pitch', capacity: 5, provider: 'external', meetingUrl: 'https://meet.example.com/secret-xyz', accessType: 'open', status: 'upcoming', startTime: '2027-01-30T04:30:00Z', endTime: '2027-01-30T05:30:00Z' })).body.data._id;
     const unpaid = await register('pay3@example.com', paidTicket);
     expect(unpaid.confirmed).toBe(false);
     const who = { 'X-Registration-Id': unpaid.registrationId, 'X-Access-Token': unpaid.accessToken };
 
     // Everyone can browse the list, and nobody sees the meeting link there.
     for (const h of [{}, who]) {
-      const list = await request(app).get('/api/virtual/rooms?category=startup').set(h).expect(200);
+      const list = await request(app).get('/api/virtual/rooms?category=qa').set(h).expect(200);
       expect(list.body.data.signedIn).toBe(false);
       expect(JSON.stringify(list.body)).not.toContain('secret-xyz');
     }

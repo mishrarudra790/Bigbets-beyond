@@ -11,6 +11,40 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// ---------- Summit experience access ----------
+const INVITES = 'invite-tokens';
+const VISITOR = 'visitor-pass';
+let confirmedId = ''; // the booking the header has verified, preferred over others saved here
+export const preferBooking = (id: string) => (confirmedId = id);
+
+const stored = <T>(key: string, fallback: T): T => {
+  try { return JSON.parse(localStorage.getItem(key) ?? '') as T; } catch { return fallback; }
+};
+const store = (key: string, value: unknown) => {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage blocked: lasts for this page only */ }
+};
+let invites = stored<string[]>(INVITES, []);
+let visitorToken = stored<string>(VISITOR, '');
+export const keepInvite = (token: string) => store(INVITES, (invites = [token, ...invites.filter((t) => t !== token)].slice(0, 10)));
+export const keepVisitor = (token: string) => store(VISITOR, (visitorToken = token));
+
+/** Proof of who is asking. The server verifies every part; nothing here grants access by itself. */
+export function accessHeaders(): Record<string, string> {
+  const bookings = savedBookings();
+  const id = bookings[confirmedId] ? confirmedId : Object.keys(bookings).pop();
+  return {
+    ...(id ? { 'X-Registration-Id': id, 'X-Access-Token': bookings[id] } : {}),
+    ...(invites.length ? { 'X-Invite-Token': invites.join(',') } : {}),
+    ...(visitorToken ? { 'X-Visitor-Token': visitorToken } : {}),
+  };
+}
+api.interceptors.request.use((config) => {
+  if (/^\/(virtual|experience)\b/.test(config.url ?? '')) {
+    for (const [name, value] of Object.entries(accessHeaders())) if (!config.headers.has(name)) config.headers.set(name, value);
+  }
+  return config;
+});
+
 export const get = async <T>(url: string, config = {}) => (await api.get<{ data: T }>(url, config)).data.data;
 export const post = async <T>(url: string, body?: unknown, config = {}) => (await api.post<{ data: T }>(url, body, config)).data.data;
 

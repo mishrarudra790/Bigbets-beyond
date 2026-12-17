@@ -328,3 +328,27 @@ export const guestProfileSchema = z.object({
   // Sent as a form field, so it arrives as text.
   confirm: z.literal('true', { error: 'Please tick the box to confirm your details and allow them to be shown on the website' }),
 });
+
+// ---------- Summit experience sections ----------
+const moment = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.date().nullable());
+
+export const experienceSchema = z
+  .object({
+    title: text(80, 2),
+    description: text(300, 2),
+    buttonText: text(40, 2),
+    icon: z.enum(['screen', 'question', 'star', 'rocket', 'globe', 'trophy', 'mic', 'users']),
+    image: z.string().trim().max(500).regex(/^($|https:\/\/|\/api\/uploads\/[a-f0-9]{24}$)/, 'Upload an image or give an https address'),
+    // A page of this website ("/...") or an https address.
+    url: z.string().trim().max(500).regex(/^($|\/(?![\/\\])|https:\/\/)/, 'Use an https address, or a page of this website starting with /'),
+    access: z.enum(['public', 'registered', 'ticket', 'invite']),
+    status: z.enum(['auto', 'upcoming', 'live', 'closed', 'disabled']),
+    opensAt: moment,
+    closesAt: moment,
+    visible: z.boolean(),
+    order: z.coerce.number().int().min(0).max(100),
+  })
+  .refine((s) => !s.opensAt || !s.closesAt || s.closesAt > s.opensAt, { message: 'Closing time must be after the opening time', path: ['closesAt'] });
+
+export const inviteSchema = z.object({ email, name: optionalText(100), sendEmail: z.boolean().default(true) });
+export const visitorSchema = z.object({ name: text(60, 2) });

@@ -409,6 +409,50 @@ export const LobbyRoom = model('LobbyRoom', lobbyRoomSchema);
 export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat, StageBanner };
 export type Id = Types.ObjectId | string;
 
+// ---------- Summit experience sections ----------
+export const EXPERIENCE_KEYS = ['stage', 'qa', 'experts', 'startups', 'networking', 'awards'] as const;
+export type ExperienceKey = (typeof EXPERIENCE_KEYS)[number];
+export const ACCESS_MODES = ['public', 'registered', 'ticket', 'invite'] as const;
+export const SECTION_STATUSES = ['auto', 'upcoming', 'live', 'closed', 'disabled'] as const;
+
+// Only sections the Super Admin has saved are stored; the others use the built-in defaults.
+export const ExperienceSection = model(
+  'ExperienceSection',
+  new Schema(
+    {
+      key: { type: String, enum: EXPERIENCE_KEYS, required: true, unique: true },
+      title: { type: String, required: true },
+      description: { type: String, required: true },
+      buttonText: { type: String, required: true },
+      icon: { type: String, default: 'star' },
+      image: { type: String, default: '' },
+      url: { type: String, default: '' }, // only sent to visitors who pass the access check
+      access: { type: String, enum: ACCESS_MODES, required: true },
+      status: { type: String, enum: SECTION_STATUSES, default: 'auto' },
+      opensAt: { type: Date, default: null },
+      closesAt: { type: Date, default: null },
+      visible: { type: Boolean, default: true },
+      order: { type: Number, default: 0 },
+    },
+    { timestamps: true },
+  ),
+);
+
+/** A personal invitation to one section. The token is the secret in the invitation link. */
+const inviteSchema = new Schema(
+  {
+    section: { type: String, enum: EXPERIENCE_KEYS, required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    name: { type: String, default: '' },
+    // Set when the email already had an account on the day it was invited, so signing in is enough.
+    registrationId: { type: Schema.Types.ObjectId, ref: 'Registration', default: null },
+    token: { type: String, required: true, select: false, index: true },
+  },
+  { timestamps: true },
+);
+inviteSchema.index({ section: 1, email: 1 }, { unique: true });
+export const ExperienceInvite = model('ExperienceInvite', inviteSchema);
+
 const OLD_DEFAULT_START = new Date('2027-01-23T10:00:00+05:30').getTime();
 let upgraded = false;
 

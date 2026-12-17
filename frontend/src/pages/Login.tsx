@@ -19,7 +19,9 @@ export default function Login() {
       const { registrationId, accessToken } = await post<{ registrationId: string; accessToken: string }>('/registrations/login', { email, password });
       saveBooking(registrationId, accessToken);
       // The token goes in the fragment so login still works when browser storage is blocked.
-      navigate(params.get('next') === 'rooms' ? '/#rooms' : `/booking/${registrationId}#token=${accessToken}`);
+      const next = params.get('next') ?? '';
+      // Only pages of this website may be named as the place to return to.
+      navigate(next === 'rooms' ? '/#rooms' : /^\/(?![\/\\])/.test(next) ? next : `/booking/${registrationId}#token=${accessToken}`);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

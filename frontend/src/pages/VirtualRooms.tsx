@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import MainStage from '../components/virtual/MainStage';
 import Networking from '../components/virtual/Networking';
+import SectionGate from '../components/SectionGate';
 import RoomBoard from '../components/virtual/RoomBoard';
 import RoomSession from '../components/virtual/RoomSession';
 import TimeZoneSelect from '../components/TimeZoneSelect';
@@ -14,6 +15,7 @@ const TABS = [
   { key: 'networking', label: 'Global Networking' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
+const SECTION: Record<Tab, string> = { main: 'stage', qa: 'qa', experts: 'experts', startups: 'startups', networking: 'networking' };
 
 export default function VirtualRooms() {
   const [params, setParams] = useSearchParams();
@@ -46,6 +48,7 @@ export default function VirtualRooms() {
       </div>}
 
       <div id="room-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        <SectionGate key={tab} sectionKey={SECTION[tab]} needsName={tab !== 'networking'}>
         {room ? (
           <RoomSession key={room.id} roomId={room.id} onExit={(to) => { setRoom(null); setParams({ tab: to === 'stage' ? 'main' : room.from, ...(showTabs ? { all: '1' } : {}) }); }} />
         ) : tab === 'main' ? <MainStage />
@@ -53,6 +56,7 @@ export default function VirtualRooms() {
           : tab === 'experts' ? <RoomBoard category="expert" onEnter={(id) => setRoom({ id, from: 'experts' })} />
           : tab === 'startups' ? <RoomBoard category="startup" onEnter={(id) => setRoom({ id, from: 'startups' })} />
           : <Networking />}
+        </SectionGate>
       </div>
     </div>
   );

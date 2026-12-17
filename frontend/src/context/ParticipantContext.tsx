@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { forgetBooking, get, savedBookings, tokenHeader } from '../services/api';
+import { forgetBooking, get, preferBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
 
 /**
@@ -32,6 +32,7 @@ export function ParticipantProvider({ children }: { children: ReactNode }) {
         const booking = await get<Booking>(`/registrations/${id}`, tokenHeader(token));
         if (n !== run.current) return;
         if (booking.confirmed && booking.registrationStatus === 'approved') {
+          preferBooking(id);
           setParticipant({ status: 'approved', id, name: booking.fullName });
           return;
         }

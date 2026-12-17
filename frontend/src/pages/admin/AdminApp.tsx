@@ -1,3 +1,4 @@
+import ExperienceAdmin from './Experience';
 import EventTimeAdmin from './EventTime';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from '../../context/AuthContext';
@@ -27,6 +28,7 @@ export default function AdminApp() {
           {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}
           <Route path="event" element={<EventAdmin />} />
           <Route path="event-time" element={<EventTimeAdmin />} />
+          <Route path="experience" element={<ExperienceAdmin />} />
           <Route path="virtual" element={<VirtualAdmin />} />
           <Route path="legal" element={<LegalAdmin />} />
           <Route path="tickets" element={<TicketsAdmin />} />

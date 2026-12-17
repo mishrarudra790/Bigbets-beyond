@@ -1,5 +1,5 @@
 import { now, shortDay, timeRange, viewZone, zoneName } from '../../utils/format';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useParticipant } from '../../context/ParticipantContext';
 import { savedBookings } from '../../services/api';
 
@@ -12,13 +12,19 @@ export interface RoomCard {
   micEnabled?: boolean; cameraEnabled?: boolean;
 }
 
-/** Credentials the server re-checks on every call. Null means the visitor is not a confirmed attendee. */
-export function useAttendee() {
+export interface Attendee { id: string; name: string; headers: Record<string, string> }
+/** Set by the section access gate: who the server says may take part here (may be a visitor or invitee). */
+export const AccessContext = createContext<Attendee | null | undefined>(undefined);
+
+/** Credentials the server re-checks on every call. Null means the visitor cannot take part. */
+export function useAttendee(): Attendee | null {
   const { participant } = useParticipant();
-  return useMemo(() => {
+  const gated = useContext(AccessContext);
+  const own = useMemo(() => {
     const token = participant.status === 'approved' ? savedBookings()[participant.id] : '';
     return token ? { id: participant.id, name: participant.name, headers: { 'X-Registration-Id': participant.id, 'X-Access-Token': token } } : null;
   }, [participant.status, participant.id, participant.name]);
+  return gated === undefined ? own : gated;
 }
 
 /**

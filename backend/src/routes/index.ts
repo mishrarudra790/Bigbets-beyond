@@ -8,6 +8,7 @@ import * as tables from '../controllers/tables';
 import * as legal from '../controllers/legal';
 import * as payments from '../controllers/payments';
 import * as lobby from '../controllers/lobby';
+import * as experience from '../controllers/experience';
 import * as guests from '../controllers/guests';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
@@ -74,6 +75,17 @@ api.delete('/admin/lobby/rooms/:id', owner, id, lobby.deleteRoom);
 api.post('/admin/lobby/image', owner, uploadBanner.single('image'), content.uploadImage);
 api.get('/admin/lobby/:key', owner, lobby.getSection);
 api.put('/admin/lobby/:key', owner, lobby.saveSection);
+
+// Summit experience sections: the server checks access before handing out a destination.
+api.get('/experience', experience.listCards);
+api.post('/experience/visitor', limiter(20), validate(v.visitorSchema), experience.visitor);
+api.post('/experience/:key/open', limiter(600), experience.openSection);
+api.get('/admin/experience', owner, experience.adminSections);
+api.put('/admin/experience/:key', owner, validate(v.experienceSchema), experience.saveSection);
+api.get('/admin/experience/:key/invites', owner, experience.listInvites);
+api.post('/admin/experience/:key/invites', owner, validate(v.inviteSchema), experience.createInvite);
+api.post('/admin/experience/:key/invites/:id/send', owner, id, experience.sendInvite);
+api.delete('/admin/experience/:key/invites/:id', owner, id, experience.deleteInvite);
 
 // Guest self-registration: reachable only with the secret link an admin shares.
 api.get('/guest-profile', limiter(60), guests.guestForm);

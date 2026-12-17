@@ -115,23 +115,6 @@ export function SessionCard({ session, speakers, index, onExplore }: { session: 
   );
 }
 
-export interface Experience { title: string; text: string; to: string; icon: string }
-
-export function ExperienceCard({ item, index }: { item: Experience; index: number }) {
-  return (
-    <FeatureCard index={index} className="relative items-start p-5 sm:p-6">
-      <span className="mb-5 inline-flex rounded-2xl bg-gradient-to-br from-[#7B35FF] to-[#087BFF] p-3 text-white shadow-[0_10px_28px_-10px_#7B35FF] transition duration-300 group-hover:scale-110">
-        <Icon d={item.icon} className="h-6 w-6" />
-      </span>
-      <h4 className="font-display text-lg font-semibold text-white">{item.title}</h4>
-      <p className="mt-2 text-sm text-[#AAB5CC]">{item.text}</p>
-      <div className="mt-auto w-full pt-5">
-        <Link to={item.to} className="btn-ghost w-full after:absolute after:inset-0 after:content-[''] focus-visible:after:rounded-2xl" aria-label={`Explore experience: ${item.title}`}>Explore Experience</Link>
-      </div>
-    </FeatureCard>
-  );
-}
-
 export function PartnerCard({ partner, index }: { partner: Partner; index: number }) {
   return (
     <FeatureCard index={index} className="p-5 sm:p-6">

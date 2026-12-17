@@ -7,6 +7,7 @@ import { EventProvider } from './context/EventContext';
 import { ParticipantProvider } from './context/ParticipantContext';
 import PublicLayout from './layouts/PublicLayout';
 import BookingPage from './pages/BookingPage';
+import Experience from './pages/Experience';
 import GuestRoom from './pages/GuestRoom';
 import Home from './pages/Home';
 import LegalPage from './pages/LegalPage';
@@ -49,6 +50,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="guest/room/:id" element={<GuestRoom />} />
                 <Route path="lobby/rooms" element={<LobbyRooms />} />
                 <Route path="virtual-rooms" element={<VirtualRooms />} />
+                <Route path="experience/:key" element={<Experience />} />
                 <Route path="booking/:id" element={<BookingPage />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
