@@ -8,7 +8,7 @@ export type Tier = (typeof TIERS)[number];
 const BOOTH: ExperienceKey[] = ['stage', 'networking', 'startups', 'awards'];
 const EVERYTHING: ExperienceKey[] = ['stage', 'qa', 'experts', 'startups', 'networking', 'awards'];
 
-/** The five passes. Price, benefits, seats, deadline and sale status are then edited by the Super Admin. */
+/** The five passes' starting values. After creation the Super Admin edits them in the database. */
 export const PASSES: Record<Tier, { name: string; price: number; private: boolean; capacity: number; sections: ExperienceKey[]; benefits: string[] }> = {
   free: { name: 'Free Entry', price: 0, private: false, capacity: 10000, sections: ['startups', 'awards'], benefits: ['Startup Fair access', 'Awards & Prize Distribution Ceremony access'] },
   'main-stage': {
@@ -21,6 +21,52 @@ export const PASSES: Record<Tier, { name: string; price: number; private: boolea
 };
 export const rank = (tier: string) => TIERS.indexOf(tier as Tier);
 
+export const STATUS_TEXT = { open: 'Open for Booking', 'coming-soon': 'Coming Soon', paused: 'Temporarily Closed', 'sold-out': 'Sold Out', closed: 'Booking Closed' } as const;
+export type SaleStatus = keyof typeof STATUS_TEXT;
+
+interface Priced {
+  price?: number | null;
+  offer?: { type?: string | null; value?: number | null; startsAt?: Date | null; endsAt?: Date | null; label?: string | null } | null;
+}
+
+export function offerRunning(t: Priced, now = new Date()) {
+  const o = t.offer;
+  return Boolean(o?.type && o.type !== 'none' && (!o.startsAt || o.startsAt <= now) && (!o.endsAt || o.endsAt > now));
+}
+
+/** What a buyer pays at this moment. An invitation's own price wins over everything. */
+export function priceNow(t: Priced, invite?: { price?: number | null } | null) {
+  if (invite?.price != null) return invite.price;
+  const regular = t.price ?? 0;
+  if (!offerRunning(t)) return regular;
+  const { type, value = 0 } = t.offer!;
+  const offered = type === 'percent' ? regular * (1 - value! / 100) : type === 'fixed' ? regular - value! : value!;
+  return Math.max(0, Math.min(regular, Math.round(offered * 100) / 100));
+}
+
+type Sellable = { status?: string | null; opensAt?: Date | null; bookingDeadline: Date; available: number };
+
+/** Closed by the admin or by the dates. Seats are not counted, so someone already holding one can still pay. */
+export function blockedStatus(t: Sellable, now = new Date()): SaleStatus | null {
+  if (t.status && t.status !== 'open') return t.status as SaleStatus;
+  if (t.opensAt && t.opensAt > now) return 'coming-soon';
+  return t.bookingDeadline <= now ? 'closed' : null;
+}
+export const saleStatus = (t: Sellable): SaleStatus => blockedStatus(t) ?? (t.available <= 0 ? 'sold-out' : 'open');
+
+export function assertStatus(status: SaleStatus | null) {
+  if (!status || status === 'open') return;
+  const code = status === 'sold-out' ? 'SOLD_OUT' : status === 'closed' ? 'DEADLINE_PASSED' : 'TICKET_UNAVAILABLE';
+  throw new AppError(409, `This pass cannot be booked: ${STATUS_TEXT[status]}.`, code);
+}
+
+/** The buyer must have seen the amount they are about to pay. */
+export function assertPrice(expected: number | undefined, actual: number) {
+  if (expected !== undefined && Math.round(expected * 100) !== Math.round(actual * 100)) {
+    throw new AppError(409, `The price is now INR ${actual.toLocaleString('en-IN')}. Please confirm the new amount.`, 'PRICE_CHANGED', { price: actual });
+  }
+}
+
 /** Creates any missing pass. Older tickets are left untouched, so the running site is not affected. */
 export async function ensurePasses() {
   const have = new Set((await Ticket.find({ tier: { $in: TIERS } }).select('tier')).map((t) => t.tier));
@@ -32,7 +78,7 @@ export async function ensurePasses() {
     const name = (await Ticket.exists({ name: p.name })) ? `${p.name} (${tier})` : p.name;
     await Ticket.updateOne(
       { tier },
-      { $setOnInsert: { tier, name, price: p.price, benefits: p.benefits, capacity: p.capacity, available: p.capacity, bookingDeadline: endTime, enabled: false, onSale: true, order: 100 + index } },
+      { $setOnInsert: { tier, name, price: p.price, benefits: p.benefits, capacity: p.capacity, available: p.capacity, bookingDeadline: endTime, enabled: false, status: 'open', sections: p.sections, order: 100 + index } },
       { upsert: true },
     );
   }
@@ -44,8 +90,11 @@ export const passTickets = async () => {
 
 /** Does this registration's ticket include the section? Tickets sold before the passes keep full access. */
 export async function passAllows(reg: { ticketId: unknown }, ...sections: ExperienceKey[]) {
-  const tier = (await Ticket.findById(reg.ticketId).select('tier'))?.tier as Tier | undefined;
-  return !tier || sections.some((s) => PASSES[tier].sections.includes(s));
+  const ticket = await Ticket.findById(reg.ticketId).select('tier sections');
+  const tier = ticket?.tier as Tier | undefined;
+  if (!tier) return true;
+  const included: string[] = ticket!.sections ?? PASSES[tier].sections;
+  return sections.some((s) => included.includes(s));
 }
 
 /** An invitation that is switched on and in date. Says nothing about whether it has been used. */

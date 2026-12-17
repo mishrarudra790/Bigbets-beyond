@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { PassInvite, Registration, Ticket, getEvent } from '../models';
 import { releaseSeat, takeSeat } from '../services/booking';
+import { assertPrice, assertStatus, blockedStatus, priceNow, rank, saleStatus } from '../services/passes';
 import { transaction, AppError, accessToken, clientUrls, handler, notFound, ok, randomToken, safeEqual } from '../utils';
 import { notifyRegistration, queueMail } from '../services/email';
 import { buildPayuRequest, money, payuConfigured, verifyPayuResponse } from '../services/payu';
@@ -10,6 +11,7 @@ async function assertInviteOpen(inviteId: unknown) {
   if (!invite?.active || (invite.expiresAt && invite.expiresAt < new Date())) {
     throw new AppError(403, 'Your invitation is no longer active. Please contact the organisers.', 'INVALID_INVITE');
   }
+  return invite;
 }
 
 /** Starts (or retries) a payment. Only the participant holding the private booking token may do this. */
@@ -18,27 +20,37 @@ export const startPayment = handler(async (req, res) => {
   if (!safeEqual(req.get('x-access-token') ?? '', accessToken(id))) throw new AppError(401, 'This link is not valid. Please log in again.', 'UNAUTHENTICATED');
   const reg = await Registration.findOne({ registrationId: id });
   if (!reg) throw notFound('Registration');
+  // The amount the buyer was shown, when the page sends it.
+  const expected = typeof req.body?.expectedPrice === 'number' ? (req.body.expectedPrice as number) : undefined;
   if (reg.upgrade?.ticketId) {
     // Paying for a higher pass. The current one stays as it is until this succeeds.
     const [target, event] = await Promise.all([Ticket.findById(reg.upgrade.ticketId), getEvent()]);
-    if (reg.registrationStatus !== 'approved' || !target?.price) throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
+    if (reg.registrationStatus !== 'approved' || !target) throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
     if (!payuConfigured() || !event.paidRegistrationEnabled) throw new AppError(503, 'Payments are not available right now.', 'PAYMENTS_UNAVAILABLE');
-    if (reg.upgrade.inviteId) await assertInviteOpen(reg.upgrade.inviteId);
+    const invite = reg.upgrade.inviteId ? await assertInviteOpen(reg.upgrade.inviteId) : null;
+    assertStatus(saleStatus(target));
+    const amount = priceNow(target, invite);
+    if (amount <= 0) throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
+    assertPrice(expected, amount);
     const upgradeId = `${reg.registrationId}-${randomToken(5)}`;
     reg.set({ 'upgrade.transactionId': upgradeId });
+    reg.quotes.push({ txnid: upgradeId, amount, ticketId: target._id, inviteId: reg.upgrade.inviteId });
     await reg.save();
-    return ok(res, buildPayuRequest({ txnid: upgradeId, amount: target.price, productinfo: target.name, firstname: reg.fullName, email: reg.email, phone: reg.mobile, registrationId: reg.registrationId }));
+    return ok(res, buildPayuRequest({ txnid: upgradeId, amount, productinfo: target.name, firstname: reg.fullName, email: reg.email, phone: reg.mobile, registrationId: reg.registrationId }));
   }
   if (reg.payment?.status === 'paid') throw new AppError(409, 'This booking is already paid.', 'ALREADY_PAID');
   if (reg.registrationStatus !== 'pending' || !reg.payment || reg.payment.status === 'not_required') throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
   if (!payuConfigured() || !(await getEvent()).paidRegistrationEnabled) throw new AppError(503, 'Payments are not available right now.', 'PAYMENTS_UNAVAILABLE');
-  if (reg.inviteId) await assertInviteOpen(reg.inviteId);
+  const invite = reg.inviteId ? await assertInviteOpen(reg.inviteId) : null;
   const ticket = await Ticket.findById(reg.ticketId);
-  const amount = ticket?.price ?? reg.payment.amount;
+  if (ticket?.tier) assertStatus(blockedStatus(ticket));
+  const amount = !ticket ? 0 : ticket.tier ? priceNow(ticket, invite) : ticket.price ?? reg.payment.amount;
   if (!ticket || amount <= 0) throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
+  assertPrice(expected ?? reg.payment.amount, amount);
 
   const txnid = `${reg.registrationId}-${randomToken(5)}`;
   reg.set({ 'payment.status': 'pending', 'payment.amount': amount, 'payment.transactionId': txnid });
+  reg.quotes.push({ txnid, amount, ticketId: ticket._id });
   await reg.save();
   ok(res, buildPayuRequest({ txnid, amount, productinfo: ticket.name, firstname: reg.fullName, email: reg.email, phone: reg.mobile, registrationId: reg.registrationId }));
 });
@@ -60,28 +72,41 @@ export const payuReturn = handler(async (req: Request, res) => {
   const reg = await transaction(async (session) => {
     const reg = await Registration.findOne({ registrationId: id }).session(session);
     if (!reg || !reg.payment) throw notFound('Registration');
-    if (reg.upgrade?.ticketId && reg.upgrade.transactionId === b.txnid) {
-      const target = await Ticket.findById(reg.upgrade.ticketId).session(session);
-      if (b.status !== 'success' || !target || money(Number(b.amount)) !== money(target.price ?? 0)) return reg;
+    // What we quoted for this very transaction. A later price change does not affect it.
+    const quote = reg.quotes.find((q) => q.txnid === b.txnid);
+    const gateway = b.mihpayid ?? '';
+    if (quote?.paidAt) { paid = true; return reg; }
+
+    if (quote?.ticketId && String(quote.ticketId) !== String(reg.ticketId)) {
+      // A move to a higher pass. A failed attempt leaves the current pass as it is.
+      const [target, current] = await Promise.all([Ticket.findById(quote.ticketId).session(session), Ticket.findById(reg.ticketId).session(session)]);
+      if (b.status !== 'success' || !target || money(Number(b.amount)) !== money(quote.amount!)) return reg;
       paid = true;
-      confirmedNow = true;
-      // The money is taken, so the upgrade goes through even if the last seat has just gone.
-      await releaseSeat(reg, session);
-      reg.seatAllocated = Boolean(await takeSeat(target._id, session));
-      reg.set({ ticketId: target._id, inviteId: reg.upgrade.inviteId, upgrade: undefined, 'payment.status': 'paid', 'payment.transactionId': b.txnid, 'payment.gatewayPaymentId': b.mihpayid ?? '', 'payment.method': b.mode ?? '', 'payment.amount': target.price, 'payment.paidAt': new Date() });
+      quote.paidAt = new Date();
+      quote.gatewayPaymentId = gateway;
+      // Never move down, and never revive a rejected booking: the payment is only recorded for the organisers.
+      if (reg.registrationStatus === 'approved' && rank(target.tier!) > rank(current?.tier ?? '')) {
+        confirmedNow = true;
+        // The money is taken, so the upgrade goes through even if the last seat has just gone.
+        await releaseSeat(reg, session);
+        reg.seatAllocated = Boolean(await takeSeat(target._id, session));
+        reg.set({ ticketId: target._id, inviteId: quote.inviteId, upgrade: undefined, 'payment.status': 'paid', 'payment.transactionId': b.txnid, 'payment.gatewayPaymentId': gateway, 'payment.method': b.mode ?? '', 'payment.amount': quote.amount, 'payment.paidAt': new Date() });
+      }
       await reg.save({ session });
       return reg;
     }
+
     if (reg.payment.status === 'paid') { paid = true; return reg; }
     const ticket = await Ticket.findById(reg.ticketId).session(session);
-    const expected = ticket?.price ?? reg.payment.amount;
+    const expected = quote?.amount ?? ticket?.price ?? reg.payment.amount;
     if (b.status === 'success' && money(Number(b.amount)) === money(expected)) {
       paid = true;
-      reg.set({ 'payment.status': 'paid', 'payment.transactionId': b.txnid, 'payment.gatewayPaymentId': b.mihpayid ?? '', 'payment.method': b.mode ?? '', 'payment.amount': expected, 'payment.paidAt': new Date() });
+      if (quote) { quote.paidAt = new Date(); quote.gatewayPaymentId = gateway; }
+      reg.set({ 'payment.status': 'paid', 'payment.transactionId': b.txnid, 'payment.gatewayPaymentId': gateway, 'payment.method': b.mode ?? '', 'payment.amount': expected, 'payment.paidAt': new Date() });
       // Only a still-pending booking is confirmed; one an admin rejected in the meantime stays as it is.
       if (reg.registrationStatus === 'pending' && reg.seatAllocated) { reg.registrationStatus = 'approved'; confirmedNow = true; }
     } else {
-      reg.set({ 'payment.status': 'failed', 'payment.transactionId': b.txnid, 'payment.gatewayPaymentId': b.mihpayid ?? '' });
+      reg.set({ 'payment.status': 'failed', 'payment.transactionId': b.txnid, 'payment.gatewayPaymentId': gateway });
     }
     await reg.save({ session });
     return reg;

@@ -1,12 +1,12 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ConsentSection, NO_CONSENT, consentPayload } from '../components/Legal';
-import { Pass, PassCard, RANK, useMyBooking } from '../components/passes';
+import { Pass, PassCard, RANK, STATUS_TEXT, useAutoRefresh, useMyBooking } from '../components/passes';
 import PhoneInput, { isValidMobile } from '../components/PhoneInput';
 import { Alert, Field, Spinner } from '../components/ui';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, get, post, saveBooking } from '../services/api';
-import { payNow, rupees } from '../services/payments';
+import { payNow, rupees, withPrice } from '../services/payments';
 import type { Legal } from '../types';
 
 const STORE = 'pass-invite'; // kept for this tab, so signing in does not lose the invitation
@@ -47,6 +47,12 @@ export default function Invite() {
     }, (e) => setProblem(errorMessage(e)));
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Price and status changes reach an open page; the typed details stay as they are.
+  const refresh = useCallback(() => {
+    if (key) get<Invitation>('/passes/invite', { headers: { 'X-Pass-Invite': key } }).then(setInvite, (e) => { if (e?.response?.status === 403) setProblem(errorMessage(e)); });
+  }, [key]);
+  useAutoRefresh(refresh);
+
   const set = (name: keyof typeof EMPTY) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [name]: e.target.value }));
 
   async function submit(e: FormEvent) {
@@ -57,14 +63,15 @@ export default function Invite() {
     if (!(consent.acceptTerms && consent.acceptPrivacy)) return setTried(true);
     setBusy(true);
     try {
-      const r = await post<{ registrationId: string; accessToken: string; paymentDue: boolean }>('/passes/invite/register', { ...values, mobile, ...consentPayload(consent, legal.data!) }, { headers });
+      const r = await withPrice(invite!.pass.price, (expectedPrice) => post<{ registrationId: string; accessToken: string; paymentDue: boolean }>('/passes/invite/register', { ...values, mobile, expectedPrice, ...consentPayload(consent, legal.data!) }, { headers }));
       saveBooking(r.registrationId, r.accessToken);
-      if (r.paymentDue) await payNow(r.registrationId, r.accessToken);
+      if (r.paymentDue) await payNow(r.registrationId, r.accessToken, invite!.pass.price);
       else navigate(`/booking/${r.registrationId}`);
     } catch (err: any) {
       setDuplicate(err?.response?.data?.error?.code === 'DUPLICATE_REGISTRATION');
       setError(errorMessage(err));
       setBusy(false);
+      refresh();
     }
   }
 
@@ -72,18 +79,19 @@ export default function Invite() {
     setError('');
     setBusy(true);
     try {
-      await post('/passes/upgrade', { tier: invite!.pass.tier, ...(values.companyWebsite ? { companyWebsite: values.companyWebsite } : {}) }, { headers: { ...headers, 'X-Registration-Id': mine!.registrationId, 'X-Access-Token': mine!.token } });
-      await payNow(mine!.registrationId, mine!.token);
+      const { amount } = await withPrice(invite!.pass.price, (expectedPrice) => post<{ amount: number }>('/passes/upgrade', { tier: invite!.pass.tier, expectedPrice, ...(values.companyWebsite ? { companyWebsite: values.companyWebsite } : {}) }, { headers: { ...headers, 'X-Registration-Id': mine!.registrationId, 'X-Access-Token': mine!.token } }));
+      await payNow(mine!.registrationId, mine!.token, amount);
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
+      refresh();
     }
   }
 
   if (problem) return <div className="container-x max-w-xl py-16"><Alert>{problem}</Alert></div>;
   if (!invite) return <Spinner />;
   const { pass } = invite;
-  const unavailable = !pass.open ? 'This pass is not on sale at the moment.' : pass.price && !invite.paymentsOpen ? 'Payments are not open yet. Please come back to your link later.' : '';
+  const unavailable = !pass.open ? `This pass cannot be booked at the moment: ${STATUS_TEXT[pass.status]}.` : pass.price && !invite.paymentsOpen ? 'Payments are not open yet. Please come back to your link later.' : '';
   const canUpgrade = Boolean(mine?.passTier) && RANK.indexOf(pass.tier) > RANK.indexOf(mine!.passTier as Pass['tier']);
 
   return (

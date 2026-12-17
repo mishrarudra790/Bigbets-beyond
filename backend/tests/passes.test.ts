@@ -133,10 +133,73 @@ describe('ticket passes', () => {
     await request(app).get('/api/passes/invite').set(a.key).expect(403);
   });
 
-  it('applies the super admin price and sale settings', async () => {
+  const settings = (over: object = {}) => ({ name: 'Main Stage Pass', description: '', price: 2999, benefits: ['Main Stage'], sections: ['stage'], status: 'open', opensAt: null, bookingDeadline: '2028-01-01T00:00:00Z', capacity: 50, offer: { type: 'none' }, ...over });
+  const save = (over: object = {}) => owner('put', '/api/admin/passes/main-stage', settings(over));
+  const publicStage = async () => (await request(app).get('/api/passes')).body.data.passes[1];
+  const startPay = (r: { registrationId: string; accessToken: string }, body: object = {}) => request(app).post(`/api/payments/payu/start/${r.registrationId}`).set('X-Access-Token', r.accessToken).send(body);
+
+  it('shows each booking status and refuses purchases while not open', async () => {
     const p = pass('main-stage');
-    await owner('put', '/api/admin/passes/main-stage', { price: 2999, benefits: ['Main Stage'], capacity: 10, bookingDeadline: '2028-01-01T00:00:00Z', onSale: false }).expect(200);
-    await book('late@example.com', p._id).expect(400);
-    expect((await request(app).get('/api/passes')).body.data.passes[1]).toMatchObject({ price: 2999, open: false });
+    for (const status of ['coming-soon', 'paused', 'sold-out', 'closed']) {
+      await save({ status }).expect(200);
+      expect(await publicStage()).toMatchObject({ status, open: false });
+      await book(`${status}@example.com`, p._id).expect(409);
+    }
+    await save({ opensAt: '2027-12-01T00:00:00Z' }).expect(200);
+    expect((await publicStage()).status).toBe('coming-soon');
+    await save({ opensAt: '2028-02-01T00:00:00Z' }).expect(422);
+  });
+
+  it('applies offers only inside their dates', async () => {
+    await save({ offer: { type: 'percent', value: 10, label: 'Early bird' } }).expect(200);
+    expect(await publicStage()).toMatchObject({ price: 2699.1, regularPrice: 2999, offerLabel: 'Early bird' });
+    await save({ offer: { type: 'fixed', value: 500 } }).expect(200);
+    expect((await publicStage()).price).toBe(2499);
+    await save({ offer: { type: 'price', value: 1999, endsAt: '2020-01-01T00:00:00Z' } }).expect(200);
+    expect(await publicStage()).toMatchObject({ price: 2999, offerLabel: '' });
+    await save({ offer: { type: 'percent', value: 100 } }).expect(422);
+  });
+
+  it('asks the buyer to confirm a changed price, and keeps quoted and paid amounts', async () => {
+    const p = pass('main-stage');
+    await save().expect(200);
+    const stale = await request(app).post('/api/registrations').send({ ...person('n@example.com'), country: 'India', category: 'Student', linkedin: '', ticketId: p._id, expectedPrice: 2499 }).expect(409);
+    expect(stale.body.error).toMatchObject({ code: 'PRICE_CHANGED', details: { price: 2999 } });
+    const r = (await book('n@example.com', p._id).expect(201)).body.data;
+    const quoted = (await startPay(r).expect(200)).body.data.fields;
+    await save({ price: 3999 }).expect(200);
+    // Already at PayU with the old amount: that payment is still accepted.
+    const body: Record<string, string> = { ...quoted, status: 'success', mihpayid: '9', mode: 'UPI' };
+    body.hash = crypto.createHash('sha512').update(['testsalt', 'success', '', '', '', '', '', body.udf5 ?? '', body.udf4 ?? '', body.udf3 ?? '', body.udf2 ?? '', body.udf1, body.email, body.firstname, body.productinfo, body.amount, body.txnid, 'testkey'].join('|')).digest('hex');
+    await request(app).post('/api/payments/payu/return').type('form').send(body).expect(303);
+    expect((await m.Registration.findOne({ registrationId: r.registrationId }))!.payment).toMatchObject({ status: 'paid', amount: 2999 });
+
+    const later = (await book('o@example.com', p._id).expect(201)).body.data;
+    await save({ price: 4999 }).expect(200);
+    expect((await startPay(later).expect(409)).body.error.details.price).toBe(4999);
+    expect((await startPay(later, { expectedPrice: 4999 }).expect(200)).body.data.fields.amount).toBe('4999.00');
+    await save({ price: 4999, status: 'paused' }).expect(200);
+    await startPay(later, { expectedPrice: 4999 }).expect(409);
+  });
+
+  it('honours a special invitation price and the chosen access, and blocks old links when closed', async () => {
+    const invite = (await owner('post', '/api/admin/passes/diamond/invites', { price: 30000 }).expect(201)).body.data;
+    const key = { 'X-Pass-Invite': invite.link.split('#key=')[1] };
+    expect((await request(app).get('/api/passes/invite').set(key)).body.data.pass).toMatchObject({ price: 30000, regularPrice: 49999 });
+    const diamond = { name: 'Diamond', price: 49999, sections: ['stage'], benefits: ['x'] };
+    const form = { ...person('d@example.com'), companyWebsite: 'd.example.com', linkedin: 'https://www.linkedin.com/in/d' };
+    await owner('put', '/api/admin/passes/diamond', settings({ ...diamond, status: 'closed' })).expect(200);
+    await request(app).post('/api/passes/invite/register').set(key).send(form).expect(409);
+    await owner('put', '/api/admin/passes/diamond', settings(diamond)).expect(200);
+    const r = (await request(app).post('/api/passes/invite/register').set(key).send(form).expect(201)).body.data;
+    expect(await pay(r.registrationId, r.accessToken)).toBe('30000.00');
+    expect((await open('experts', who(r))).reason).toBe('upgrade');
+    expect((await open('stage', who(r))).allowed).toBe(true);
+  });
+
+  it('keeps a price history for the super admin only', async () => {
+    const history = (await agents.superadmin.agent.get('/api/admin/passes/main-stage/history').expect(200)).body.data;
+    expect(history.some((h: any) => h.detail?.price?.to === 4999 && h.by === 'superadmin@example.com')).toBe(true);
+    await agents.manager.agent.get('/api/admin/passes/main-stage/history').expect(403);
   });
 });

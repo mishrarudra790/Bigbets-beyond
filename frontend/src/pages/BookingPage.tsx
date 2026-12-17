@@ -49,7 +49,7 @@ export default function BookingPage() {
     setPaying(true);
     setPayError('');
     try {
-      await payNow(id, token);
+      await payNow(id, token, booking?.payment?.amount);
     } catch (e) {
       setPayError(errorMessage(e));
       setPaying(false);

@@ -64,6 +64,8 @@ const registrationSchema = new Schema(
       transactionId: String,
     },
     inviteId: { type: Schema.Types.ObjectId },
+    // Every amount sent to PayU, so a payment is checked against what was quoted and past payments are kept.
+    quotes: [{ _id: false, txnid: String, amount: Number, ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket' }, inviteId: Schema.Types.ObjectId, paidAt: Date, gatewayPaymentId: String }],
     // True while this registration occupies one unit of ticket inventory.
     seatAllocated: { type: Boolean, default: false },
     // Only one active registration per email address.
@@ -162,9 +164,21 @@ const ticketSchema = new Schema(
     enabled: { type: Boolean, default: true },
     order: { type: Number, default: 0 },
     isSample: { type: Boolean, default: false },
-    // Set only on the five summit passes. They keep enabled=false and use onSale instead.
+    // Set only on the five summit passes. They keep enabled=false and use `status` instead.
     tier: { type: String },
-    onSale: { type: Boolean, default: true },
+    description: { type: String, default: '' },
+    status: { type: String, enum: ['open', 'coming-soon', 'paused', 'sold-out', 'closed'], default: 'open' },
+    opensAt: { type: Date, default: null },
+    // Areas of the site the pass unlocks. Not set = the pass's built-in list.
+    sections: { type: [String], default: undefined },
+    // One promotional offer. Outside its dates the regular price applies by itself.
+    offer: {
+      type: { type: String, enum: ['none', 'percent', 'fixed', 'price'], default: 'none' },
+      value: { type: Number, default: 0 },
+      label: { type: String, default: '' },
+      startsAt: { type: Date, default: null },
+      endsAt: { type: Date, default: null },
+    },
   },
   { timestamps: true },
 );
@@ -431,6 +445,7 @@ const passInviteSchema = new Schema(
     token: { type: String, required: true, unique: true, select: false },
     active: { type: Boolean, default: true },
     expiresAt: { type: Date, default: null },
+    price: { type: Number, default: null }, // special price for this person; null = the pass price
     registrationId: { type: Schema.Types.ObjectId, ref: 'Registration', default: null }, // the one booking made with it
     usedAt: Date,
   },

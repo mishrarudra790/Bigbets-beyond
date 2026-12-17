@@ -10,9 +10,9 @@ import { Alert, Async, Field } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, post, saveBooking } from '../services/api';
-import { Pass, PassCard, RANK, useMyBooking } from '../components/passes';
+import { Pass, PassCard, RANK, STATUS_TEXT, useAutoRefresh, useMyBooking } from '../components/passes';
 import type { Booking, Legal } from '../types';
-import { payNow, rupees } from '../services/payments';
+import { payNow, rupees, withPrice } from '../services/payments';
 
 export const CATEGORIES = ['Senior Professional', 'Founder / Entrepreneur', 'AI Expert / Researcher', 'Student', 'Other'] as const;
 
@@ -35,6 +35,7 @@ export default function Register() {
   const { event } = useEvent();
   const tickets = useFetch<{ paymentsOpen: boolean; passes: Pass[] }>('/passes');
   const mine = useMyBooking();
+  useAutoRefresh(tickets.refresh);
   const legal = useFetch<Legal>('/legal');
   const [consent, setConsent] = useState(NO_CONSENT);
   const [consentTried, setConsentTried] = useState(false);
@@ -61,11 +62,11 @@ export default function Register() {
     setError('');
     setDuplicate(false);
     try {
-      const result = await post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId, ...consentPayload(consent, legal.data!) });
+      const result = await withPrice(ticket?.price, (expectedPrice) => post<Booking & { accessToken: string }>('/registrations', { ...getValues(), ticketId, expectedPrice, ...consentPayload(consent, legal.data!) }));
       saveBooking(result.registrationId, result.accessToken);
       // A paid ticket goes to PayU's secure page; the booking is confirmed once PayU reports success.
       if (result.payment?.status === 'pending') {
-        await payNow(result.registrationId, result.accessToken);
+        await payNow(result.registrationId, result.accessToken, result.payment.amount);
         return;
       }
       // A confirmed booking goes straight to the ticket on the booking page. Anything else keeps the status card.
@@ -83,7 +84,7 @@ export default function Register() {
       }
       setDuplicate(e?.response?.data?.error?.code === 'DUPLICATE_REGISTRATION');
       setError(errorMessage(e));
-      tickets.reload();
+      tickets.refresh();
     } finally {
       setBusy(false);
     }
@@ -104,18 +105,19 @@ export default function Register() {
     setBusy(true);
     setError('');
     try {
-      await post('/passes/upgrade', { tier: t.tier }, { headers: { 'X-Registration-Id': mine!.registrationId, 'X-Access-Token': mine!.token } });
-      await payNow(mine!.registrationId, mine!.token);
+      const { amount } = await withPrice(t.price, (expectedPrice) => post<{ amount: number }>('/passes/upgrade', { tier: t.tier, expectedPrice }, { headers: { 'X-Registration-Id': mine!.registrationId, 'X-Access-Token': mine!.token } }));
+      await payNow(mine!.registrationId, mine!.token, amount);
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);
+      tickets.refresh();
     }
   }
   const upgradable = (t: Pass) => Boolean(mine?.passTier) && RANK.indexOf(t.tier) > RANK.indexOf(mine!.passTier as Pass['tier']);
 
   const cardAction = (t: Pass) => {
     if (mine) return upgradable(t) ? (buyable(t) ? `Upgrade for ${rupees(t.price)}` : 'Upgrades open soon') : 'Included in your booking';
-    if (!t.open) return t.soldOut ? 'Sold out' : 'Booking closed';
+    if (!t.open) return STATUS_TEXT[t.status];
     if (!buyable(t)) return 'Booking opens soon';
     return t.price ? 'Book Your Seat' : 'Register for Free';
   };
@@ -182,7 +184,7 @@ export default function Register() {
               )}
               <div className="flex flex-col-reverse gap-3 sm:col-span-2 sm:flex-row sm:justify-between">
                 <button type="button" className="btn-ghost" onClick={() => go(0)}>Back</button>
-                <button className="btn-primary" disabled={!legal.data || busy}>{busy ? 'Please wait…' : ticket.price ? `Register and pay ${rupees(ticket.price)}` : 'Register for Free'}</button>
+                <button className="btn-primary" disabled={!legal.data || busy || !buyable(ticket)}>{busy ? 'Please wait…' : !ticket.open ? STATUS_TEXT[ticket.status] : ticket.price ? `Register and pay ${rupees(ticket.price)}` : 'Register for Free'}</button>
               </div>
             </form>
           )}

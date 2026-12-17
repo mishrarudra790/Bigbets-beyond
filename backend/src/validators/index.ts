@@ -49,6 +49,8 @@ export const registrationSchema = z.object({
   ticketId: objectId,
   password: z.string().min(8, 'Use at least 8 characters').max(72),
   ...acceptance,
+  // The price the buyer was shown; the server refuses to continue if it has changed.
+  expectedPrice: z.number().min(0).optional(),
 });
 export type RegistrationInput = z.infer<typeof registrationSchema>;
 
@@ -363,13 +365,37 @@ export const invitedRegistrationSchema = registrationSchema
   .omit({ country: true, category: true, ticketId: true, linkedin: true })
   .extend({ companyWebsite: website, linkedin: linkedin.refine(Boolean, 'Enter your LinkedIn profile') });
 
-export const passSchema = z.object({
-  price: z.coerce.number().min(0).max(1_000_000).multipleOf(0.01),
-  benefits: z.array(text(200)).min(1).max(20),
-  capacity: z.coerce.number().int().min(0).max(100000),
-  bookingDeadline: date,
-  onSale: z.boolean(),
-});
+const money = z.coerce.number().min(0).max(1_000_000).multipleOf(0.01);
+const optionalMoment = z.preprocess((v) => (v === '' || v === undefined ? null : v), z.coerce.date().nullable());
+export const passSchema = z
+  .object({
+    name: text(80),
+    description: optionalText(500),
+    price: money,
+    benefits: z.array(text(200)).min(1).max(20),
+    sections: z.array(z.enum(['stage', 'qa', 'experts', 'startups', 'networking', 'awards'])).max(6),
+    status: z.enum(['open', 'coming-soon', 'paused', 'sold-out', 'closed']),
+    opensAt: optionalMoment.default(null),
+    bookingDeadline: date,
+    capacity: z.coerce.number().int().min(0).max(100000),
+    offer: z.object({
+      type: z.enum(['none', 'percent', 'fixed', 'price']),
+      value: money.default(0),
+      label: optionalText(40),
+      startsAt: optionalMoment.default(null),
+      endsAt: optionalMoment.default(null),
+    }),
+  })
+  .superRefine((p, ctx) => {
+    const bad = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: path.split('.'), message });
+    if (p.opensAt && p.opensAt >= p.bookingDeadline) bad('opensAt', 'Booking must open before it closes');
+    const { type, value, startsAt, endsAt } = p.offer;
+    if (type === 'none') return;
+    if (startsAt && endsAt && endsAt <= startsAt) bad('offer.endsAt', 'The offer must end after it starts');
+    if (type === 'percent' && !(value > 0 && value < 100)) bad('offer.value', 'Enter a percentage between 1 and 99');
+    if (type === 'fixed' && !(value > 0 && value < p.price)) bad('offer.value', 'The amount off must be less than the price');
+    if (type === 'price' && !(value > 0 && value < p.price)) bad('offer.value', 'The offer price must be below the regular price');
+  });
 
 const expiry = z.preprocess((v) => (v === '' ? null : v), z.coerce.date().nullable());
 export const passInviteSchema = z.object({
@@ -377,7 +403,8 @@ export const passInviteSchema = z.object({
   name: optionalText(100),
   phone: z.string().trim().max(30).default(''),
   expiresAt: expiry.default(null),
+  price: z.preprocess((v) => (v === '' || v === undefined ? null : v), money.nullable()),
   sendEmail: z.boolean().default(false),
 });
 export const passInviteUpdateSchema = z.object({ active: z.boolean().optional(), expiresAt: expiry.optional() });
-export const upgradeSchema = z.object({ tier: z.enum(['main-stage', 'exhibitor', 'platinum', 'diamond']), companyWebsite: website.optional() });
+export const upgradeSchema = z.object({ tier: z.enum(['main-stage', 'exhibitor', 'platinum', 'diamond']), companyWebsite: website.optional(), expectedPrice: z.number().min(0).optional() });

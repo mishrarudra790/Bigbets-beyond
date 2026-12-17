@@ -84,6 +84,7 @@ api.post('/passes/invite/register', limiter(20), validate(v.invitedRegistrationS
 api.post('/passes/upgrade', limiter(20), validate(v.upgradeSchema), passes.upgrade);
 api.get('/admin/passes', anyAdmin, passes.adminPasses);
 api.put('/admin/passes/:tier', owner, validate(v.passSchema), passes.savePass);
+api.get('/admin/passes/:tier/history', owner, passes.passHistory);
 api.get('/admin/passes/:tier/invites', owner, passes.listInvites);
 api.post('/admin/passes/:tier/invites', owner, validate(v.passInviteSchema), passes.createInvite);
 api.patch('/admin/passes/:tier/invites/:id', owner, id, validate(v.passInviteUpdateSchema), passes.updateInvite);
