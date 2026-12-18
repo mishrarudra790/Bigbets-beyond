@@ -104,7 +104,7 @@ export default function Invite() {
           {mine ? (
             canUpgrade && !unavailable ? (
               <div className="space-y-4">
-                <p className="text-soft">You are signed in with <strong className="text-white">{mine.ticket}</strong>. Upgrade it to this pass; your current pass stays valid until the payment succeeds.</p>
+                <p className="text-soft">You are signed in with <strong className="text-ice">{mine.ticket}</strong>. Upgrade it to this pass; your current pass stays valid until the payment succeeds.</p>
                 <Field label="Company website (optional)"><input className="input" value={values.companyWebsite} onChange={set('companyWebsite')} /></Field>
                 {error && <Alert>{error}</Alert>}
                 <button className="btn-primary w-full" disabled={busy} onClick={upgrade}>{busy ? 'Please wait…' : `Upgrade and pay ${rupees(pass.price)}`}</button>

@@ -289,6 +289,40 @@ export const lobbySectionSchema = z.object({
   status: z.enum(['none', 'live', 'upcoming']).default('none'),
 });
 
+// ---------- Main Stage ----------
+export const mainStageSchema = z.object({
+  enabled: z.boolean(),
+  eyebrow: text(60),
+  heading: text(80),
+  background: uploadedImage,
+  screenTitle: text(40),
+  screenSubtitle: optionalText(120),
+  autoRotate: z.boolean(),
+  intervalSec: z.coerce.number().min(1.5).max(15),
+  direction: z.enum(['rtl', 'ltr']),
+  publishMode: z.enum(['auto', 'manual']),
+  url: lobbyLink,
+  open: z.boolean(),
+  buttonText: text(40),
+});
+export const stageGuestSchema = z.object({
+  name: text(100).optional(),
+  designation: text(120).optional(),
+  organization: text(120).optional(),
+  image: z.union([z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), httpUrl, z.literal('')]).optional(),
+  approved: z.boolean().optional(),
+  hidden: z.boolean().optional(),
+  featured: z.boolean().optional(),
+});
+export const newStageGuestSchema = z.object({
+  name: text(100),
+  designation: text(120),
+  organization: text(120),
+  country: text(80),
+  image: z.union([z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/), httpUrl], { error: 'Upload a photograph' }),
+});
+export const stageOrderSchema = z.object({ ids: z.array(objectId).min(1).max(500) });
+
 export const lobbyNewsSchema = z.object({
   title: text(40),
   enabled: z.boolean(),
@@ -408,3 +442,87 @@ export const passInviteSchema = z.object({
 });
 export const passInviteUpdateSchema = z.object({ active: z.boolean().optional(), expiresAt: expiry.optional() });
 export const upgradeSchema = z.object({ tier: z.enum(['main-stage', 'exhibitor', 'platinum', 'diamond']), companyWebsite: website.optional(), expectedPrice: z.number().min(0).optional() });
+
+// ---------- Sponsors, advertisements and homepage ----------
+const uploadPath = z.string().regex(/^\/api\/uploads\/[a-f0-9]{24}$/);
+const adMedia = z.union([uploadPath, z.literal('')]).default('');
+const approvedVideoHost = /^https:\/\/(www\.)?(youtube\.com\/(watch\?v=|embed\/)|youtu\.be\/|vimeo\.com\/(video\/)?)[\w\-?=&%/.]+$/i;
+const videoLink = z.union([uploadPath, z.string().trim().max(500).url().refine((u) => /^https:\/\/\S+\.(mp4|webm|ogg|mov)(\?\S*)?$/i.test(u) || approvedVideoHost.test(u), 'Use a direct https link to an .mp4 or .webm file, or a YouTube or Vimeo link'), z.literal('')]).default('');
+const optionalDate = z.union([z.coerce.date(), z.null(), z.literal('')]).transform((v) => (v === '' || v === null ? null : v)).default(null);
+
+export const sponsorSchema = z.object({
+  name: text(100),
+  company: optionalText(500),
+  logo: adMedia,
+  website: z.union([safeHttps, z.literal('')]).default(''),
+  contactEmail: z.union([email, z.literal('')]).default(''),
+  tier: z.string().trim().regex(/^[a-z0-9-]{2,60}$/).default('community-partner'),
+  active: z.boolean().default(true),
+  order: z.coerce.number().int().min(0).max(9999).default(0),
+  startsAt: optionalDate,
+  endsAt: optionalDate,
+  paymentStatus: z.enum(['pending', 'paid', 'complimentary', 'refunded']).default('pending'),
+  paymentAmount: z.coerce.number().min(0).max(100000000).default(0),
+  paymentRef: optionalText(100),
+  registrationRef: optionalText(40),
+  placements: z.array(z.enum(['presenting', 'stage-left', 'stage-right', 'banner', 'rooms', 'startup-zone', 'ticker', 'partners', 'footer', 'startup-fair', 'small-room', 'guest-rooms', 'session-break', 'awards', 'agenda', 'booking'])).max(20).default([]),
+  notes: optionalText(1000),
+}).superRefine((s, ctx) => {
+  if (s.startsAt && s.endsAt && s.endsAt <= s.startsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end must be after the start' });
+});
+export const sponsorCategorySchema = z.object({ name: text(60, 2) });
+
+export const adSchema = z.object({
+  name: optionalText(120),
+  format: z.enum(['image', 'gif', 'video', 'external-video', 'card', 'text', 'offer', 'ticker']).default('image'),
+  placement: z.enum(['presenting', 'stage-left', 'stage-right', 'banner', 'rooms', 'startup-zone', 'ticker', 'partners', 'footer', 'startup-fair', 'small-room', 'guest-rooms', 'session-break', 'awards', 'agenda', 'booking']),
+  sponsorId: objectId,
+  title: optionalText(150),
+  description: optionalText(400),
+  image: adMedia,
+  mobileImage: adMedia,
+  video: videoLink,
+  thumbnail: adMedia,
+  videoDurationSec: z.coerce.number().min(0).max(3600).default(0),
+  autoplay: z.boolean().default(true),
+  muted: z.boolean().default(true),
+  approval: z.enum(['pending', 'approved', 'rejected']).default('approved'),
+  linkUrl: z.union([safeHttps, z.literal('')]).default(''),
+  buttonText: optionalText(30),
+  durationSec: z.coerce.number().min(0).max(120).default(0),
+  priority: z.coerce.number().int().min(0).max(100).default(0),
+  order: z.coerce.number().int().min(0).max(9999).default(0),
+  startsAt: optionalDate,
+  endsAt: optionalDate,
+  active: z.boolean().default(true),
+  publishMode: z.enum(['auto', 'manual']).default('auto'),
+  roomId: nullableId.default(null),
+}).superRefine((a, ctx) => {
+  if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end must be after the start' });
+});
+export const adActionSchema = z.object({ action: z.enum(['publish', 'pause', 'resume', 'approve', 'reject']) });
+export const adPlacementSchema = z.object({ rotationSec: z.coerce.number().min(0).max(120), enabled: z.boolean() });
+export const adEventsSchema = z.object({
+  viewer: z.string().regex(/^[a-f0-9]{16,32}$/),
+  events: z.array(z.object({ adId: objectId, type: z.enum(['impression', 'click', 'video_start', 'video_complete']) })).min(1).max(60),
+});
+
+const homepageLink = z.string().trim().max(300).refine((u) => /^\/(?![\/\\])[^\s\\]*$/.test(u) || /^https:\/\/[^\s/]+\S*$/i.test(u), 'Use a page on this site, such as /register, or a full https:// address');
+export const HOME_SECTIONS = ['presenting', 'stage', 'banner', 'lobby', 'ticker', 'partners', 'featured', 'about', 'speakers', 'agenda', 'rooms', 'faqs', 'contact'] as const;
+export const homepageSchema = z.object({
+  hero: z.object({
+    kicker: text(60),
+    subKicker: optionalText(80),
+    line1: text(60),
+    line2: optionalText(60),
+    description: optionalText(300),
+    registerText: text(30),
+    registerUrl: homepageLink,
+    exploreText: text(30),
+    exploreUrl: homepageLink,
+    countdownLabel: text(60),
+    animation: z.boolean(),
+  }),
+  sections: z.array(z.object({ key: z.enum(HOME_SECTIONS), visible: z.boolean() })).max(HOME_SECTIONS.length)
+    .refine((s) => new Set(s.map((x) => x.key)).size === s.length, 'A section is listed twice'),
+});

@@ -162,7 +162,7 @@ function PaidRegistration({ enabled, onChanged }: { enabled: boolean; onChanged:
       <Alert tone="info">When this is on, any ticket with a price above 0 is paid through PayU's checkout and the seat is confirmed only after PayU reports success. Free tickets stay free. Before turning it on: publish your refund policy with payment terms (Policies tab, Cancellation & Refund), set ticket prices, and make sure the PayU key and salt are set on the server.</Alert>
       {!enabled && (
         <label className="flex gap-3 text-sm">
-          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#00D9FF]" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
+          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#2057A6]" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
           The payment gateway has been approved, and our refund policy and payment terms are final.
         </label>
       )}

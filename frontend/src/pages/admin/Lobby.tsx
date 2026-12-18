@@ -52,7 +52,7 @@ function useDraft<T>(key: string) {
 function Actions({ busy, changed, notice, save, children }: { busy: boolean; changed: boolean; notice: Notice; save: (publish: boolean) => void; children?: ReactNode }) {
   return (
     <div className="space-y-3">
-      {changed && <p className="text-xs text-amber-300">The version below is not published yet.</p>}
+      {changed && <p className="text-xs text-amber-700">The version below is not published yet.</p>}
       {notice && <Alert tone={notice.tone === 'success' ? 'success' : undefined}>{notice.text}</Alert>}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-ghost" disabled={busy} onClick={() => save(false)}>Save draft</button>
@@ -81,15 +81,15 @@ function ImagePicker({ value, onChange }: { value: string; onChange: (url: strin
       <p className="label">Background image</p>
       {value && <img src={assetUrl(value)} alt="" className="mb-2 h-20 rounded-lg object-cover" />}
       <input type="file" aria-label="Upload background image" accept="image/jpeg,image/png,image/webp" className="block w-full text-sm" onChange={(e) => upload(e.target.files?.[0])} />
-      <p className="mt-1 text-xs text-white/45">PNG, JPG or WEBP, up to 5 MB. A wide image (about 1600 × 700) works best.</p>
+      <p className="mt-1 text-xs text-soft">PNG, JPG or WEBP, up to 5 MB. A wide image (about 1600 × 700) works best.</p>
       {value && <button type="button" className="btn-sm mt-2" onClick={() => onChange('')}>Remove image</button>}
-      {error && <p className="mt-1 text-xs text-red-300">{error}</p>}
+      {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
     </div>
   );
 }
 
 const Toggle = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) => (
-  <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#00D9FF]" checked={checked} onChange={(e) => onChange(e.target.checked)} /><span>{label}</span></label>
+  <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-[#2057A6]" checked={checked} onChange={(e) => onChange(e.target.checked)} /><span>{label}</span></label>
 );
 
 function SectionEditor({ kind }: { kind: LobbyKey }) {
@@ -200,7 +200,7 @@ function NewsEditor() {
       <div className="glass space-y-4 p-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Label"><input className="input" maxLength={40} value={draft.title} onChange={(e) => set({ title: e.target.value })} /></Field>
-          <Field label={`Scrolling speed: ${draft.speed}`} hint="Higher is faster."><input type="range" min={20} max={200} step={5} className="w-full accent-[#00D9FF]" value={draft.speed} onChange={(e) => set({ speed: Number(e.target.value) })} /></Field>
+          <Field label={`Scrolling speed: ${draft.speed}`} hint="Higher is faster."><input type="range" min={20} max={200} step={5} className="w-full accent-[#2057A6]" value={draft.speed} onChange={(e) => set({ speed: Number(e.target.value) })} /></Field>
         </div>
         <Toggle label="Show the news ticker on the homepage" checked={draft.enabled} onChange={(enabled) => set({ enabled })} />
       </div>

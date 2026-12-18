@@ -14,12 +14,12 @@ export function Bars({ title, items, empty }: { title: string; items: { label: s
   return (
     <section className="glass p-5">
       <h2 className="mb-4 font-semibold">{title}</h2>
-      {items.length === 0 && <p className="text-sm text-white/50">{empty}</p>}
+      {items.length === 0 && <p className="text-sm text-soft">{empty}</p>}
       <ul className="space-y-3">
         {items.map((i) => (
           <li key={i.label}>
-            <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate">{i.label}</span><span className="shrink-0 text-white/50">{i.text}</span></div>
-            <div className="h-1.5 rounded bg-white/10"><div className="h-full rounded bg-spectrum" style={{ width: `${i.max ? Math.min(100, (i.value / i.max) * 100) : 0}%` }} /></div>
+            <div className="mb-1 flex justify-between gap-3 text-sm"><span className="truncate">{i.label}</span><span className="shrink-0 text-soft">{i.text}</span></div>
+            <div className="h-1.5 rounded bg-ice/[0.07]"><div className="h-full rounded bg-spectrum" style={{ width: `${i.max ? Math.min(100, (i.value / i.max) * 100) : 0}%` }} /></div>
           </li>
         ))}
       </ul>
@@ -45,7 +45,7 @@ export default function Overview() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-3">
           {cards.map(([name, value]) => (
             <div key={name} className="glass p-4">
-              <p className="text-xs text-white/50">{name}</p>
+              <p className="text-xs text-soft">{name}</p>
               <p className="mt-1 break-words font-display text-2xl font-semibold">{value}</p>
             </div>
           ))}

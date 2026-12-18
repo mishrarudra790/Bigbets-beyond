@@ -35,7 +35,7 @@ export default function ConsentManager({ booking, token, onSaved }: { booking: B
   const button = <button type="button" className="btn-primary w-full" disabled={busy} onClick={save}>{busy ? 'Saving…' : required ? 'Accept and continue' : 'Save preferences'}</button>;
 
   return (
-    <div className="space-y-3 border-t border-white/10 pt-5">
+    <div className="space-y-3 border-t border-line/60 pt-5">
       {required ? (
         <Async loading={legal.loading} error={legal.error} retry={legal.reload} empty={legal.data ? false : undefined}>
           <Alert tone="info">Please review and accept the current policies before joining rooms or tables.</Alert>

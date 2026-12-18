@@ -11,6 +11,9 @@ import * as lobby from '../controllers/lobby';
 import * as experience from '../controllers/experience';
 import * as passes from '../controllers/passes';
 import * as guests from '../controllers/guests';
+import * as mainStage from '../controllers/mainStage';
+import * as ads from '../controllers/ads';
+import * as homepage from '../controllers/homepage';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
@@ -76,6 +79,43 @@ api.delete('/admin/lobby/rooms/:id', owner, id, lobby.deleteRoom);
 api.post('/admin/lobby/image', owner, uploadBanner.single('image'), content.uploadImage);
 api.get('/admin/lobby/:key', owner, lobby.getSection);
 api.put('/admin/lobby/:key', owner, lobby.saveSection);
+
+// Main Stage auditorium and Elite Guest gallery. The gallery is public; entering is checked on the server.
+api.get('/main-stage', limiter(600), mainStage.getMainStage);
+api.post('/main-stage/enter', limiter(120), mainStage.enterMainStage);
+api.get('/admin/main-stage', owner, mainStage.adminGetStage);
+api.put('/admin/main-stage', owner, mainStage.adminSaveStage);
+api.post('/admin/main-stage/image', owner, uploadBanner.single('image'), content.uploadImage);
+api.get('/admin/main-stage/guests', owner, mainStage.adminGuests);
+api.post('/admin/main-stage/guests', owner, validate(v.newStageGuestSchema), mainStage.adminAddGuest);
+api.put('/admin/main-stage/guests/order', owner, validate(v.stageOrderSchema), mainStage.adminOrderGuests);
+api.patch('/admin/main-stage/guests/:id', owner, id, validate(v.stageGuestSchema), mainStage.adminUpdateGuest);
+
+// Homepage wording and section order, and sponsor advertisements. Management is for the Super Admin only.
+api.get('/homepage', limiter(600), homepage.getHomepage);
+api.get('/admin/homepage', owner, homepage.adminGetHomepage);
+api.put('/admin/homepage', owner, homepage.adminSaveHomepage);
+api.get('/ads', limiter(600), ads.publicAds);
+api.post('/ads/events', limiter(300), validate(v.adEventsSchema), ads.trackAds);
+api.get('/admin/ads/meta', owner, ads.adMeta);
+api.put('/admin/ads/placements/:key', owner, validate(v.adPlacementSchema), ads.savePlacement);
+api.post('/admin/ads/media', owner, uploadBanner.single('file'), ads.uploadAdMedia);
+api.get('/admin/ads/analytics', owner, ads.analytics);
+api.get('/admin/ads/report', owner, ads.report);
+api.get('/admin/ads', owner, ads.listAds);
+api.post('/admin/ads', owner, validate(v.adSchema), ads.createAd);
+api.put('/admin/ads/:id', owner, id, validate(v.adSchema), ads.updateAd);
+api.post('/admin/ads/:id/action', owner, id, validate(v.adActionSchema), ads.adAction);
+api.delete('/admin/ads/:id', owner, id, ads.deleteAd);
+api.get('/admin/ads/history', owner, ads.adHistory);
+api.post('/admin/ads/:id/duplicate', owner, id, ads.duplicateAd);
+api.get('/admin/sponsor-categories', owner, ads.listCategories);
+api.post('/admin/sponsor-categories', owner, validate(v.sponsorCategorySchema), ads.createCategory);
+api.delete('/admin/sponsor-categories/:key', owner, ads.deleteCategory);
+api.get('/admin/sponsors', owner, ads.listSponsors);
+api.post('/admin/sponsors', owner, validate(v.sponsorSchema), ads.createSponsor);
+api.put('/admin/sponsors/:id', owner, id, validate(v.sponsorSchema), ads.updateSponsor);
+api.delete('/admin/sponsors/:id', owner, id, ads.deleteSponsor);
 
 // Ticket passes. Private ones are reachable only with an invitation.
 api.get('/passes', limiter(300), passes.publicPasses);

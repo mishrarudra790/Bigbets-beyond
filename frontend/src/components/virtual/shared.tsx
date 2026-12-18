@@ -60,9 +60,9 @@ export const when = (iso: string) => `${new Intl.DateTimeFormat('en-GB', { weekd
 export const range = (a: string, b: string) => `${shortDay(a)}, ${timeRange(a, b)}`;
 
 const PILL: Record<string, string> = {
-  live: 'border-red-400/50 bg-red-500/15 text-red-200', open: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200',
-  upcoming: 'border-violet-400/40 bg-violet-500/10 text-violet-200', full: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
-  closed: 'border-white/20 bg-white/5 text-soft', completed: 'border-white/20 bg-white/5 text-soft', draft: 'border-white/20 bg-white/5 text-soft',
+  live: 'border-red-400/50 bg-red-500/15 text-red-700', open: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-700',
+  upcoming: 'border-violet-400/40 bg-violet-500/10 text-violet-200', full: 'border-amber-400/40 bg-amber-500/10 text-amber-700',
+  closed: 'border-line/80 bg-ice/[0.04] text-soft', completed: 'border-line/80 bg-ice/[0.04] text-soft', draft: 'border-line/80 bg-ice/[0.04] text-soft',
 };
 export const StatusPill = ({ value }: { value: string }) => (
   <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold capitalize ${PILL[value] ?? PILL.closed}`}>

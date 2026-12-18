@@ -13,7 +13,7 @@ function Category({ id, title, link, children }: { id: string; title: string; li
   return (
     <div className="mt-14 first:mt-0" aria-labelledby={id} role="group">
       <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <h3 id={id} className="font-display text-xl font-semibold text-white sm:text-2xl">{title}</h3>
+        <h3 id={id} className="font-display text-xl font-semibold text-ice sm:text-2xl">{title}</h3>
         <Link to={link.to} className="py-1 text-sm font-semibold text-neon hover:underline">{link.label} <span aria-hidden>→</span></Link>
       </Reveal>
       {children}
@@ -27,9 +27,9 @@ const Skeleton = () => (
   <ul className={grid} role="status" aria-label="Loading">
     {Array.from({ length: SHOWN }, (_, i) => (
       <li key={i} className={`feature-card animate-pulse p-6 motion-reduce:animate-none ${i === 2 ? 'hidden lg:block' : ''}`}>
-        <div className="mb-5 aspect-[4/3] rounded-xl bg-white/5" />
-        <div className="mb-3 h-5 w-2/3 rounded bg-white/10" />
-        <div className="h-4 w-1/2 rounded bg-white/5" />
+        <div className="mb-5 aspect-[4/3] rounded-xl bg-ice/[0.04]" />
+        <div className="mb-3 h-5 w-2/3 rounded bg-ice/[0.07]" />
+        <div className="h-4 w-1/2 rounded bg-ice/[0.04]" />
       </li>
     ))}
   </ul>
@@ -41,7 +41,7 @@ function Remote({ state, empty, children }: { state: { loading: boolean; error: 
     return <Alert>{state.error} <button type="button" className="ml-2 underline" onClick={() => state.reload()}>Retry</button></Alert>;
   }
   if (state.loading && !state.data) return <Skeleton />;
-  if (!state.data?.length) return <p className="feature-card px-6 py-10 text-center text-sm text-[#AAB5CC]">{empty}</p>;
+  if (!state.data?.length) return <p className="feature-card px-6 py-10 text-center text-sm text-soft">{empty}</p>;
   return <ul className={grid}>{children}</ul>;
 }
 
@@ -50,13 +50,13 @@ export default function Featured() {
   const speakers = useFetch<Speaker[]>('/speakers');
 
   return (
-    <section id="featured" aria-labelledby="featured-title" className="section relative overflow-hidden bg-[#080D1B]">
-      <div aria-hidden className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-[#7B35FF]/15 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -right-40 bottom-40 h-96 w-96 rounded-full bg-[#087BFF]/15 blur-3xl" />
+    <section id="featured" aria-labelledby="featured-title" className="section section-alt relative overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-neon/[0.05] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-40 bottom-40 h-96 w-96 rounded-full bg-line/30 blur-3xl" />
       <div className="container-x relative">
         <Reveal className="mx-auto mb-12 max-w-2xl text-center">
           <h2 id="featured-title" className="h-section">FEATURED AT <span className="feature-title">BEYOND</span></h2>
-          <p className="mt-4 text-[#AAB5CC] sm:text-lg">Meet the minds, ideas, and experiences shaping the future of AI.</p>
+          <p className="mt-4 text-soft sm:text-lg">Meet the minds, ideas, and experiences shaping the future of AI.</p>
         </Reveal>
 
         <Category id="featured-speakers" title="Elite Guests & Speakers" link={{ to: '/#speakers', label: 'View all guests' }}>
@@ -73,7 +73,7 @@ export default function Featured() {
           {partners.length ? (
             <ul className={grid}>{partners.map((p, i) => <PartnerCard key={`${p.name}-${i}`} partner={p} index={i} />)}</ul>
           ) : (
-            <p className="feature-card px-6 py-10 text-center text-sm text-[#AAB5CC]">Partners will be announced soon.</p>
+            <p className="feature-card px-6 py-10 text-center text-sm text-soft">Partners will be announced soon.</p>
           )}
         </Category>
       </div>

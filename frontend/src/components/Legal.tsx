@@ -55,8 +55,8 @@ export const OPTIONAL_CONSENTS = [
 
 export function Check({ checked, onChange, title, invalid, children }: { checked: boolean; onChange: (v: boolean) => void; title: string; invalid?: boolean; children: ReactNode }) {
   return (
-    <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition hover:border-neon/60 ${invalid ? 'border-red-400/60' : 'border-white/10'}`}>
-      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#00D9FF]" checked={checked} aria-invalid={invalid} onChange={(e) => onChange(e.target.checked)} />
+    <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition hover:border-neon/60 ${invalid ? 'border-red-400/60' : 'border-line/60'}`}>
+      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#2057A6]" checked={checked} aria-invalid={invalid} onChange={(e) => onChange(e.target.checked)} />
       <span className="min-w-0 text-sm">
         <span className="block font-semibold">{title}</span>
         <span className="block text-soft">{children}</span>
@@ -81,8 +81,8 @@ export function ConsentSection({ legal, values, onChange, showErrors }: { legal:
   return (
     <fieldset className="space-y-3 rounded-2xl border border-purple2/30 bg-navy/40 p-4 sm:p-5">
       <legend className="px-2 font-display text-lg font-semibold">Terms &amp; Conditions and Consent</legend>
-      <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition hover:border-neon/60 ${missing ? 'border-red-400/60' : 'border-white/10'}`}>
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#00D9FF]" checked={checked} aria-invalid={missing} onChange={(e) => agree(e.target.checked)} />
+      <label className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition hover:border-neon/60 ${missing ? 'border-red-400/60' : 'border-line/60'}`}>
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#2057A6]" checked={checked} aria-invalid={missing} onChange={(e) => agree(e.target.checked)} />
         <span className="min-w-0 text-sm">
           <span className="block font-semibold">I agree to all of the following <span aria-hidden>*</span></span>
           <ul className="mt-2 list-disc space-y-1.5 pl-5 text-soft">

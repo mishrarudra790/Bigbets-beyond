@@ -114,7 +114,7 @@ export default function RoomSession({ roomId, onExit }: { roomId: string; onExit
 
       <div className="grid gap-4 lg:grid-cols-[1.7fr_1fr]">
         <div>
-          <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
+          <div className="relative aspect-video overflow-hidden rounded-2xl border border-line/60 bg-black">
             {meeting?.embed ? (
               <iframe title={`${room.name} video room`} src={meeting.url} className="absolute inset-0 h-full w-full" allow={allow} allowFullScreen />
             ) : meeting ? (
@@ -149,7 +149,7 @@ export default function RoomSession({ roomId, onExit }: { roomId: string; onExit
             <h3 className="mb-3 flex items-center justify-between text-sm font-semibold uppercase tracking-wider text-soft"><span>Participants</span><StatusPill value={room.state} /></h3>
             <p className="mb-2 text-xs text-soft">{room.participantCount} of {room.capacity} seats taken</p>
             <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
-              {s.participants?.map((p) => <li key={p._id} className="flex items-center justify-between gap-2"><span className="truncate">{p.name}{p.you && <span className="text-soft"> (you)</span>}</span>{p.handRaised && <span title="Hand raised" className="text-amber-300"><Icon d={ICONS.hand} /></span>}</li>)}
+              {s.participants?.map((p) => <li key={p._id} className="flex items-center justify-between gap-2"><span className="truncate">{p.name}{p.you && <span className="text-soft"> (you)</span>}</span>{p.handRaised && <span title="Hand raised" className="text-amber-700"><Icon d={ICONS.hand} /></span>}</li>)}
             </ul>
           </section>
 
@@ -158,7 +158,7 @@ export default function RoomSession({ roomId, onExit }: { roomId: string; onExit
               <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-soft">Room chat</h3>
               <div className="flex-1 space-y-2 overflow-y-auto pr-1 text-sm" role="log" aria-live="polite">
                 {messages.length === 0 && <p className="text-soft">No messages yet. Say hello.</p>}
-                {messages.map((m) => <p key={m._id} className={m.you ? 'text-right' : ''}><span className="block text-[11px] text-soft">{m.you ? 'You' : m.name}</span><span className={`inline-block max-w-[90%] break-words rounded-xl px-3 py-1.5 ${m.you ? 'bg-electric/30' : 'bg-white/10'}`}>{m.text}</span></p>)}
+                {messages.map((m) => <p key={m._id} className={m.you ? 'text-right' : ''}><span className="block text-[11px] text-soft">{m.you ? 'You' : m.name}</span><span className={`inline-block max-w-[90%] break-words rounded-xl px-3 py-1.5 ${m.you ? 'bg-electric/30' : 'bg-ice/[0.07]'}`}>{m.text}</span></p>)}
                 <div ref={logEnd} />
               </div>
               <form onSubmit={send} className="mt-2 flex gap-2">

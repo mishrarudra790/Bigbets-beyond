@@ -2,37 +2,73 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------------------------------------------------------------------------
+   Theme: Warm Champagne Ivory & Royal Blue.
+   Every colour on the site comes from these variables (see tailwind.config.js),
+   so the palette is changed here and nowhere else. Values are "R G B".
+   --------------------------------------------------------------------------- */
+:root {
+  --c-bg: 242 232 221;            /* #F2E8DD  Warm Champagne Ivory — page background */
+  --c-card: 250 247 242;          /* #FAF7F2  Soft Ivory — cards, panels, pop-ups */
+  --c-ink: 22 50 92;              /* #16325C  Deep Navy Blue — headings and body text */
+  --c-accent: 33 90 197;          /* #215AC5  Royal Blue — highlighted headings, links */
+  --c-primary: 32 87 166;         /* #2057A6  Royal Blue — primary buttons */
+  --c-primary-hover: 22 63 128;   /* #163F80  Deep Royal Blue — button hover */
+  --c-on-primary: 255 255 255;    /* #FFFFFF  button text */
+  --c-muted: 83 101 129;          /* #536581  Muted Blue Grey — secondary text */
+  --c-line: 216 189 165;          /* #D8BDA5  Soft Champagne — borders and dividers */
+  --shadow-soft: 0 1px 2px rgba(22, 50, 92, 0.04), 0 8px 24px -12px rgba(22, 50, 92, 0.14);
+  --shadow-lift: 0 2px 4px rgba(22, 50, 92, 0.05), 0 18px 40px -18px rgba(22, 50, 92, 0.24);
+}
+
+/* The digital ticket keeps its original dark design: restore the previous palette inside it. */
+.ticket {
+  --c-bg: 8 13 28;
+  --c-card: 17 26 46;
+  --c-ink: 244 246 255;
+  --c-accent: 0 217 255;
+  --c-primary: 8 123 255;
+  --c-primary-hover: 123 44 255;
+  --c-muted: 170 182 204;
+  --c-line: 255 255 255;
+  color: rgb(var(--c-ink));
+}
+.ticket .text-gradient { background-image: linear-gradient(90deg, #a56bff, #3a9bff 55%, #00d9ff); }
+
 @layer base {
-  html { scroll-behavior: smooth; color-scheme: dark; }
+  html { scroll-behavior: smooth; color-scheme: light; }
   body { @apply bg-navy font-sans text-ice antialiased; }
   h1, h2, h3, h4 { @apply font-display; }
   section[id] { scroll-margin-top: 4.5rem; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-neon; }
-  ::selection { @apply bg-purple2 text-white; }
+  ::selection { @apply bg-electric text-white; }
 }
 
 @layer components {
   .container-x { @apply mx-auto w-full max-w-6xl px-4 sm:px-6 min-[1440px]:max-w-7xl; }
-  /* Dark glass with a faint gradient border. */
+  /* Soft ivory card with a champagne border. */
   .glass {
-    @apply rounded-2xl border border-transparent backdrop-blur-md;
-    background: linear-gradient(rgba(17, 26, 46, 0.82), rgba(17, 26, 46, 0.82)) padding-box,
-      linear-gradient(135deg, rgba(123, 44, 255, 0.45), rgba(170, 182, 204, 0.1) 45%, rgba(0, 217, 255, 0.35)) border-box;
+    @apply rounded-2xl border border-line/70 bg-slate2;
+    box-shadow: var(--shadow-soft);
   }
-  .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_40px_-16px_rgba(123,44,255,0.55)]; }
+  .card-hover { @apply transition duration-300 hover:-translate-y-1 hover:border-line; }
+  .card-hover:hover { box-shadow: var(--shadow-lift); }
   .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-center text-sm font-semibold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-brand text-white shadow-[0_8px_24px_-10px_rgba(8,123,255,0.8)] hover:brightness-110 hover:shadow-[0_10px_30px_-8px_rgba(123,44,255,0.85)]; }
-  .btn-ghost { @apply btn border border-soft/30 bg-white/[0.02] text-ice hover:border-neon hover:text-neon; }
-  .btn-sm { @apply inline-flex min-h-[36px] items-center justify-center rounded-lg border border-soft/25 px-3 text-xs font-medium transition hover:border-neon hover:text-neon disabled:opacity-40; }
-  .input { @apply min-h-[44px] w-full rounded-xl border border-soft/25 bg-navy/80 px-3 py-2 text-base text-ice transition placeholder:text-soft/60 focus:border-neon focus:outline-none focus:ring-2 focus:ring-neon/25 sm:text-sm; }
+  .btn-primary { @apply btn bg-electric text-white shadow-[0_6px_18px_-10px_rgba(32,87,166,0.7)] hover:bg-purple2 disabled:hover:bg-electric; }
+  .btn-ghost { @apply btn border border-line bg-slate2/70 text-ice hover:border-neon hover:text-neon; }
+  .btn-sm { @apply inline-flex min-h-[36px] items-center justify-center rounded-lg border border-line bg-slate2/70 px-3 text-xs font-medium text-ice transition hover:border-neon hover:text-neon disabled:opacity-40; }
+  .input { @apply min-h-[44px] w-full rounded-xl border border-line bg-slate2 px-3 py-2 text-base text-ice transition placeholder:text-soft/70 focus:border-neon focus:outline-none focus:ring-2 focus:ring-neon/20 sm:text-sm; }
   .label { @apply mb-1.5 block text-sm font-medium text-soft; }
   .eyebrow { @apply mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-neon; }
-  .h-section { @apply text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-[2.75rem]; }
-  .text-gradient { @apply bg-clip-text text-transparent; background-image: linear-gradient(90deg, #a56bff, #3a9bff 55%, #00d9ff); }
-  /* Soft brand lighting behind a page or section. */
-  .aurora { background-image: radial-gradient(ellipse at 85% 0%, rgba(123, 44, 255, 0.22), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(8, 123, 255, 0.18), transparent 55%); }
-  .section { @apply border-t border-white/5 py-16 sm:py-20 lg:py-24; }
-  .section-alt { @apply bg-slate2/40; }
+  .h-section { @apply text-3xl font-bold leading-tight tracking-tight text-ice sm:text-4xl lg:text-[2.75rem]; }
+  /* Highlighted words in headings: solid royal blue (no neon gradient). */
+  .text-gradient { @apply text-neon; }
+  /* Very soft warm lighting behind a page or section. */
+  .aurora { background-image: radial-gradient(ellipse at 85% 0%, rgba(33, 90, 197, 0.06), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(216, 189, 165, 0.35), transparent 55%); }
+  .section { @apply border-t border-line/60 py-16 sm:py-20 lg:py-24; }
+  .section-alt { @apply bg-slate2/50; }
+  /* Native selects, menus and dropdown lists */
+  select option { background-color: rgb(var(--c-card)); color: rgb(var(--c-ink)); }
 }
 
 @keyframes orbit { to { transform: rotate(360deg); } }
@@ -50,35 +86,22 @@
 /* "Featured at BEYOND" cards */
 .feature-card {
   border-radius: 18px;
-  border: 1px solid transparent;
-  background: linear-gradient(rgba(17, 26, 48, 0.86), rgba(17, 26, 48, 0.86)) padding-box,
-    linear-gradient(150deg, rgba(123, 53, 255, 0.35), rgba(170, 181, 204, 0.1) 50%, rgba(8, 123, 255, 0.3)) border-box;
-  box-shadow: 0 18px 44px -28px rgba(123, 53, 255, 0.55);
-  backdrop-filter: blur(12px);
-  transition: transform 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+  border: 1px solid rgb(var(--c-line) / 0.7);
+  background: rgb(var(--c-card));
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
 }
 .feature-card:is(article):hover,
 .feature-card:is(article):focus-within {
   transform: translateY(-6px);
-  background: linear-gradient(rgba(17, 26, 48, 0.9), rgba(17, 26, 48, 0.9)) padding-box,
-    linear-gradient(150deg, #7b35ff, #087bff 55%, #00d9ff) border-box;
-  box-shadow: 0 24px 54px -22px rgba(123, 53, 255, 0.75), 0 0 28px -10px rgba(8, 123, 255, 0.65);
+  border-color: rgb(var(--c-accent) / 0.45);
+  box-shadow: var(--shadow-lift);
 }
-.feature-bar,
-.feature-title {
-  background-image: linear-gradient(90deg, #9a63ff, #2f93ff, #00d9ff, #2f93ff, #9a63ff);
-  background-size: 200% 100%;
-  animation: feature-shift 9s linear infinite;
-}
-.feature-title {
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
+.feature-bar { background-image: linear-gradient(90deg, rgb(var(--c-accent)), rgb(var(--c-primary-hover))); }
+.feature-title { color: rgb(var(--c-ink)); }
 @keyframes feature-shift { to { background-position: -200% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .feature-bar, .feature-title { animation: none; }
   .feature-card, .feature-card:is(article):hover, .feature-card:is(article):focus-within { transform: none; }
   .feature-card img { transition: none; transform: none; }
 }
@@ -156,3 +179,48 @@
   .ticker-track { animation: none; }
   .ticker-copy { display: none; }
 }
+
+/* ---------------------------------------------------------------------------
+   Main Stage: LED screen and guest cards (the auditorium itself is a photograph).
+   --------------------------------------------------------------------------- */
+/* The curved LED screen in a metallic frame. */
+.stage-screen-frame {
+  padding: 6px;
+  border-radius: 50% / 9%;
+  background: linear-gradient(135deg, #fbf3e6, #c9a77f 22%, #f4e6cf 45%, #a8835c 70%, #f6ead6);
+  box-shadow: 0 30px 60px -28px rgba(22, 50, 92, 0.55), 0 0 0 1px rgba(122, 92, 64, 0.25);
+}
+.stage-screen {
+  position: relative; overflow: hidden;
+  border-radius: 50% / 9%;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 60% 70% at 50% 45%, #2b66cc 0%, #1d4a96 35%, #16325c 70%, #0c1b36 100%);
+  /* Darker edges read as a screen that curves away. */
+  box-shadow: inset 60px 0 50px -30px rgba(5, 12, 28, 0.75), inset -60px 0 50px -30px rgba(5, 12, 28, 0.75), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.stage-screen-title { text-shadow: 0 0 18px rgba(120, 170, 255, 0.55), 0 2px 0 rgba(10, 25, 50, 0.5); }
+
+/* Guest portrait cards. */
+.stage-card {
+  border-radius: 18px;
+  padding: 5px;
+  background: linear-gradient(145deg, #fbf4e8, #d9bd98 40%, #f5e9d6 70%, #c8a57d);
+  box-shadow: 0 18px 36px -18px rgba(22, 50, 92, 0.55);
+  transition: box-shadow 0.3s ease;
+}
+.stage-card-centre { box-shadow: 0 26px 50px -18px rgba(22, 50, 92, 0.7), 0 0 0 3px rgba(32, 87, 166, 0.85); }
+.stage-card img { -webkit-user-drag: none; }
+.stage-arrow {
+  display: inline-flex; height: 44px; width: 44px; align-items: center; justify-content: center;
+  border-radius: 9999px; border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-card));
+  color: rgb(var(--c-ink)); box-shadow: var(--shadow-soft); transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.stage-arrow:hover { background: rgb(var(--c-primary)); border-color: rgb(var(--c-primary)); color: #fff; }
+
+
+/* Advertisement slots fade in when the ad changes. */
+@keyframes ad-fade { from { opacity: 0; } to { opacity: 1; } }
+.ad-fade { animation: ad-fade 0.6s ease both; }
+@media (prefers-reduced-motion: reduce) { .ad-fade { animation: none; } }

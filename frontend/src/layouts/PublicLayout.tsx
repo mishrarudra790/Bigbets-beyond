@@ -1,6 +1,8 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { AdSlot } from '../components/ads/AdView';
+import { AdsProvider } from '../components/ads/AdsProvider';
 import AccountMenu from '../components/invite/AccountMenu';
 import InviteButton from '../components/invite/InviteButton';
 import InviteModal from '../components/invite/InviteModal';
@@ -17,8 +19,8 @@ const Logo = () => (
   <Link to="/#home" className="flex shrink-0 items-center gap-2.5" aria-label="Beyond Virtual AI Summit home">
     <img src="/logo-header.png" alt="" width={360} height={235} className="h-12 w-auto" />
     <span className="font-display leading-tight">
-      <span className="block text-base font-bold tracking-[0.12em] text-white">BEYOND</span>
-      <span className="block whitespace-nowrap text-[9px] tracking-[0.18em] text-white/80">VIRTUAL AI SUMMIT</span>
+      <span className="block text-base font-bold tracking-[0.12em] text-ice">BEYOND</span>
+      <span className="block whitespace-nowrap text-[9px] tracking-[0.18em] text-soft">VIRTUAL AI SUMMIT</span>
     </span>
   </Link>
 );
@@ -44,13 +46,14 @@ export default function PublicLayout() {
   }, [pathname, hash]);
 
   return (
+    <AdsProvider>
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-40 border-b border-purple2/25 bg-navy/75 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-line bg-navy/95 backdrop-blur-xl">
         <div className="container-x flex h-16 items-center justify-between gap-3">
           <Logo />
-          <nav aria-label="Main" className="hidden items-center gap-4 text-sm text-soft lg:flex xl:gap-7">
+          <nav aria-label="Main" className="hidden items-center gap-4 text-sm font-medium text-ice lg:flex xl:gap-7">
             {LINKS.map(([name, id]) => (
-              <Link key={id} to={`/#${id}`} className="relative whitespace-nowrap py-2 transition after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-spectrum after:transition-transform hover:text-ice hover:after:scale-x-100">{name}</Link>
+              <Link key={id} to={`/#${id}`} className="relative whitespace-nowrap py-2 transition after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:origin-left after:scale-x-0 after:bg-neon after:transition-transform hover:text-neon hover:after:scale-x-100">{name}</Link>
             ))}
           </nav>
           <div className="flex items-center gap-2">
@@ -60,23 +63,23 @@ export default function PublicLayout() {
                 <AccountMenu />
               </>
             ) : participant.status === 'checking' ? (
-              <span aria-hidden className="hidden h-10 w-40 animate-pulse rounded-xl bg-white/5 sm:block" />
+              <span aria-hidden className="hidden h-10 w-40 animate-pulse rounded-xl bg-ice/[0.04] sm:block" />
             ) : (
               <>
                 <Link to="/login" className="btn-ghost hidden !min-h-[40px] !px-4 sm:inline-flex">Login</Link>
                 <Link to="/register" className="btn-primary hidden !min-h-[40px] whitespace-nowrap !px-4 min-[420px]:inline-flex">Book Your Seat</Link>
               </>
             )}
-            <button className="h-11 w-11 shrink-0 rounded-xl border border-soft/25 lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
+            <button className="h-11 w-11 shrink-0 rounded-xl border border-line text-ice lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
               {open ? '✕' : '☰'}
             </button>
           </div>
         </div>
         {open && (
-          <nav aria-label="Mobile" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-white/10 bg-navy lg:hidden">
+          <nav aria-label="Mobile" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-line bg-navy lg:hidden">
             <div className="container-x flex flex-col py-2">
               {LINKS.map(([name, id]) => (
-                <Link key={id} to={`/#${id}`} onClick={() => setOpen(false)} className="py-3 text-soft hover:text-neon">{name}</Link>
+                <Link key={id} to={`/#${id}`} onClick={() => setOpen(false)} className="py-3 font-medium text-ice hover:text-neon">{name}</Link>
               ))}
               {approved ? (
                 <div className="grid gap-3 py-3">
@@ -97,7 +100,7 @@ export default function PublicLayout() {
         )}
       </header>
 
-      {error && <div className="bg-red-500/15 px-4 py-2 text-center text-sm text-red-200">{error}</div>}
+      {error && <div className="bg-red-50 px-4 py-2 text-center text-sm text-red-700">{error}</div>}
 
       <main className="flex-1">
         <motion.div key={pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
@@ -107,9 +110,10 @@ export default function PublicLayout() {
 
       <InviteModal open={invite && approved} onClose={() => setInvite(false)} />
 
-      <footer className="border-t border-purple2/25 bg-slate2/40 py-3 text-sm text-soft">
+      <footer className="border-t border-line bg-slate2 py-3 text-sm text-soft">
+        <AdSlot placement="footer" className="container-x border-b border-line/60 pb-3" />
         <div className="container-x flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <Link to="/#home" className="shrink-0">
+          <Link to="/#home" className="shrink-0 rounded-xl bg-ice px-3 py-1">
             <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-12 w-auto" />
           </Link>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1">
@@ -121,5 +125,6 @@ export default function PublicLayout() {
         </div>
       </footer>
     </div>
+    </AdsProvider>
   );
 }

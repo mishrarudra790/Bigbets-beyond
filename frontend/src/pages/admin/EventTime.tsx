@@ -73,7 +73,7 @@ function EventForm({ event, onSaved }: { event: EventDetails; onSaved: () => Pro
         </select>
       </Field>
       <label className="flex items-start gap-3 text-sm">
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#00D9FF]" checked={moveSessions} onChange={(e) => setMoveSessions(e.target.checked)} />
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#2057A6]" checked={moveSessions} onChange={(e) => setMoveSessions(e.target.checked)} />
         <span>If the start changes, move all agenda sessions by the same amount. Virtual rooms and main stage sessions are changed under Virtual Room Management.</span>
       </label>
       {startTime && endTime && endTime > startTime && (
@@ -110,7 +110,7 @@ function SessionRow({ session: s, zone, onSaved }: { session: Session; zone: str
       <Field label="Starts"><input type="datetime-local" className="input" value={start} onChange={(e) => setStart(e.target.value)} /></Field>
       <Field label="Ends"><input type="datetime-local" className="input" value={end} onChange={(e) => setEnd(e.target.value)} /></Field>
       <button type="button" className="btn-sm" disabled={unchanged || !start || !end} onClick={save}>Save time</button>
-      {note && <p role="alert" className="text-sm text-red-300 md:col-span-4">{note}</p>}
+      {note && <p role="alert" className="text-sm text-red-700 md:col-span-4">{note}</p>}
     </div>
   );
 }

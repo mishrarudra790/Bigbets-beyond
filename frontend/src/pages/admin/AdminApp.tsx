@@ -10,6 +10,14 @@ import { ActivityAdmin, Reports } from './Operations';
 import LegalAdmin from './Legal';
 import PartnersAdmin from './Partners';
 import LobbyAdmin from './Lobby';
+import MainStageAdmin from './MainStage';
+import HomepageAdmin from './Homepage';
+import AdsAdmin from './Ads';
+import SponsorsAdmin from './Sponsors';
+import AdSchedule from './AdSchedule';
+import AdAnalytics from './AdAnalytics';
+import AdHistory from './AdHistory';
+import VideoAds from './VideoAds';
 import Overview from './Overview';
 import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
@@ -27,6 +35,14 @@ export default function AdminApp() {
           <Route path="speakers" element={<SpeakersAdmin />} />
           <Route path="partners" element={<PartnersAdmin />} />
           {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}
+          <Route path="main-stage" element={<MainStageAdmin />} />
+          <Route path="homepage" element={<HomepageAdmin />} />
+          <Route path="ads" element={<AdsAdmin />} />
+          <Route path="sponsors" element={<SponsorsAdmin />} />
+          <Route path="ad-schedule" element={<AdSchedule />} />
+          <Route path="ad-analytics" element={<AdAnalytics />} />
+          <Route path="ad-history" element={<AdHistory />} />
+          <Route path="video-ads" element={<VideoAds />} />
           <Route path="event" element={<EventAdmin />} />
           <Route path="event-time" element={<EventTimeAdmin />} />
           <Route path="experience" element={<ExperienceAdmin />} />

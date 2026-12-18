@@ -116,7 +116,7 @@ function GuestDetails({ guest: g, writable, onClose }: { guest: Speaker; writabl
       {g.image && <Avatar name={g.name} image={g.image} className="mb-4 h-24 w-24 rounded-xl" />}
       {writable && <EditLink id={g._id} />}
       <dl className="grid gap-y-3 text-sm sm:grid-cols-[9rem_1fr]">
-        {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-white/45">{k}</dt><dd className="whitespace-pre-line break-words">{v || '—'}</dd></div>)}
+        {rows.map(([k, v]) => <div key={k} className="contents"><dt className="text-soft">{k}</dt><dd className="whitespace-pre-line break-words">{v || '—'}</dd></div>)}
       </dl>
     </Modal>
   );
@@ -158,7 +158,7 @@ export function SpeakersAdmin() {
               <span className="flex items-center gap-3"><Avatar name={s.name} image={s.image} className="h-10 w-10 shrink-0 rounded-lg !text-sm" />{s.name}</span>,
               `${s.designation}, ${s.organization}`,
               <span className="text-xs">{s.phone || '—'}{s.whatsapp && <span className="block">WhatsApp {s.whatsapp}</span>}</span>,
-              s.consentAt ? <span className="text-xs text-emerald-300">Confirmed by guest<span className="block text-soft">{dateTime(s.consentAt)}</span></span> : <span className="text-xs text-soft">Added by organisers</span>,
+              s.consentAt ? <span className="text-xs text-emerald-700">Confirmed by guest<span className="block text-soft">{dateTime(s.consentAt)}</span></span> : <span className="text-xs text-soft">Added by organisers</span>,
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">
                 <button type="button" className="btn-sm" onClick={() => setViewing(s)}>Details</button>
                 {crud.writable && <Buttons onEdit={() => crud.setEditing({ ...s, sessionIds: s.sessionIds.map((x) => x._id) })} onDelete={() => crud.remove(s._id, s.name)} />}
@@ -206,7 +206,7 @@ export function EventAdmin() {
       {crud.error && <div className="mb-4"><Alert>{crud.error}</Alert></div>}
       <div className="grid gap-6 xl:grid-cols-[22rem_1fr]">
         <section className="glass h-fit p-5">
-          <h2 className="mb-4 font-semibold">Event details {event && <span className={`ml-2 text-xs ${event.published ? 'text-emerald-300' : 'text-violet-300'}`}>{event.published ? 'Published' : 'Draft'}</span>}</h2>
+          <h2 className="mb-4 font-semibold">Event details {event && <span className={`ml-2 text-xs ${event.published ? 'text-emerald-700' : 'text-violet-700'}`}>{event.published ? 'Published' : 'Draft'}</span>}</h2>
           <p className="mb-4 text-sm text-soft">{event && `${dateTime(event.startTime)}. `}Date, time and time zone are set by the Super Admin under Event Date &amp; Time.</p>
           {event && crud.writable && (
             <EntityForm fields={eventFields} source={event} submitLabel="Save event"
@@ -221,8 +221,8 @@ export function EventAdmin() {
               rows={(sessions.data ?? []).map((s) => ({
                 key: s._id,
                 cells: [
-                  <span>{timeRange(s.startTime, s.endTime, eventZone())}<span className="block text-xs text-white/45">{day(s.startTime, eventZone())}</span></span>,
-                  <span>{s.title}<span className="block text-xs text-white/45">{s.category}</span></span>,
+                  <span>{timeRange(s.startTime, s.endTime, eventZone())}<span className="block text-xs text-soft">{day(s.startTime, eventZone())}</span></span>,
+                  <span>{s.title}<span className="block text-xs text-soft">{s.category}</span></span>,
                   s.speakerId?.name ?? '—',
                   s.roomId?.name ?? 'Main stage',
                   crud.writable ? <Buttons onEdit={() => crud.setEditing({ ...s, speakerId: s.speakerId?._id ?? '', roomId: s.roomId?._id ?? '' })} onDelete={() => crud.remove(s._id, s.title)} /> : null,
@@ -270,7 +270,7 @@ export function TicketsAdmin() {
               t.name,
               `${t.available} / ${t.capacity}`,
               dateTime(t.bookingDeadline),
-              t.enabled ? 'On sale' : <span className="text-white/45">Disabled</span>,
+              t.enabled ? 'On sale' : <span className="text-soft">Disabled</span>,
               crud.writable ? <Buttons onEdit={() => crud.setEditing(t)} onDelete={() => crud.remove(t._id, t.name)} /> : null,
             ],
           }))}

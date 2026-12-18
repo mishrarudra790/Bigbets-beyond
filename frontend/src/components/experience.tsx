@@ -26,12 +26,12 @@ export const ICON_PATHS: Record<string, string> = {
 };
 
 const BADGES = {
-  public: ['Free Access', 'border-emerald-400/40 bg-emerald-500/15 text-emerald-200'],
-  ticket: ['Ticket Holders Only', 'border-yellow-400/50 bg-yellow-500/15 text-yellow-200'],
-  registered: ['Registered Users Only', 'border-blue-400/50 bg-blue-500/15 text-blue-200'],
-  invite: ['Invite Only', 'border-purple-400/50 bg-purple-500/20 text-purple-200'],
+  public: ['Free Access', 'border-emerald-400/40 bg-emerald-500/15 text-emerald-700'],
+  ticket: ['Ticket Holders Only', 'border-yellow-400/50 bg-yellow-500/15 text-amber-800'],
+  registered: ['Registered Users Only', 'border-blue-400/50 bg-blue-500/15 text-blue-700'],
+  invite: ['Invite Only', 'border-purple-400/50 bg-purple-500/20 text-purple-700'],
   upcoming: ['Coming Soon', 'border-orange-400/50 bg-orange-500/15 text-orange-200'],
-  closed: ['Closed', 'border-white/25 bg-white/10 text-soft'],
+  closed: ['Closed', 'border-line/90 bg-ice/[0.07] text-soft'],
 };
 
 /** The badge follows the current settings: closed and coming soon come before the access rule. */
@@ -59,7 +59,7 @@ export function AccessNotice({ decision: d, sectionKey }: { decision: Decision; 
   const signIn = `/login?next=${encodeURIComponent(`/experience/${sectionKey}`)}`;
 
   if (d.reason === 'upcoming') {
-    return <p className="text-soft">{d.opensAt ? <>{d.title} opens on <strong className="text-white">{day(d.opensAt)}, {time(d.opensAt)} {zoneName(d.opensAt)}</strong>.</> : `${d.title} has not opened yet. The date will be announced soon.`}</p>;
+    return <p className="text-soft">{d.opensAt ? <>{d.title} opens on <strong className="text-ice">{day(d.opensAt)}, {time(d.opensAt)} {zoneName(d.opensAt)}</strong>.</> : `${d.title} has not opened yet. The date will be announced soon.`}</p>;
   }
   if (d.reason === 'closed') return <p className="text-soft">{d.title} is now closed. Thank you for your interest.</p>;
   if (d.reason === 'disabled' || d.reason === 'hidden') return <p className="text-soft">This section is temporarily unavailable. Please check back later.</p>;

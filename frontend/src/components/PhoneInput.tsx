@@ -38,7 +38,7 @@ function split(value: string): { country: CountryCode; digits: string } {
 }
 
 function Flag({ code, className = 'h-4 w-6' }: { code: string; className?: string }) {
-  return <img src={flagUrl(code)} alt="" loading="lazy" decoding="async" width={24} height={16} className={`${className} shrink-0 rounded-[3px] object-cover ring-1 ring-white/15`} />;
+  return <img src={flagUrl(code)} alt="" loading="lazy" decoding="async" width={24} height={16} className={`${className} shrink-0 rounded-[3px] object-cover ring-1 ring-line/70`} />;
 }
 
 interface Props {
@@ -141,7 +141,7 @@ export default function PhoneInput({ value, onChange, onBlur, error, label = 'Mo
   return (
     <div ref={root} className="relative">
       <label htmlFor={inputId} className="label">{label}</label>
-      <div className={`flex min-h-[44px] items-stretch rounded-xl border bg-navy/80 transition focus-within:border-transparent focus-within:shadow-[0_0_0_2px_rgba(123,44,255,0.55),0_0_18px_rgba(8,123,255,0.35)] ${error ? 'border-red-400/60' : 'border-soft/25'}`}>
+      <div className={`flex min-h-[44px] items-stretch rounded-xl border bg-slate2 transition focus-within:border-neon focus-within:ring-2 focus-within:ring-neon/20 ${error ? 'border-red-400/60' : 'border-line'}`}>
         <button
           type="button"
           aria-haspopup="listbox"
@@ -150,7 +150,7 @@ export default function PhoneInput({ value, onChange, onBlur, error, label = 'Mo
           aria-label={`Country code: ${current.name} ${current.dial}. Change country`}
           onClick={() => setOpen((o) => !o)}
           onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); } }}
-          className="flex shrink-0 items-center gap-2 rounded-l-xl border-r border-soft/20 px-3 text-sm text-ice transition hover:bg-white/5 focus:outline-none focus-visible:bg-white/10"
+          className="flex shrink-0 items-center gap-2 rounded-l-xl border-r border-soft/20 px-3 text-sm text-ice transition hover:bg-ice/[0.04] focus:outline-none focus-visible:bg-ice/[0.07]"
         >
           <Flag code={country} />
           <span className="tabular-nums">{current.dial}</span>
@@ -172,8 +172,8 @@ export default function PhoneInput({ value, onChange, onBlur, error, label = 'Mo
       </div>
 
       {open && (
-        <div className="absolute left-0 z-40 mt-2 w-full min-w-[16rem] max-w-[24rem] overflow-hidden rounded-xl border border-soft/25 bg-[#0f1730] shadow-2xl">
-          <div className="border-b border-white/10 p-2">
+        <div className="absolute left-0 z-40 mt-2 w-full min-w-[16rem] max-w-[24rem] overflow-hidden rounded-xl border border-line bg-slate2 shadow-[var(--shadow-lift)]">
+          <div className="border-b border-line/60 p-2">
             <input
               ref={search}
               type="search"
@@ -210,7 +210,7 @@ export default function PhoneInput({ value, onChange, onBlur, error, label = 'Mo
           </ul>
         </div>
       )}
-      {error && <span id={`${inputId}-err`} className="mt-1 block text-xs text-red-300">{error}</span>}
+      {error && <span id={`${inputId}-err`} className="mt-1 block text-xs text-red-700">{error}</span>}
     </div>
   );
 }

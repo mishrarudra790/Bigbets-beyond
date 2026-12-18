@@ -55,7 +55,7 @@ export default function TicketActions({ data, start, end, canJoin, joined, onJoi
         {canJoin && <Link className="btn-ghost" to="/#rooms">Visit Virtual Rooms</Link>}
         {canJoin && !joined && <button type="button" className="btn-primary" onClick={onJoin}>Join Room</button>}
       </div>
-      <p role="status" aria-live="polite" className={`mt-3 min-h-[1.25rem] text-center text-sm ${note?.ok === false ? 'text-red-300' : 'text-emerald-300'}`}>{note?.text}</p>
+      <p role="status" aria-live="polite" className={`mt-3 min-h-[1.25rem] text-center text-sm ${note?.ok === false ? 'text-red-700' : 'text-emerald-700'}`}>{note?.text}</p>
     </div>
   );
 }

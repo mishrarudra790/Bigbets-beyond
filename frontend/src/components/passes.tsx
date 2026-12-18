@@ -37,7 +37,7 @@ export function PassBand({ tier, name }: { tier: Tier; name: string }) {
 
 export function PassCard({ pass, action, disabled, onSelect }: { pass: Pass; action?: string; disabled?: boolean; onSelect?: () => void }) {
   return (
-    <article className={`flex flex-col overflow-hidden rounded-2xl border bg-white/[0.03] ${STYLE[pass.tier].border}`}>
+    <article className={`flex flex-col overflow-hidden rounded-2xl border bg-ice/[0.04] ${STYLE[pass.tier].border}`}>
       <div className={`p-5 ${STYLE[pass.tier].band}`}>
         <p className="font-display text-lg font-bold leading-snug">{pass.name}</p>
         <p className="mt-1 font-display text-3xl font-extrabold">

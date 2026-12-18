@@ -75,7 +75,7 @@ function Settings({ pass, onSaved }: { pass: AdminPass; onSaved: () => Promise<u
   return (
     <section className="glass p-5 md:[&_form]:grid md:[&_form]:grid-cols-2 md:[&_form]:items-start md:[&_form]:gap-4 md:[&_form>*]:!mt-0 md:[&_form>button]:col-span-2">
       <h2 className="font-semibold">Pricing, availability and access</h2>
-      <p className="mb-4 mt-1 text-sm text-soft">Buyers pay <strong className="text-white">{price(pass.currentPrice)}</strong> now. Changes apply at once; paid bookings keep their amount.</p>
+      <p className="mb-4 mt-1 text-sm text-soft">Buyers pay <strong className="text-ice">{price(pass.currentPrice)}</strong> now. Changes apply at once; paid bookings keep their amount.</p>
       <EntityForm fields={fields} source={source} submitLabel="Save ticket" onSubmit={async ({ offerType, offerValue, offerLabel, startsAt, endsAt, ...data }) => {
         setSaved(false);
         await api.put(`/admin/passes/${pass.tier}`, { ...data, offer: { type: offerType, value: offerValue || 0, label: offerLabel, startsAt, endsAt } });
@@ -112,7 +112,7 @@ function History({ tier }: { tier: Tier }) {
       {list.data?.length === 0 && <p className="mt-3 text-sm text-soft">No changes yet.</p>}
       <ul className="mt-3 space-y-3 text-sm">
         {list.data?.map((e) => (
-          <li key={e._id} className="border-t border-white/10 pt-3">
+          <li key={e._id} className="border-t border-line/60 pt-3">
             <p className="font-medium">{ACTIONS[e.action] ?? e.action} <span className="font-normal text-soft">· {e.by} · {dateTime(e.at)}</span></p>
             {Object.entries(e.detail ?? {}).map(([field, v]) => (
               <p key={field} className="break-words text-xs text-soft">{FIELDS[field] ?? field}: {v && typeof v === 'object' && 'to' in v ? `${shown(v.from)} → ${shown(v.to)}` : shown(v)}</p>
@@ -170,7 +170,7 @@ function Invitations({ pass }: { pass: AdminPass }) {
         <Field label="WhatsApp number (optional)" hint="With country code"><input type="tel" className="input" value={form.phone} onChange={(e) => set('phone', e.target.value)} /></Field>
         <Field label="Expires"><input type="datetime-local" className="input" value={form.expiresAt} onChange={(e) => set('expiresAt', e.target.value)} /></Field>
         <div className="sm:col-span-2"><Field label="Special price for this invitation (optional)" hint={`Empty = the ticket price, now ${price(pass.currentPrice)}`}><input type="number" min={0} step="0.01" className="input" value={form.price} onChange={(e) => set('price', e.target.value)} /></Field></div>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4 accent-[#00D9FF]" checked={form.sendEmail} onChange={(e) => set('sendEmail', e.target.checked)} />Send the invitation by email now</label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" className="h-4 w-4 accent-[#2057A6]" checked={form.sendEmail} onChange={(e) => set('sendEmail', e.target.checked)} />Send the invitation by email now</label>
         <button className="btn-primary sm:col-span-2">Generate invitation link</button>
       </form>
       {note && <p role="status" className="text-sm text-neon">{note}</p>}
@@ -180,7 +180,7 @@ function Invitations({ pass }: { pass: AdminPass }) {
         {invites.data?.map((i) => {
           const expired = Boolean(i.expiresAt && new Date(i.expiresAt) < new Date());
           return (
-            <li key={i._id} className="rounded-lg border border-white/10 p-3 text-sm">
+            <li key={i._id} className="rounded-lg border border-line/60 p-3 text-sm">
               <p className="break-all font-medium">{[i.name, i.email].filter(Boolean).join(' · ') || 'Anyone with the link'}</p>
               <p className="text-xs text-soft">
                 {!i.active ? 'Deactivated' : expired ? 'Expired' : 'Active'}

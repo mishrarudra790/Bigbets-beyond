@@ -28,19 +28,19 @@ export default function Rooms() {
               <Reveal key={room._id} className="glass card-hover flex flex-col p-6">
                 <h3 className="text-lg font-semibold">{room.name}</h3>
                 {room.leaderId && <p className="text-sm text-neon">Led by {room.leaderId.name}</p>}
-                <p className="mt-3 text-sm text-white/60">{room.description}</p>
+                <p className="mt-3 text-sm text-soft">{room.description}</p>
                 <div className="mt-4">
                   <div className="mb-1.5 flex justify-between text-sm">
                     <span>{room.availableSeats ? `${room.availableSeats} seats available` : 'Room full'}</span>
-                    <span className="text-white/50">Max {room.capacity}</span>
+                    <span className="text-soft">Max {room.capacity}</span>
                   </div>
-                  <div className="h-1.5 rounded bg-white/10"><div className="h-full rounded bg-spectrum" style={{ width: `${(room.occupancy / room.capacity) * 100}%` }} /></div>
+                  <div className="h-1.5 rounded bg-ice/[0.07]"><div className="h-full rounded bg-spectrum" style={{ width: `${(room.occupancy / room.capacity) * 100}%` }} /></div>
                 </div>
-                {room.qaInfo && <p className="mt-4 text-sm text-soft"><span className="text-white/45">Q&A: </span>{room.qaInfo}</p>}
+                {room.qaInfo && <p className="mt-4 text-sm text-soft"><span className="text-soft">Q&A: </span>{room.qaInfo}</p>}
                 <ul className="mt-3 space-y-1 text-sm text-soft">
                   {room.schedule.length ? room.schedule.map((s) => (
-                    <li key={s._id}><span className="text-white/45">{timeRange(s.startTime, s.endTime)} </span>{s.title}</li>
-                  )) : <li className="text-white/45">Schedule to be announced</li>}
+                    <li key={s._id}><span className="text-soft">{timeRange(s.startTime, s.endTime)} </span>{s.title}</li>
+                  )) : <li className="text-soft">Schedule to be announced</li>}
                 </ul>
                 <div className="mt-auto pt-5">
                   <button className="btn-ghost w-full" onClick={() => setJoining(room)}>Join room</button>
@@ -63,7 +63,7 @@ export default function Rooms() {
             </div>
           )}
           <AccessLinkForm />
-          <p className="mt-4 text-center text-sm text-white/50">Not registered yet? <Link to="/register" className="text-neon underline">Apply for a seat</Link></p>
+          <p className="mt-4 text-center text-sm text-soft">Not registered yet? <Link to="/register" className="text-neon underline">Apply for a seat</Link></p>
         </Modal>
       )}
     </section>

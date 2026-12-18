@@ -98,7 +98,7 @@ function BannerSettings() {
 
         <section className="glass space-y-3 p-5">
           <h2 className="text-lg font-semibold">Banner image</h2>
-          <p className="text-sm text-soft">PNG, JPG, JPEG or WebP, up to {MAX_MB} MB. Recommended 1920 × 1080 pixels (16:9).{size && <> Current image: <b className="text-white">{size}</b>{size !== '1920 × 1080' && <span className="text-amber-300"> (not 1920 × 1080; it is shown whole, with bars if it is not 16:9)</span>}.</>}</p>
+          <p className="text-sm text-soft">PNG, JPG, JPEG or WebP, up to {MAX_MB} MB. Recommended 1920 × 1080 pixels (16:9).{size && <> Current image: <b className="text-ice">{size}</b>{size !== '1920 × 1080' && <span className="text-amber-700"> (not 1920 × 1080; it is shown whole, with bars if it is not 16:9)</span>}.</>}</p>
           <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => upload(e.target.files?.[0])} disabled={!manager} />
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primary !min-h-[40px]" disabled={busy || !manager} onClick={() => file.current?.click()}>{draft.image ? 'Replace image' : 'Upload image'}</button>
@@ -113,7 +113,7 @@ function BannerSettings() {
           <label className="block"><span className={lab}>Live streaming URL</span>
             <input className="input" type="url" inputMode="url" placeholder="https://" value={draft.linkUrl} disabled={!manager} onChange={(e) => set({ linkUrl: e.target.value.trim(), platform: detect(e.target.value.trim()) ?? draft.platform })} />
             <span className="mt-1 block text-xs text-soft">A public https:// link to YouTube Live, Zoom, Riverside, Google Meet, Microsoft Teams or similar. It opens on that platform; nothing is embedded here.</span>
-            {draft.linkUrl && !linkOk && <span className="mt-1 block text-xs text-red-300">The link must start with https://</span>}</label>
+            {draft.linkUrl && !linkOk && <span className="mt-1 block text-xs text-red-700">The link must start with https://</span>}</label>
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-sm" disabled={!linkOk} onClick={() => window.open(draft.linkUrl, '_blank', 'noopener,noreferrer')}>Test link (opens in a new tab)</button>
           </div>
@@ -141,7 +141,7 @@ function BannerSettings() {
       <div className="space-y-3">
         <h2 className="text-lg font-semibold">Preview <span className="text-sm font-normal text-soft">(what a confirmed attendee will see)</span></h2>
         {draft.image && draft.bannerEnabled ? <StageBanner banner={preview} signedIn preview /> : (
-          <div className="flex aspect-video items-center justify-center rounded-2xl border border-white/10 bg-gradient-to-br from-purple2/15 to-electric/10 p-6 text-center text-ice">
+          <div className="flex aspect-video items-center justify-center rounded-2xl border border-line/60 bg-gradient-to-br from-purple2/15 to-electric/10 p-6 text-center text-ice">
             {draft.image ? 'The banner is disabled. Attendees see the default message.' : 'The Main AI Stage is not live yet. Stay tuned for an inspiring conversation with global AI leaders.'}
           </div>
         )}
@@ -242,7 +242,7 @@ function People({ room, onClose }: { room: any; onClose: () => void }) {
       <h3 className="mb-2 text-sm font-semibold uppercase tracking-wider text-soft">Inside now ({data.data?.participants.length ?? 0} of {room.capacity})</h3>
       <ul className="mb-5 space-y-2 text-sm">
         {data.data?.participants.map((p) => (
-          <li key={p._id} className="flex items-center justify-between gap-2"><span>{p.name}{p.handRaised && <span className="ml-2 text-amber-300">hand raised</span>}</span>
+          <li key={p._id} className="flex items-center justify-between gap-2"><span>{p.name}{p.handRaised && <span className="ml-2 text-amber-700">hand raised</span>}</span>
             {can('manager') && <button className="btn-sm" onClick={() => act(() => api.delete(`/admin/virtual/rooms/${room._id}/participants/${p._id}`), `Remove ${p.name} from this room? They will not be able to rejoin.`)}>Remove</button>}</li>
         ))}
         {data.data && !data.data.participants.length && <li className="text-soft">Nobody is inside.</li>}
@@ -320,9 +320,9 @@ function Rooms({ startup = false }: { startup?: boolean }) {
             key: r._id,
             cells: [
               <span><b>{r.tableNumber}</b> {r.name}<span className="block text-xs text-soft">{r.category === 'qa' ? 'Live Expert Q&A' : r.category === 'startup' ? 'Startup Room' : 'Expert & Investor'} · {r.accessType === 'approval' ? 'approval' : 'open'} · {r.provider}</span></span>,
-              r.guestId ? <span>{r.guestId.name}<span className="block text-xs text-soft">{r.guestInvitedAt ? `Emailed ${dateTime(r.guestInvitedAt)}` : 'Not emailed yet'}</span></span> : <span className="text-violet-300">None</span>,
+              r.guestId ? <span>{r.guestId.name}<span className="block text-xs text-soft">{r.guestInvitedAt ? `Emailed ${dateTime(r.guestInvitedAt)}` : 'Not emailed yet'}</span></span> : <span className="text-violet-700">None</span>,
               dateTime(r.startTime),
-              <span>{r.participantCount} / {r.capacity}{r.pendingRequests > 0 && <span className="block text-xs text-amber-300">{r.pendingRequests} requests</span>}{r.waiting > 0 && <span className="block text-xs text-soft">{r.waiting} waiting</span>}</span>,
+              <span>{r.participantCount} / {r.capacity}{r.pendingRequests > 0 && <span className="block text-xs text-amber-700">{r.pendingRequests} requests</span>}{r.waiting > 0 && <span className="block text-xs text-soft">{r.waiting} waiting</span>}</span>,
               <span className="flex flex-wrap gap-1"><StatusPill value={r.state === 'full' ? 'full' : r.status} />{r.paused && <Badge value="paused" />}</span>,
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">
                 <button className="btn-sm" onClick={() => setPeople(r)}>People</button>
@@ -371,7 +371,7 @@ function Guests() {
         <DataTable columns={['Guest', 'Category', 'LinkedIn / email', 'Engagement', 'In directory']} empty="No guests yet. Add speakers first."
           rows={(guests.data ?? []).map((g) => ({
             key: g._id,
-            cells: [<span>{g.name}<span className="block text-xs text-soft">{g.designation}, {g.organization}</span></span>, g.category ?? 'Speaker', <span>{g.linkedin ? 'LinkedIn added' : <span className="text-violet-300">LinkedIn missing</span>}<span className="block text-xs text-soft">{g.email ? 'Email on file' : 'No email (cannot send invitations)'}</span></span>,
+            cells: [<span>{g.name}<span className="block text-xs text-soft">{g.designation}, {g.organization}</span></span>, g.category ?? 'Speaker', <span>{g.linkedin ? 'LinkedIn added' : <span className="text-violet-700">LinkedIn missing</span>}<span className="block text-xs text-soft">{g.email ? 'Email on file' : 'No email (cannot send invitations)'}</span></span>,
               stat(g._id) ? `${stat(g._id).views} views · ${stat(g._id).clicks} clicks` : 'None yet',
               can('manager') ? <button className="btn-sm" onClick={() => act(() => api.put(`/speakers/${g._id}`, { name: g.name, designation: g.designation, organization: g.organization, country: g.country, image: g.image, biography: g.biography, linkedin: g.linkedin, category: g.category ?? 'Speaker', industry: g.industry ?? '', order: g.order, networkPublished: !(g.networkPublished ?? true), sessionIds: g.sessionIds.map((s: any) => s._id) }))}>{(g.networkPublished ?? true) ? 'Published. Hide' : 'Hidden. Publish'}</button> : null],
           }))} />
@@ -411,9 +411,9 @@ export default function VirtualAdmin() {
   return (
     <>
       <PageHead title="Virtual Room Management" />
-      <div role="tablist" aria-label="Virtual room management" className="mb-6 flex gap-2 overflow-x-auto border-b border-white/10 pb-3">
+      <div role="tablist" aria-label="Virtual room management" className="mb-6 flex gap-2 overflow-x-auto border-b border-line/60 pb-3">
         {TABS.map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-gradient-to-r from-purple2 to-electric text-white' : 'text-soft hover:bg-white/5 hover:text-white'}`}>{label}</button>
+          <button key={k} role="tab" aria-selected={tab === k} type="button" onClick={() => setTab(k)} className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === k ? 'bg-electric text-white' : 'text-soft hover:bg-ice/[0.04] hover:text-ice'}`}>{label}</button>
         ))}
       </div>
       {tab === 'banner' ? <BannerSettings /> : tab === 'stage' ? <Stage /> : tab === 'rooms' ? <Rooms /> : tab === 'startup' ? <Rooms startup /> : tab === 'guests' ? <Guests /> : <Analytics />}

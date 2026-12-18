@@ -84,20 +84,20 @@ export default function Registrations() {
       </div>
       {error && !selected && <div className="mb-4"><Alert>{error}</Alert></div>}
       <Async loading={list.loading} error={list.error} retry={list.reload} empty={list.data ? false : undefined}>
-        <p className="mb-2 text-sm text-white/50">{list.meta?.total ?? 0} registrations</p>
+        <p className="mb-2 text-sm text-soft">{list.meta?.total ?? 0} registrations</p>
         <DataTable
           columns={['Participant', 'Country', 'Ticket', 'Status', 'Payment', 'Room', 'Actions']}
           rows={(list.data ?? []).map((r) => ({
             key: r._id,
             cells: [
               <button className="text-left hover:text-neon md:text-left" onClick={() => { setError(''); setSelected(r); }}>
-                <span className="block font-medium underline decoration-white/20">{r.fullName}</span>
-                <span className="block break-all text-xs text-white/50">{r.email}</span>
+                <span className="block font-medium underline decoration-line">{r.fullName}</span>
+                <span className="block break-all text-xs text-soft">{r.email}</span>
               </button>,
               r.country,
               r.ticketId?.name ?? '—',
               <Badge value={r.registrationStatus} />,
-              r.payment && r.payment.status !== 'not_required' ? <span>{r.payment.status}<span className="block text-xs text-white/50">₹{r.payment.amount}</span></span> : '—',
+              r.payment && r.payment.status !== 'not_required' ? <span>{r.payment.status}<span className="block text-xs text-soft">₹{r.payment.amount}</span></span> : '—',
               r.roomId?.name ?? '—',
               <div className="flex flex-wrap justify-end gap-2 md:justify-start">{actions(r)}</div>,
             ],
@@ -115,14 +115,14 @@ export default function Registrations() {
               ['Organization', selected.organization], ['Designation', selected.designation], ['Category', selected.category],
               ['Ticket', selected.ticketId?.name ?? '—'], ['Registered', dateTime(selected.createdAt)],
             ].map(([k, v]) => (
-              <div key={k} className="contents"><dt className="text-white/45">{k}</dt><dd className="break-all">{v}</dd></div>
+              <div key={k} className="contents"><dt className="text-soft">{k}</dt><dd className="break-all">{v}</dd></div>
             ))}
-            <dt className="text-white/45">LinkedIn</dt>
+            <dt className="text-soft">LinkedIn</dt>
             <dd>{selected.linkedin ? <a className="break-all text-neon underline" href={selected.linkedin} target="_blank" rel="noopener noreferrer">{selected.linkedin}</a> : '—'}</dd>
-            <dt className="text-white/45">Status</dt><dd><Badge value={selected.registrationStatus} /></dd>
+            <dt className="text-soft">Status</dt><dd><Badge value={selected.registrationStatus} /></dd>
             {selected.payment && selected.payment.status !== 'not_required' && <>
-              <dt className="text-white/45">Payment</dt><dd>{selected.payment.status} · ₹{selected.payment.amount}{selected.payment.method ? ` · ${selected.payment.method}` : ''}</dd>
-              <dt className="text-white/45">PayU IDs</dt><dd className="break-all">{selected.payment.transactionId || '—'} / {selected.payment.gatewayPaymentId || '—'}</dd>
+              <dt className="text-soft">Payment</dt><dd>{selected.payment.status} · ₹{selected.payment.amount}{selected.payment.method ? ` · ${selected.payment.method}` : ''}</dd>
+              <dt className="text-soft">PayU IDs</dt><dd className="break-all">{selected.payment.transactionId || '—'} / {selected.payment.gatewayPaymentId || '—'}</dd>
             </>}
           </dl>
           {can('manager') && selected.registrationStatus === 'approved' && (

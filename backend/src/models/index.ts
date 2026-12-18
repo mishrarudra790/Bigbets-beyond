@@ -103,6 +103,13 @@ const speakerSchema = new Schema(
     sessionIds: [{ type: Schema.Types.ObjectId, ref: 'Session' }],
     order: { type: Number, default: 0 },
     isSample: { type: Boolean, default: false },
+    // How the guest appears in the Main Stage gallery, set in Main Stage Management. Never sent to the public as is.
+    stage: {
+      approved: { type: Boolean, default: false }, // needed only when the gallery is on manual approval
+      hidden: { type: Boolean, default: false },
+      featured: { type: Boolean, default: false },
+      order: { type: Number, default: () => Date.now() }, // new guests join at the end until the gallery is reordered
+    },
   },
   { timestamps: true },
 );
@@ -432,6 +439,13 @@ const lobbyRoomSchema = new Schema(
 );
 export const LobbyRoom = model('LobbyRoom', lobbyRoomSchema);
 
+// ---------- Main Stage auditorium and Elite Guest gallery ----------
+// One document. Visitors only see `published`; `draft` is the Super Admin's work in progress.
+export const MainStage = model(
+  'MainStage',
+  new Schema({ key: { type: String, default: 'main', unique: true }, draft: Schema.Types.Mixed, published: Schema.Types.Mixed, publishedAt: Date }, { timestamps: true, minimize: false }),
+);
+
 export const all = { Admin, Registration, Speaker, Session, Room, Table, Policy, ConsentRecord, Ticket, EventSettings, AuditLog, EmailLog, Upload, ContactMessage, StageSession, VirtualRoom, RoomParticipant, RoomRequest, RoomMessage, StageQuestion, Announcement, StagePresence, Stat, StageBanner };
 export type Id = Types.ObjectId | string;
 
@@ -524,3 +538,102 @@ export async function getEvent() {
   if (!upgraded) await upgradeEventTiming();
   return (await EventSettings.findOneAndUpdate({ key: 'main' }, { $setOnInsert: { key: 'main' } }, { upsert: true, new: true, setDefaultsOnInsert: true }))!;
 }
+
+// ---------- Sponsors and advertisements ----------
+export const AD_PLACEMENTS = [
+  'presenting', 'stage-left', 'stage-right', 'banner', 'rooms', 'startup-zone', 'ticker', 'partners', 'footer',
+  'startup-fair', 'small-room', 'guest-rooms', 'session-break', 'awards', 'agenda', 'booking',
+] as const;
+export const AD_FORMATS = ['image', 'gif', 'video', 'external-video', 'card', 'text', 'offer', 'ticker'] as const;
+export const PAYMENT_STATUSES = ['pending', 'paid', 'complimentary', 'refunded'] as const;
+export type AdPlacement = (typeof AD_PLACEMENTS)[number];
+export const AD_STATUSES = ['draft', 'published', 'paused'] as const;
+
+const sponsorSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    company: { type: String, default: '' }, // company details shown to the admin and in reports
+    logo: { type: String, default: '' },
+    website: { type: String, default: '' },
+    contactEmail: { type: String, default: '' },
+    tier: { type: String, default: 'community-partner' }, // the sponsorship category's key
+    active: { type: Boolean, default: true },
+    order: { type: Number, default: 0 },
+    startsAt: { type: Date, default: null }, // the sponsorship period; outside it none of its ads show
+    endsAt: { type: Date, default: null },
+    // Advertising privileges start only once the sponsorship is paid (or marked complimentary by the organisers).
+    paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'pending' },
+    paymentAmount: { type: Number, default: 0 },
+    paymentRef: { type: String, default: '' },
+    paymentVerifiedAt: { type: Date, default: null },
+    // The booking id of this sponsor's Sponsorship Pass. A paid, approved booking counts as verified payment.
+    registrationRef: { type: String, default: '' },
+    placements: { type: [String], default: [] }, // placements this sponsor may advertise in; empty = any
+    notes: { type: String, default: '' },
+  },
+  { timestamps: true },
+);
+export const Sponsor = model('Sponsor', sponsorSchema);
+
+// Custom sponsorship categories. The built-in ones live in services/ads.ts.
+export const SponsorCategory = model('SponsorCategory', new Schema({ key: { type: String, required: true, unique: true }, name: { type: String, required: true }, order: { type: Number, default: 0 } }, { timestamps: true }));
+
+// One advertisement in one placement. Changing it never touches another placement's ads.
+const adSchema = new Schema(
+  {
+    name: { type: String, default: '' }, // the admin's own label
+    format: { type: String, enum: AD_FORMATS, default: 'image' },
+    placement: { type: String, enum: AD_PLACEMENTS, required: true },
+    sponsorId: { type: Schema.Types.ObjectId, ref: 'Sponsor', required: true },
+    title: { type: String, default: '' },
+    description: { type: String, default: '' },
+    image: { type: String, default: '' }, // desktop creative (image or GIF)
+    mobileImage: { type: String, default: '' },
+    video: { type: String, default: '' },
+    thumbnail: { type: String, default: '' }, // poster shown before a video plays
+    videoDurationSec: { type: Number, default: 0 },
+    autoplay: { type: Boolean, default: true },
+    muted: { type: Boolean, default: true },
+    approval: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'approved' }, // the promotional material, approved by the Super Admin
+    approvedAt: { type: Date, default: null },
+    linkUrl: { type: String, default: '' },
+    buttonText: { type: String, default: '' },
+    durationSec: { type: Number, default: 0 }, // 0 = the placement's rotation speed
+    priority: { type: Number, default: 0 }, // higher first
+    order: { type: Number, default: 0 },
+    startsAt: { type: Date, default: null },
+    endsAt: { type: Date, default: null },
+    active: { type: Boolean, default: true },
+    status: { type: String, enum: AD_STATUSES, default: 'draft' },
+    publishMode: { type: String, enum: ['auto', 'manual'], default: 'auto' },
+    roomId: { type: Schema.Types.ObjectId, ref: 'VirtualRoom', default: null }, // small-room placement: only this room
+  },
+  { timestamps: true },
+);
+adSchema.index({ placement: 1, status: 1 });
+adSchema.index({ sponsorId: 1 });
+export const Ad = model('Ad', adSchema);
+
+// Rotation speed and on/off per placement. Placements never saved use the built-in defaults.
+export const AdSettings = model('AdSettings', new Schema({ key: { type: String, default: 'main', unique: true }, placements: Schema.Types.Mixed }, { timestamps: true, minimize: false }));
+
+// Daily counters per ad: small however many people visit.
+const adStatSchema = new Schema(
+  { adId: { type: Schema.Types.ObjectId, ref: 'Ad', required: true }, day: { type: String, required: true }, impressions: { type: Number, default: 0 }, clicks: { type: Number, default: 0 }, videoStarts: { type: Number, default: 0 }, videoCompletes: { type: Number, default: 0 } },
+  { versionKey: false },
+);
+adStatSchema.index({ adId: 1, day: 1 }, { unique: true });
+adStatSchema.index({ day: 1 });
+export const AdStat = model('AdStat', adStatSchema);
+
+// One row per ad and anonymous browser, so unique viewers can be counted. Holds a random id, never personal data.
+const adViewerSchema = new Schema({ adId: { type: Schema.Types.ObjectId, required: true }, viewer: { type: String, required: true }, lastAt: { type: Date, default: Date.now } }, { versionKey: false });
+adViewerSchema.index({ adId: 1, viewer: 1 }, { unique: true });
+adViewerSchema.index({ lastAt: 1 }, { expireAfterSeconds: 90 * 86400 }); // anonymous ids are forgotten after 90 days
+export const AdViewer = model('AdViewer', adViewerSchema);
+
+// Homepage wording and section order, with a draft and a published copy.
+export const SiteConfig = model(
+  'SiteConfig',
+  new Schema({ key: { type: String, required: true, unique: true }, draft: Schema.Types.Mixed, published: Schema.Types.Mixed, publishedAt: Date }, { timestamps: true, minimize: false }),
+);

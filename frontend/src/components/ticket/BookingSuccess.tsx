@@ -50,7 +50,7 @@ export default function BookingSuccess({ booking, canJoin, joined, onJoin }: { b
       <div className="mx-auto mb-8 max-w-2xl text-center">
         <motion.span
           aria-hidden
-          className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400/60 bg-emerald-400/10 text-emerald-400 shadow-[0_0_28px_rgba(52,211,153,0.5)]"
+          className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400/60 bg-emerald-400/10 text-emerald-700 shadow-[0_8px_24px_-10px_rgba(16,185,129,0.5)]"
           initial={still ? false : { scale: 0.4, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 220, damping: 14 }}

@@ -27,7 +27,7 @@ export default function About() {
             <Reveal key={title} delay={i * 0.06} className="glass card-hover p-6">
               <p className="mb-3 font-display text-neon">0{i + 1}</p>
               <h3 className="mb-2 font-semibold">{title}</h3>
-              <p className="text-sm text-white/60">{text}</p>
+              <p className="text-sm text-soft">{text}</p>
             </Reveal>
           ))}
         </div>

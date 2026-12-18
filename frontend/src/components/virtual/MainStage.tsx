@@ -10,6 +10,8 @@ interface StageCard { _id: string; title: string; description: string; startTime
 interface Stage { banner: BannerData | null; live: StageCard | null; upcoming: StageCard[]; completed: StageCard[]; announcements: { _id: string; text: string; createdAt: string }[]; viewers: number; signedIn: boolean }
 interface Question { _id: string; text: string; status: string; createdAt: string }
 
+import { AdSlot } from '../ads/AdView';
+
 export const NOT_LIVE = 'The Main AI Stage is not live yet. Stay tuned for an inspiring conversation with global AI leaders.';
 
 function Speaker({ s }: { s: Guest }) {
@@ -17,7 +19,7 @@ function Speaker({ s }: { s: Guest }) {
     <div className="flex items-center gap-3">
       <Avatar name={s.name} image={s.image} className="h-14 w-14 shrink-0 rounded-full !text-lg" />
       <div className="min-w-0">
-        <p className="truncate font-semibold text-white">{s.name}</p>
+        <p className="truncate font-semibold text-ice">{s.name}</p>
         <p className="text-sm text-soft">{s.designation}</p>
         <p className="text-sm text-neon">{s.organization}</p>
       </div>
@@ -58,7 +60,7 @@ function Questions({ attendee }: { attendee: NonNullable<ReturnType<typeof useAt
         {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       </form>
       {list.length > 0 && (
-        <ul className="mt-4 space-y-2 border-t border-white/10 pt-3 text-sm">
+        <ul className="mt-4 space-y-2 border-t border-line/60 pt-3 text-sm">
           {list.slice(0, 5).map((q) => (
             <li key={q._id} className="flex items-start justify-between gap-3"><span>{q.text}</span><StatusPill value={q.status === 'new' ? 'upcoming' : 'completed'} /></li>
           ))}
@@ -93,9 +95,10 @@ export default function MainStage() {
           {stage.banner ? (
             <StageBanner banner={stage.banner} signedIn={Boolean(attendee)} />
           ) : (
-            <div className="flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl border border-white/10 bg-gradient-to-br from-purple2/15 to-electric/10 p-6 text-center">
+            <div className="flex aspect-video flex-col items-center justify-center gap-4 rounded-2xl border border-line/60 bg-gradient-to-br from-purple2/15 to-electric/10 p-6 text-center">
               <p className="max-w-lg text-lg text-ice">{NOT_LIVE}</p>
-              {next && <p className="text-sm text-soft">Next: <span className="text-white">{next.title}</span> in <Countdown to={next.startTime} className="text-neon" /></p>}
+              {next && <p className="text-sm text-soft">Next: <span className="text-ice">{next.title}</span> in <Countdown to={next.startTime} className="text-neon" /></p>}
+              <AdSlot placement="session-break" className="w-full max-w-2xl" />
             </div>
           )}
         </div>
@@ -110,7 +113,7 @@ export default function MainStage() {
                 <p className="text-sm text-soft">{range(s.startTime, s.endTime)}</p>
                 {!live && <p className="text-sm">Starts in <Countdown to={s.startTime} className="text-neon" /></p>}
                 {s.speaker && <Speaker s={s.speaker} />}
-                {s.moderatorName && <p className="text-sm text-soft">Moderator: <span className="text-white">{s.moderatorName}</span></p>}
+                {s.moderatorName && <p className="text-sm text-soft">Moderator: <span className="text-ice">{s.moderatorName}</span></p>}
                 {s.description && <p className="whitespace-pre-line text-sm leading-relaxed text-ice/90">{s.description}</p>}
               </>
             );

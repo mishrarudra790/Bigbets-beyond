@@ -3,6 +3,7 @@ import { useFetch } from '../../hooks/useFetch';
 import type { Session } from '../../types';
 import { shortDay, time, useZone, zoneName } from '../../utils/format';
 import TimeZoneSelect from '../TimeZoneSelect';
+import { AdSlot } from '../ads/AdView';
 import { Async, Reveal, SectionHead } from '../ui';
 
 export default function Agenda() {
@@ -17,7 +18,8 @@ export default function Agenda() {
     <section id="agenda" className="section">
       <div className="container-x">
         <SectionHead eyebrow="Agenda" title="The day at a glance" />
-        <TimeZoneSelect className="mb-8" />
+        <TimeZoneSelect className="mb-6" />
+        <AdSlot placement="agenda" className="mb-8" />
         <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="The agenda will be published soon.">
           <ol className="relative border-l border-neon/30 pl-5 sm:pl-8">
             {data?.map((s) => (
@@ -26,13 +28,13 @@ export default function Agenda() {
                 <Reveal className="glass grid gap-3 p-5 md:grid-cols-[11rem_1fr]">
                   <div>
                     <p className="font-display font-semibold text-neon">{time(s.startTime, zone)} – {time(s.endTime, zone)}</p>
-                    <p className="text-xs text-white/45">{shortDay(s.startTime, zone)} · {zoneName(s.startTime, zone)}</p>
+                    <p className="text-xs text-soft">{shortDay(s.startTime, zone)} · {zoneName(s.startTime, zone)}</p>
                   </div>
                   <div>
-                    <p className="mb-1 text-xs uppercase tracking-widest text-white/45">{s.category}</p>
+                    <p className="mb-1 text-xs uppercase tracking-widest text-soft">{s.category}</p>
                     <h3 className="text-lg font-semibold">{s.title}</h3>
                     {s.speakerId && <p className="text-sm text-soft">{s.speakerId.name} · {s.speakerId.designation}, {s.speakerId.organization}</p>}
-                    {s.description && <p className="mt-2 text-sm text-white/60">{s.description}</p>}
+                    {s.description && <p className="mt-2 text-sm text-soft">{s.description}</p>}
                     <p className="mt-2 text-xs text-neon/90">{s.roomId ? s.roomId.name : 'Main stage'}</p>
                   </div>
                 </Reveal>

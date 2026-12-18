@@ -16,10 +16,10 @@ export default function Confirmation({ booking }: { booking: Booking }) {
   return (
     <div>
       <h2 className="mb-5 text-2xl font-semibold">{heading}</h2>
-      <dl className="divide-y divide-white/10 rounded-xl border border-white/10">
+      <dl className="divide-y divide-line/60 rounded-xl border border-line/60">
         {rows.map(([k, v]) => (
           <div key={k} className="flex flex-col justify-between gap-1 px-4 py-3 sm:flex-row sm:gap-4">
-            <dt className="text-sm text-white/50">{k}</dt>
+            <dt className="text-sm text-soft">{k}</dt>
             <dd className="break-all text-sm font-medium sm:text-right">{v}</dd>
           </div>
         ))}

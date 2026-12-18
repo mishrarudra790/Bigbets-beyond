@@ -38,10 +38,10 @@ export default function VirtualRooms() {
         <TimeZoneSelect className="mt-3" />
       </div>
 
-      {showTabs && <div role="tablist" aria-label="Main AI Room sections" className="sticky top-16 z-20 -mx-4 mb-8 flex gap-2 overflow-x-auto border-b border-white/10 bg-navy/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-3">
+      {showTabs && <div role="tablist" aria-label="Main AI Room sections" className="sticky top-16 z-20 -mx-4 mb-8 flex gap-2 overflow-x-auto border-b border-line/60 bg-navy/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:px-3">
         {TABS.map((t) => (
           <button key={t.key} role="tab" id={`tab-${t.key}`} aria-selected={tab === t.key} aria-controls="room-panel" type="button" onClick={() => go(t.key)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-gradient-to-r from-purple2 to-electric text-white shadow-[0_8px_22px_-10px_rgba(123,44,255,0.9)]' : 'text-soft hover:bg-white/5 hover:text-white'}`}>
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.key ? 'bg-electric text-white shadow-[0_6px_18px_-10px_rgba(32,87,166,0.7)]' : 'text-soft hover:bg-ice/[0.04] hover:text-ice'}`}>
             {t.label}
           </button>
         ))}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { AccessNotice, noticeTitle, useOpenSection } from '../components/experience';
+import { AdSlot } from '../components/ads/AdView';
 import { Alert, Spinner } from '../components/ui';
 import { keepInvite } from '../services/api';
 
@@ -25,6 +26,7 @@ export default function Experience() {
           <Link to="/#featured" className="mt-5 inline-block text-sm text-neon underline">Back to the experiences</Link>
         </div>
       )}
+      {key === 'awards' && <AdSlot placement="awards" className="mt-6" />}
     </div>
   );
 }

@@ -14,7 +14,7 @@ const Shell = ({ title, children }: { title: string; children: ReactNode }) => (
       <p className="eyebrow">AI Summit 2027 · Admin</p>
       <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
       {children}
-      <Link to="/" className="mt-6 block text-center text-sm text-white/50 hover:text-neon">← Back to website</Link>
+      <Link to="/" className="mt-6 block text-center text-sm text-soft hover:text-neon">← Back to website</Link>
     </div>
   </div>
 );

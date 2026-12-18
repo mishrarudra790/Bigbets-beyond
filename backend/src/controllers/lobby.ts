@@ -13,8 +13,8 @@ const card = { image: '', enabled: true, status: 'none' as const };
 /** What the lobby shows until the Super Admin publishes something else. */
 const DEFAULTS: Record<LobbyKey, any> = {
   stage: { ...card, title: 'Main Stage', description: 'Keynotes, panels and AI presentations, live from the central virtual stage.', url: '/virtual-rooms?tab=main', buttonText: 'Enter Main Stage', attendeesOnly: true },
-  rooms: { ...card, title: 'Small Rooms', description: 'Small group conversations with experts. Pick a room and join in.', url: '/lobby/rooms', buttonText: 'Browse rooms', attendeesOnly: false },
-  startup: { ...card, title: 'Startup Zone', description: 'Startup showcases, founder presentations and investor networking.', url: '/virtual-rooms?tab=startups', buttonText: 'Visit Startup Zone', attendeesOnly: false },
+  rooms: { ...card, title: 'Small Rooms', description: 'Focused discussions, deep insights and exclusive expert roundtables.', url: '/lobby/rooms', buttonText: 'Browse rooms', attendeesOnly: false },
+  startup: { ...card, title: 'Startup Zone', description: 'Discover high-potential startups and explore the innovations shaping tomorrow.', url: '/virtual-rooms?tab=startups', buttonText: 'Visit Startup Zone', attendeesOnly: false },
   price: { ...card, title: 'Tickets & Pricing', description: 'See the ticket options and book your seat.', url: '/register', buttonText: 'Book your seat', attendeesOnly: false },
   news: {
     title: 'Live Updates', enabled: true, speed: 60,

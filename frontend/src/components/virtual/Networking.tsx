@@ -20,7 +20,7 @@ function Card({ p }: { p: Profile }) {
     return () => io.disconnect();
   }, [p._id]);
   return (
-    <li ref={ref} className="glass flex flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-18px_rgba(123,44,255,0.6)] motion-reduce:hover:translate-y-0">
+    <li ref={ref} className="glass flex flex-col p-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] motion-reduce:hover:translate-y-0">
       <div className="flex items-start gap-4">
         <Avatar name={p.name} image={p.image} className="h-20 w-20 shrink-0 rounded-2xl !text-2xl" />
         <div className="min-w-0">
@@ -32,12 +32,12 @@ function Card({ p }: { p: Profile }) {
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-purple2/40 bg-purple2/10 px-2.5 py-0.5 text-violet-200">{p.category}</span>
-        {p.industry && <span className="rounded-full border border-white/15 px-2.5 py-0.5 text-ice/90">{p.industry}</span>}
+        {p.industry && <span className="rounded-full border border-line/70 px-2.5 py-0.5 text-ice/90">{p.industry}</span>}
       </div>
       {p.biography && <p className="mt-3 line-clamp-4 text-sm text-soft">{p.biography}</p>}
       <div className="mt-auto pt-4">
         {p.linkedin ? (
-          <a href={p.linkedin} target="_blank" rel="noopener noreferrer" onClick={() => count(p._id, 'linkedin-click')} className="btn-ghost w-full gap-2 hover:!border-[#0A66C2] hover:!text-[#6db3ff]" aria-label={`Connect with ${p.name} on LinkedIn (opens in a new tab)`}>
+          <a href={p.linkedin} target="_blank" rel="noopener noreferrer" onClick={() => count(p._id, 'linkedin-click')} className="btn-ghost w-full gap-2 hover:!border-[#0A66C2] hover:!text-[#0A66C2]" aria-label={`Connect with ${p.name} on LinkedIn (opens in a new tab)`}>
             <Icon d={ICONS.linkedin} className="h-4 w-4 fill-current stroke-none" />Connect on LinkedIn
           </a>
         ) : <p className="text-center text-xs text-soft">LinkedIn profile not shared</p>}

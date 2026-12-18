@@ -24,17 +24,17 @@ export default function AccountMenu() {
     <div ref={box} className="relative hidden sm:block">
       <button
         type="button" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open} aria-label="Account menu"
-        className="flex h-10 w-10 items-center justify-center rounded-full border border-neon/40 bg-purple2/20 text-xs font-bold text-ice transition hover:border-neon hover:shadow-[0_0_18px_-4px_rgba(0,217,255,0.7)]"
+        className="flex h-10 w-10 items-center justify-center rounded-full border border-neon/40 bg-neon/10 text-xs font-bold text-ice transition hover:border-neon hover:bg-neon/15"
       >
         {initials(participant.name) || '·'}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-xl border border-white/10 bg-slate2 shadow-2xl">
-          <p className="truncate border-b border-white/10 px-4 py-3 text-sm font-semibold">{participant.name}</p>
-          <Link role="menuitem" to={`/booking/${participant.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-soft transition hover:bg-white/5 hover:text-neon">
+        <div role="menu" className="absolute right-0 top-12 z-50 w-56 overflow-hidden rounded-xl border border-line/60 bg-slate2 shadow-2xl">
+          <p className="truncate border-b border-line/60 px-4 py-3 text-sm font-semibold">{participant.name}</p>
+          <Link role="menuitem" to={`/booking/${participant.id}`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm text-soft transition hover:bg-ice/[0.04] hover:text-neon">
             <Icon name="ticket" className="h-4 w-4" /> My booking
           </Link>
-          <button role="menuitem" type="button" onClick={() => { setOpen(false); logout(); navigate('/'); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-soft transition hover:bg-white/5 hover:text-neon">
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); logout(); navigate('/'); }} className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-soft transition hover:bg-ice/[0.04] hover:text-neon">
             <Icon name="logout" className="h-4 w-4" /> Log out
           </button>
         </div>

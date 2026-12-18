@@ -13,7 +13,7 @@ export const Spinner = ({ label = 'Loading' }: { label?: string }) => (
 export const Alert = ({ children, tone = 'error' }: { children: ReactNode; tone?: 'error' | 'success' | 'info' }) => (
   <div
     role={tone === 'error' ? 'alert' : 'status'}
-    className={`rounded-lg border px-4 py-3 text-sm ${tone === 'error' ? 'border-red-400/40 bg-red-500/10 text-red-200' : tone === 'success' ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-200' : 'border-neon/40 bg-neon/10 text-soft'}`}
+    className={`rounded-lg border px-4 py-3 text-sm ${tone === 'error' ? 'border-red-300 bg-red-50 text-red-700' : tone === 'success' ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-neon/40 bg-neon/[0.06] text-ice'}`}
   >
     {children}
   </div>
@@ -38,7 +38,7 @@ export function Field({ label, error, hint, children }: { label: string; error?:
     <label className="block">
       <span className="label">{label}</span>
       {children}
-      {error ? <span className="mt-1 block text-xs text-red-300">{error}</span> : hint ? <span className="mt-1 block text-xs text-white/45">{hint}</span> : null}
+      {error ? <span className="mt-1 block text-xs text-red-700">{error}</span> : hint ? <span className="mt-1 block text-xs text-soft">{hint}</span> : null}
     </label>
   );
 }
@@ -60,7 +60,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ice/40 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
         ref={panel}
         tabIndex={-1}
@@ -69,7 +69,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         aria-label={title}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-white/10 bg-slate2 p-5 outline-none sm:rounded-2xl sm:p-7"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-line/70 bg-slate2 p-5 shadow-[var(--shadow-lift)] outline-none sm:rounded-2xl sm:p-7"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <h3 className="text-xl font-semibold">{title}</h3>
@@ -85,7 +85,7 @@ export const Avatar = ({ name, image, className = '' }: { name: string; image?: 
   image ? (
     <img src={assetUrl(image)} alt={name} loading="lazy" className={`object-cover ${className}`} />
   ) : (
-    <div aria-hidden className={`flex items-center justify-center bg-gradient-to-br from-purple2/40 to-electric/20 font-display text-3xl text-neon ${className}`}>{initials(name)}</div>
+    <div aria-hidden className={`flex items-center justify-center bg-gradient-to-br from-neon/15 to-line/40 font-display text-3xl text-neon ${className}`}>{initials(name)}</div>
   );
 
 export const Reveal = ({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) => (
@@ -103,10 +103,10 @@ export const SectionHead = ({ eyebrow, title, text }: { eyebrow: string; title: 
 );
 
 const TONES: Record<string, string> = {
-  approved: 'text-emerald-300 border-emerald-400/30', sent: 'text-emerald-300 border-emerald-400/30',
-  rejected: 'text-red-300 border-red-400/30', failed: 'text-red-300 border-red-400/30', cancelled: 'text-red-300 border-red-400/30',
-  pending: 'text-violet-300 border-violet-400/30', 
+  approved: 'text-emerald-700 border-emerald-400/30', sent: 'text-emerald-700 border-emerald-400/30',
+  rejected: 'text-red-700 border-red-400/30', failed: 'text-red-700 border-red-400/30', cancelled: 'text-red-700 border-red-400/30',
+  pending: 'text-violet-700 border-violet-400/30', 
 };
 export const Badge = ({ value }: { value: string }) => (
-  <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs capitalize ${TONES[value] ?? 'border-white/20 text-soft'}`}>{value.replace(/_/g, ' ')}</span>
+  <span className={`inline-block whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs capitalize ${TONES[value] ?? 'border-line/80 text-soft'}`}>{value.replace(/_/g, ' ')}</span>
 );

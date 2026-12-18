@@ -40,11 +40,11 @@ export default function GuestRoom() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <section className="glass space-y-3 p-5" aria-label="Room details">
-          <div className="flex items-center justify-between gap-2"><span className="rounded-full bg-white/5 px-2.5 py-0.5 text-xs font-semibold text-neon">{room.tableNumber || 'Room'}</span><StatusPill value={room.state === 'draft' ? 'upcoming' : room.state} /></div>
+          <div className="flex items-center justify-between gap-2"><span className="rounded-full bg-ice/[0.04] px-2.5 py-0.5 text-xs font-semibold text-neon">{room.tableNumber || 'Room'}</span><StatusPill value={room.state === 'draft' ? 'upcoming' : room.state} /></div>
           <h2 className="font-display text-2xl font-semibold leading-snug">{room.name}</h2>
           {room.topic && <p className="text-ice/90">{room.topic}</p>}
           {room.description && <p className="whitespace-pre-line text-sm text-soft">{room.description}</p>}
-          <dl className="space-y-2 border-t border-white/10 pt-3 text-sm">
+          <dl className="space-y-2 border-t border-line/60 pt-3 text-sm">
             <div><dt className="text-soft">Type</dt><dd>{room.category === 'qa' ? 'Live Expert Q&A' : room.category === 'startup' ? 'Startup Room' : 'Expert & Investor Interaction'}</dd></div>
             <div><dt className="text-soft">When (your time)</dt><dd>{range(room.startTime, room.endTime)}</dd></div>
             <div><dt className="text-soft">When (event time)</dt><dd>{dateTime(room.startTime)}</dd></div>
@@ -55,7 +55,7 @@ export default function GuestRoom() {
 
         <section aria-label="Join the room">
           {meeting?.embed ? (
-            <div className="relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black">
+            <div className="relative aspect-video overflow-hidden rounded-2xl border border-line/60 bg-black">
               <iframe title={`${room.name} video room`} src={meeting.url} className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; display-capture; microphone; camera" allowFullScreen />
             </div>
           ) : meeting ? (

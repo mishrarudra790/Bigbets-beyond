@@ -15,18 +15,18 @@ export function SpeakerDetail({ speaker }: { speaker: Speaker }) {
         <div>
           <p className="text-soft">{speaker.designation}</p>
           <p className="text-neon">{speaker.organization}</p>
-          <p className="text-sm text-white/50">{speaker.country}</p>
+          <p className="text-sm text-soft">{speaker.country}</p>
         </div>
       </div>
       <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-soft">{speaker.biography}</p>
       {speaker.sessionIds.length > 0 && (
         <div className="mt-5">
-          <h4 className="mb-2 text-sm font-semibold uppercase tracking-widest text-white/50">Sessions</h4>
+          <h4 className="mb-2 text-sm font-semibold uppercase tracking-widest text-soft">Sessions</h4>
           <ul className="space-y-2">
             {speaker.sessionIds.map((s) => (
-              <li key={s._id} className="rounded-lg border border-white/10 p-3 text-sm">
+              <li key={s._id} className="rounded-lg border border-line/60 p-3 text-sm">
                 <p className="font-medium">{s.title}</p>
-                <p className="text-white/50">{shortDay(s.startTime)} · {timeRange(s.startTime, s.endTime)}</p>
+                <p className="text-soft">{shortDay(s.startTime)} · {timeRange(s.startTime, s.endTime)}</p>
               </li>
             ))}
           </ul>
@@ -58,14 +58,14 @@ export default function Speakers() {
                     <span className="font-display text-lg font-semibold group-hover:text-neon">{s.name}</span>
                     <span className="text-sm text-soft">{s.designation}</span>
                     <span className="text-sm text-neon">{s.organization}</span>
-                    <span className="text-xs text-white/45">{s.country}</span>
-                    <span className="mt-3 line-clamp-3 text-sm text-white/60">{s.biography}</span>
-                    {s.sessionIds[0] && <span className="mt-3 border-t border-white/10 pt-3 text-sm font-medium">{s.sessionIds[0].title}</span>}
+                    <span className="text-xs text-soft">{s.country}</span>
+                    <span className="mt-3 line-clamp-3 text-sm text-soft">{s.biography}</span>
+                    {s.sessionIds[0] && <span className="mt-3 border-t border-line/60 pt-3 text-sm font-medium">{s.sessionIds[0].title}</span>}
                   </span>
                 </button>
                 <div className="flex justify-between px-5 pb-4 text-sm">
-                  <Link to={`/speakers/${s._id}`} className="py-1 text-white/60 hover:text-neon">Full profile</Link>
-                  {s.linkedin && <a href={s.linkedin} target="_blank" rel="noopener noreferrer" className="py-1 text-white/60 hover:text-neon">LinkedIn ↗</a>}
+                  <Link to={`/speakers/${s._id}`} className="py-1 text-soft hover:text-neon">Full profile</Link>
+                  {s.linkedin && <a href={s.linkedin} target="_blank" rel="noopener noreferrer" className="py-1 text-soft hover:text-neon">LinkedIn ↗</a>}
                 </div>
               </article>
             ),

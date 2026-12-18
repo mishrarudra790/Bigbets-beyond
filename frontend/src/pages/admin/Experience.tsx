@@ -45,7 +45,7 @@ export default function ExperienceAdmin() {
         {list.data.map((s) => (
           <button key={s.key} type="button" aria-pressed={s.key === section.key} onClick={() => { setSelected(s.key); setSaved(0); }} className={`glass flex flex-col items-start gap-2 p-3 text-left ${s.key === section.key ? '!border-neon' : ''}`}>
             <span className="font-semibold">{s.order}. {s.title}</span>
-            <span className="flex flex-wrap items-center gap-2"><AccessBadge access={s.access} state={s.state} />{!s.visible && <span className="text-xs text-amber-300">Hidden</span>}</span>
+            <span className="flex flex-wrap items-center gap-2"><AccessBadge access={s.access} state={s.state} />{!s.visible && <span className="text-xs text-amber-700">Hidden</span>}</span>
           </button>
         ))}
       </div>
@@ -98,7 +98,7 @@ function Invites({ sectionKey }: { sectionKey: string }) {
       <form onSubmit={add} className="space-y-3">
         <Field label="Email address"><input type="email" required className="input" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <Field label="Name (optional)"><input className="input" maxLength={100} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#00D9FF]" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />Email the invitation now</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-[#2057A6]" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />Email the invitation now</label>
         <button className="btn-primary">Invite</button>
       </form>
       {note && <p role="status" className="text-sm text-neon">{note}</p>}
@@ -106,7 +106,7 @@ function Invites({ sectionKey }: { sectionKey: string }) {
       {invites.data?.length === 0 && <p className="text-sm text-soft">Nobody has been invited to this section yet.</p>}
       <ul className="space-y-2">
         {invites.data?.map((i) => (
-          <li key={i._id} className="rounded-lg border border-white/10 p-3 text-sm">
+          <li key={i._id} className="rounded-lg border border-line/60 p-3 text-sm">
             <p className="break-all font-medium">{i.name ? `${i.name} · ` : ''}{i.email}</p>
             <p className="text-xs text-soft">{i.hasAccount ? 'Has an account' : 'Uses the invitation link'}</p>
             <div className="mt-2 flex flex-wrap gap-2">

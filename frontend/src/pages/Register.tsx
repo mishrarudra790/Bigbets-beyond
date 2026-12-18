@@ -128,7 +128,7 @@ export default function Register() {
       <h1 className="h-section mb-8">{mine ? 'Your summit pass' : 'Register for the summit'}</h1>
       <ol className="mb-8 grid grid-cols-3 gap-2">
         {STEPS.map((s, i) => (
-          <li key={s} aria-current={i === step ? 'step' : undefined} className={`border-t-2 pt-2 text-xs sm:text-sm ${i <= step ? 'border-neon text-white' : 'border-white/15 text-white/40'}`}>
+          <li key={s} aria-current={i === step ? 'step' : undefined} className={`border-t-2 pt-2 text-xs sm:text-sm ${i <= step ? 'border-neon text-ice' : 'border-line/70 text-soft'}`}>
             <span className="mr-1 text-neon">{i + 1}.</span><span className="hidden sm:inline">{s}</span>
           </li>
         ))}
@@ -136,7 +136,7 @@ export default function Register() {
 
       {step === 0 && (
         <>
-          {mine && <p className="mb-5 text-soft">You are registered with <strong className="text-white">{mine.ticket}</strong>. <Link to={`/booking/${mine.registrationId}`} className="text-neon underline">View my booking</Link></p>}
+          {mine && <p className="mb-5 text-soft">You are registered with <strong className="text-ice">{mine.ticket}</strong>. <Link to={`/booking/${mine.registrationId}`} className="text-neon underline">View my booking</Link></p>}
           {error && <div className="mb-4"><Alert>{error}</Alert></div>}
           <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={!onSale.length} emptyText="No passes are on sale right now.">
             <div className="grid gap-5 sm:grid-cols-2">

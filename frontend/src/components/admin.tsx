@@ -17,16 +17,16 @@ export function DataTable({ columns, rows, empty = 'Nothing here yet.' }: { colu
     <div className="md:glass md:overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="hidden md:table-header-group">
-          <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-white/45">
+          <tr className="border-b border-line/60 text-xs uppercase tracking-wider text-soft">
             {columns.map((c) => <th key={c} className="px-4 py-3 font-medium">{c}</th>)}
           </tr>
         </thead>
         <tbody className="block space-y-3 md:table-row-group md:space-y-0">
           {rows.map((row) => (
-            <tr key={row.key} className="glass block p-3 md:table-row md:rounded-none md:border-0 md:border-b md:border-white/5 md:bg-transparent md:p-0">
+            <tr key={row.key} className="glass block p-3 md:table-row md:rounded-none md:border-0 md:border-b md:border-line/40 md:bg-transparent md:p-0">
               {row.cells.map((cell, i) => (
                 <td key={i} className="flex items-start justify-between gap-3 py-1.5 md:table-cell md:px-4 md:py-3 md:align-top">
-                  <span className="shrink-0 text-xs text-white/45 md:hidden">{columns[i]}</span>
+                  <span className="shrink-0 text-xs text-soft md:hidden">{columns[i]}</span>
                   <div className="min-w-0 break-words text-right md:text-left">{cell}</div>
                 </td>
               ))}
@@ -42,7 +42,7 @@ export const Pager = ({ page, pages, onPage }: { page: number; pages: number; on
   pages > 1 ? (
     <div className="mt-4 flex items-center justify-center gap-3 text-sm">
       <button className="btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Previous</button>
-      <span className="text-white/50">Page {page} of {pages}</span>
+      <span className="text-soft">Page {page} of {pages}</span>
       <button className="btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Next</button>
     </div>
   ) : null;
@@ -127,7 +127,7 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
         if (f.type === 'checkbox') {
           return (
             <label key={f.name} className="flex min-h-[44px] items-center gap-3 text-sm">
-              <input type="checkbox" className="h-5 w-5 accent-[#00D9FF]" checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
+              <input type="checkbox" className="h-5 w-5 accent-[#2057A6]" checked={values[f.name]} onChange={(e) => set(f.name, e.target.checked)} />
               {f.label}
             </label>
           );
@@ -136,14 +136,14 @@ export function EntityForm({ fields, source, submitLabel = 'Save', onSubmit }: {
           return (
             <fieldset key={f.name}>
               <legend className="label">{f.label}</legend>
-              <div className="max-h-40 overflow-y-auto rounded-lg border border-white/15 p-2">
+              <div className="max-h-40 overflow-y-auto rounded-lg border border-line/70 p-2">
                 {f.options?.length ? f.options.map((o) => (
                   <label key={o.value} className="flex items-center gap-2 py-1.5 text-sm">
-                    <input type="checkbox" className="accent-[#00D9FF]" checked={values[f.name].includes(o.value)}
+                    <input type="checkbox" className="accent-[#2057A6]" checked={values[f.name].includes(o.value)}
                       onChange={(e) => set(f.name, e.target.checked ? [...values[f.name], o.value] : values[f.name].filter((x: string) => x !== o.value))} />
                     {o.label}
                   </label>
-                )) : <p className="text-sm text-white/45">Nothing to choose yet.</p>}
+                )) : <p className="text-sm text-soft">Nothing to choose yet.</p>}
               </div>
             </fieldset>
           );

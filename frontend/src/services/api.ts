@@ -25,6 +25,10 @@ const store = (key: string, value: unknown) => {
 };
 let invites = stored<string[]>(INVITES, []);
 let visitorToken = stored<string>(VISITOR, '');
+// The secret from an Elite Guest's personal edit link: lets them enter the Main Stage from this browser.
+const GUEST_KEY = 'elite-guest-key';
+let guestKey = stored<string>(GUEST_KEY, '');
+export const keepGuestKey = (key: string) => store(GUEST_KEY, (guestKey = key));
 export const keepInvite = (token: string) => store(INVITES, (invites = [token, ...invites.filter((t) => t !== token)].slice(0, 10)));
 export const keepVisitor = (token: string) => store(VISITOR, (visitorToken = token));
 
@@ -39,9 +43,10 @@ export function accessHeaders(): Record<string, string> {
   };
 }
 api.interceptors.request.use((config) => {
-  if (/^\/(virtual|experience)\b/.test(config.url ?? '')) {
+  if (/^\/(virtual|experience|main-stage)\b/.test(config.url ?? '')) {
     for (const [name, value] of Object.entries(accessHeaders())) if (!config.headers.has(name)) config.headers.set(name, value);
   }
+  if (guestKey && /^\/main-stage\b/.test(config.url ?? '')) config.headers.set('X-Guest-Edit-Key', guestKey);
   return config;
 });
 

@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import PhoneInput, { isValidMobile } from '../components/PhoneInput';
 import { Alert, Field, Spinner } from '../components/ui';
-import { api, errorMessage, get } from '../services/api';
+import { api, errorMessage, get, keepGuestKey } from '../services/api';
 
 const EMPTY = { name: '', organization: '', designation: '', country: '', biography: '', linkedin: '' };
 
@@ -36,6 +36,7 @@ export default function GuestJoin() {
     if (!key) return;
     get<typeof EMPTY & { phone: string; whatsapp: string; image: string }>(editing ? '/guest-profile/mine' : '/guest-profile', { headers }).then((d) => {
       if (editing) {
+        keepGuestKey(key);
         setValues({ name: d.name, organization: d.organization, designation: d.designation, country: d.country, biography: d.biography, linkedin: d.linkedin });
         setPhone(d.phone);
         setWhatsapp(d.whatsapp);
@@ -62,6 +63,8 @@ export default function GuestJoin() {
       if (photo) form.append('photo', photo);
       const r = editing ? await api.put('/guest-profile/mine', form, { headers }) : await api.post('/guest-profile', form, { headers });
       setEditLink(r.data.data.editLink);
+      // Remembered in this browser so the guest can enter the Main Stage without a ticket.
+      keepGuestKey(String(r.data.data.editLink).split('#edit=')[1] ?? '');
       setState('done');
       window.scrollTo(0, 0);
     } catch (err) {
@@ -112,14 +115,14 @@ export default function GuestJoin() {
             ? <div><p className="label">WhatsApp number</p><p className="py-2 text-sm text-soft">Same as your contact number.</p></div>
             : <PhoneInput label="WhatsApp number" value={whatsapp} onChange={setWhatsapp} />}
           <label className="flex items-center gap-2 text-sm text-soft sm:col-span-2">
-            <input type="checkbox" className="h-4 w-4 accent-[#00D9FF]" checked={sameNumber} onChange={(e) => setSameNumber(e.target.checked)} />
+            <input type="checkbox" className="h-4 w-4 accent-[#2057A6]" checked={sameNumber} onChange={(e) => setSameNumber(e.target.checked)} />
             My WhatsApp number is the same as my contact number
           </label>
           <div className="sm:col-span-2">
             <Field label="LinkedIn profile (optional)"><input className="input" type="url" placeholder="https://www.linkedin.com/in/you" value={values.linkedin} onChange={set('linkedin')} /></Field>
           </div>
           <label className="flex items-start gap-3 text-sm sm:col-span-2">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#00D9FF]" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#2057A6]" checked={confirm} onChange={(e) => setConfirm(e.target.checked)} />
             <span>I confirm that all the details I have shared are correct, and I am comfortable for them to be shown live on this website. My contact and WhatsApp numbers are seen only by the organisers.</span>
           </label>
           {error && <div className="sm:col-span-2"><Alert>{error}</Alert></div>}

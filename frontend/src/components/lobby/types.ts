@@ -11,7 +11,7 @@ export interface SectionContent {
   status: 'none' | 'live' | 'upcoming';
 }
 export type PublicSection = Omit<SectionContent, 'attendeesOnly' | 'enabled'> & { locked?: boolean };
-export interface NewsItem { text: string; url: string; startAt?: string; endAt?: string }
+export interface NewsItem { text: string; url: string; startAt?: string; endAt?: string; sponsored?: boolean; sponsor?: string; adId?: string }
 export interface News { title: string; enabled: boolean; speed: number; items: NewsItem[] }
 export interface LobbyData {
   stage: PublicSection | null;

@@ -1,6 +1,7 @@
 import { PassBand, Tier } from '../components/passes';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AdSlot } from '../components/ads/AdView';
 import AccessLinkForm from '../components/AccessLinkForm';
 import Confirmation from '../components/Confirmation';
 import BookingSuccess from '../components/ticket/BookingSuccess';
@@ -95,10 +96,11 @@ export default function BookingPage() {
             )}
             {booking.passTier && <div className={ticket ? 'mx-auto max-w-2xl' : ''}><PassBand tier={booking.passTier as Tier} name={booking.ticket} /></div>}
             {ticket ? <BookingSuccess booking={booking} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
+            <AdSlot placement="booking" className={ticket ? 'mx-auto max-w-2xl' : ''} />
             <div className={ticket ? 'glass mx-auto max-w-2xl space-y-6 p-5 sm:p-8' : 'contents'}>
             <ConsentManager key={String(booking.consent.needsAcceptance)} booking={booking} token={token} onSaved={load} />
             {canJoin && (
-              <div className="space-y-3 border-t border-white/10 pt-5">
+              <div className="space-y-3 border-t border-line/60 pt-5">
                 {!ticket && <Link className="btn-ghost w-full" to="/#rooms">Visit virtual rooms</Link>}
                 {!ticket && !join && <button className="btn-primary w-full" onClick={joinRoom}>Join room</button>}
                 {joinError && <Alert tone="info">{joinError}</Alert>}
