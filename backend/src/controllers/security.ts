@@ -90,6 +90,16 @@ export const publicVerify = handler(async (req, res) => {
   ok(res, { valid: (found.reg.ticketStatus ?? 'active') === 'active' && found.reg.registrationStatus === 'approved', category: await categoryOf(found.reg), status: found.reg.ticketStatus ?? 'active' });
 });
 
+/**
+ * What someone sees after scanning an attendee's QR code with their phone: that person's name, as an invitation.
+ * Only a genuine, current QR code of a confirmed ticket in good standing gives a name; nothing else about the person is sent.
+ */
+export const inviteFromQr = handler(async (req, res) => {
+  const found = await findByTicket(String(req.query.t ?? ''));
+  const ok_ = found && found.via === 'qr' && found.reg.registrationStatus === 'approved' && (found.reg.ticketStatus ?? 'active') === 'active';
+  ok(res, { name: ok_ ? found.reg.fullName : '' });
+});
+
 /** An administrator checks a ticket: who owns it, its status, and whether it is in use right now. */
 export const adminVerify = handler(async (req, res) => {
   const found = await findByTicket(String(req.body.code));

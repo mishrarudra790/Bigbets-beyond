@@ -80,7 +80,11 @@ export const qrToken = (reg: { ticketCode?: string | null; qrVersion?: number | 
 
 /** The registration a QR token or ticket ID points to, or null when it is forged, outdated or unknown. */
 export async function findByTicket(input: string): Promise<{ reg: any; via: 'qr' | 'code' } | null> {
-  const value = input.trim();
+  let value = input.trim();
+  // A scanned QR is a link to the invitation page; the signed token is its `t` parameter.
+  if (/^https?:\/\//i.test(value)) {
+    try { value = new URL(value).searchParams.get('t') ?? ''; } catch { return null; }
+  }
   let code = value;
   let via: 'qr' | 'code' = 'code';
   if (value.startsWith('BYD27.')) {

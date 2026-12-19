@@ -77,6 +77,7 @@ api.get('/event/session/status', limiter(300), security.sessionStatus);
 api.post('/event/session/takeover', limiter(5), validate(v.takeoverSchema), security.takeover);
 api.post('/tickets/check', limiter(30), validate(v.ticketCodeSchema), security.checkTicket);
 api.get('/tickets/verify', limiter(60), security.publicVerify);
+api.get('/tickets/invite', limiter(300), security.inviteFromQr);
 
 // Ticket security dashboard: administrators only.
 api.post('/admin/tickets/verify', manager, validate(v.ticketCodeSchema), security.adminVerify);
@@ -121,7 +122,7 @@ api.post('/admin/main-stage/guests', owner, validate(v.newStageGuestSchema), mai
 api.put('/admin/main-stage/guests/order', owner, validate(v.stageOrderSchema), mainStage.adminOrderGuests);
 api.patch('/admin/main-stage/guests/:id', owner, id, validate(v.stageGuestSchema), mainStage.adminUpdateGuest);
 
-// Homepage wording and section order, and sponsor advertisements. Management is for the Super Admin only.
+// Homepage wording and section order, and advertisements. Management is for the Super Admin only.
 api.get('/homepage', limiter(600), homepage.getHomepage);
 api.get('/admin/homepage', owner, homepage.adminGetHomepage);
 api.put('/admin/homepage', owner, homepage.adminSaveHomepage);
@@ -139,13 +140,6 @@ api.post('/admin/ads/:id/action', owner, id, validate(v.adActionSchema), ads.adA
 api.delete('/admin/ads/:id', owner, id, ads.deleteAd);
 api.get('/admin/ads/history', owner, ads.adHistory);
 api.post('/admin/ads/:id/duplicate', owner, id, ads.duplicateAd);
-api.get('/admin/sponsor-categories', owner, ads.listCategories);
-api.post('/admin/sponsor-categories', owner, validate(v.sponsorCategorySchema), ads.createCategory);
-api.delete('/admin/sponsor-categories/:key', owner, ads.deleteCategory);
-api.get('/admin/sponsors', owner, ads.listSponsors);
-api.post('/admin/sponsors', owner, validate(v.sponsorSchema), ads.createSponsor);
-api.put('/admin/sponsors/:id', owner, id, validate(v.sponsorSchema), ads.updateSponsor);
-api.delete('/admin/sponsors/:id', owner, id, ads.deleteSponsor);
 
 // Ticket passes. Private ones are reachable only with an invitation.
 api.get('/passes', limiter(300), passes.publicPasses);

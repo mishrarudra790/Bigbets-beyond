@@ -16,7 +16,7 @@ const LOBBY_NAV = [
   ['experience', 'Summit Experience & Access Management'],
   ['main-stage', 'Main Stage Management'], ['lobby-rooms', 'Manage Small Rooms'], ['lobby-startup', 'Manage Startup Zone'],
   ['lobby-price', 'Manage Price Section'], ['lobby-news', 'Manage Live News'],
-  ['ads', 'Advertisements & Sponsors'],
+  ['ads', 'Advertisements'],
 ];
 
 export default function AdminLayout() {

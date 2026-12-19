@@ -496,33 +496,11 @@ const approvedVideoHost = /^https:\/\/(www\.)?(youtube\.com\/(watch\?v=|embed\/)
 const videoLink = z.union([uploadPath, z.string().trim().max(500).url().refine((u) => /^https:\/\/\S+\.(mp4|webm|ogg|mov)(\?\S*)?$/i.test(u) || approvedVideoHost.test(u), 'Use a direct https link to an .mp4 or .webm file, or a YouTube or Vimeo link'), z.literal('')]).default('');
 const optionalDate = z.union([z.coerce.date(), z.null(), z.literal('')]).transform((v) => (v === '' || v === null ? null : v)).default(null);
 
-export const sponsorSchema = z.object({
-  name: text(100),
-  company: optionalText(500),
-  logo: adMedia,
-  website: z.union([safeHttps, z.literal('')]).default(''),
-  contactEmail: z.union([email, z.literal('')]).default(''),
-  tier: z.string().trim().regex(/^[a-z0-9-]{2,60}$/).default('community-partner'),
-  active: z.boolean().default(true),
-  order: z.coerce.number().int().min(0).max(9999).default(0),
-  startsAt: optionalDate,
-  endsAt: optionalDate,
-  paymentStatus: z.enum(['pending', 'paid', 'complimentary', 'refunded']).default('pending'),
-  paymentAmount: z.coerce.number().min(0).max(100000000).default(0),
-  paymentRef: optionalText(100),
-  registrationRef: optionalText(40),
-  placements: z.array(z.enum(['presenting', 'stage-left', 'stage-right', 'banner', 'rooms', 'startup-zone', 'ticker', 'partners', 'footer', 'startup-fair', 'small-room', 'guest-rooms', 'session-break', 'awards', 'agenda', 'booking'])).max(20).default([]),
-  notes: optionalText(1000),
-}).superRefine((s, ctx) => {
-  if (s.startsAt && s.endsAt && s.endsAt <= s.startsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end must be after the start' });
-});
-export const sponsorCategorySchema = z.object({ name: text(60, 2) });
-
 export const adSchema = z.object({
   name: optionalText(120),
   format: z.enum(['image', 'gif', 'video', 'external-video', 'card', 'text', 'offer', 'ticker']).default('image'),
   placement: z.enum(['presenting', 'stage-left', 'stage-right', 'banner', 'rooms', 'startup-zone', 'ticker', 'partners', 'footer', 'startup-fair', 'small-room', 'guest-rooms', 'session-break', 'awards', 'agenda', 'booking']),
-  sponsorId: objectId,
+  sponsorId: nullableId.default(null),
   title: optionalText(150),
   description: optionalText(400),
   image: adMedia,
@@ -546,7 +524,7 @@ export const adSchema = z.object({
 }).superRefine((a, ctx) => {
   if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end must be after the start' });
 });
-export const adActionSchema = z.object({ action: z.enum(['publish', 'pause', 'resume', 'approve', 'reject']) });
+export const adActionSchema = z.object({ action: z.enum(['publish', 'pause', 'resume']) });
 export const adPlacementSchema = z.object({ rotationSec: z.coerce.number().min(0).max(120), enabled: z.boolean() });
 export const adEventsSchema = z.object({
   viewer: z.string().regex(/^[a-f0-9]{16,32}$/),

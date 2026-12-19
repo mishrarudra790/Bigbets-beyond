@@ -25,7 +25,7 @@ export default function EntryPass({ booking, token, onResend }: { booking: Booki
     let live = true;
     // The library is loaded only here, so it never slows down the rest of the site. It is a CommonJS package, so its functions may sit under `default`.
     import('qrcode')
-      .then((m: any) => (m.default ?? m).toDataURL(pass.qr, { margin: 1, width: 240, errorCorrectionLevel: 'M', color: { dark: '#16325C', light: '#FFFFFF' } }))
+      .then((m: any) => (m.default ?? m).toDataURL(`${window.location.origin}/scan?t=${encodeURIComponent(pass.qr)}`, { margin: 1, width: 240, errorCorrectionLevel: 'M', color: { dark: '#16325C', light: '#FFFFFF' } }))
       .then((u: string) => live && setQr(u), () => live && setQrFailed(true));
     return () => { live = false; };
   }, [pass?.qr]);
@@ -65,7 +65,7 @@ export default function EntryPass({ booking, token, onResend }: { booking: Booki
             <span className={`rounded-full border px-3 py-0.5 text-xs font-semibold capitalize ${STATUS[pass.status] ?? STATUS.active}`}>{pass.status}</span>
             <span className={`rounded-full border px-3 py-0.5 text-xs font-semibold ${booking.emailVerified ? STATUS.active : STATUS.suspended}`}>{booking.emailVerified ? 'Email verified' : 'Email not verified'}</span>
           </div>
-          <p className="text-xs text-soft">This pass is linked to your account and cannot be transferred. A copy or a screenshot will not get anyone else in.</p>
+          <p className="text-xs text-soft">This pass is linked to your account and cannot be transferred. Anyone who scans the QR code sees your name and an invitation to book their own seat; it does not let them in.</p>
           <div className="flex flex-wrap justify-center gap-2 sm:justify-start">
             <button type="button" className="btn-sm" onClick={() => { navigator.clipboard?.writeText(pass.id).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined); }}>{copied ? 'Copied' : 'Copy ticket ID'}</button>
             {!booking.emailVerified && <button type="button" className="btn-sm" onClick={resend} disabled={sent}>{sent ? 'Email sent' : 'Send verification email'}</button>}

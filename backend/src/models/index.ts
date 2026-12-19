@@ -604,7 +604,7 @@ const adSchema = new Schema(
     name: { type: String, default: '' }, // the admin's own label
     format: { type: String, enum: AD_FORMATS, default: 'image' },
     placement: { type: String, enum: AD_PLACEMENTS, required: true },
-    sponsorId: { type: Schema.Types.ObjectId, ref: 'Sponsor', required: true },
+    sponsorId: { type: Schema.Types.ObjectId, ref: 'Sponsor', default: null }, // only set on ads made before sponsor management was removed
     title: { type: String, default: '' },
     description: { type: String, default: '' },
     image: { type: String, default: '' }, // desktop creative (image or GIF)

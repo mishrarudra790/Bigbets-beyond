@@ -131,6 +131,22 @@ describe('ticket IDs and QR codes', () => {
   });
 });
 
+describe('scanning a ticket QR', () => {
+  it('gives only the owner\'s name, for a genuine QR of a ticket in good standing', async () => {
+    const r = await register('invite@example.com');
+    const link = `https://beyond.example.com/scan?t=${encodeURIComponent(r.ticketPass.qr)}`;
+    const scan = async (t: string) => (await request(app).get('/api/tickets/invite').query({ t }).expect(200)).body.data;
+    expect(await scan(r.ticketPass.qr)).toEqual({ name: 'Test Person' });
+    expect(await scan(r.ticketPass.qr.slice(0, -2) + 'xx')).toEqual({ name: '' });
+    expect(await scan(r.ticketPass.id)).toEqual({ name: '' }); // a typed ticket ID does not reveal a name
+    // The administrator's check and the owner check both understand the scanned link.
+    await manager('post', '/api/admin/tickets/verify', { code: link }).expect(200);
+    await request(app).post('/api/tickets/check').set(headers(r)).send({ code: link }).expect(200);
+    await Registration.updateOne({ registrationId: r.registrationId }, { $set: { ticketStatus: 'revoked' } });
+    expect(await scan(r.ticketPass.qr)).toEqual({ name: '' });
+  });
+});
+
 describe('one email, one ticket', () => {
   it('refuses a second registration, with the required message, however the email is written', async () => {
     const first = await register('one@gmail.com');

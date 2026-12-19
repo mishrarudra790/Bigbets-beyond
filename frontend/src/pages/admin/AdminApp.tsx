@@ -37,9 +37,7 @@ export default function AdminApp() {
           <Route path="registration-form" element={<RegistrationFormAdmin />} />
           <Route path="ads" element={<AdsHub />} />
           {/* Older addresses open the matching tab of the same section. */}
-          <Route path="sponsors" element={<AdsHub key="sponsors" tab="sponsors" />} />
           <Route path="ad-schedule" element={<AdsHub key="schedule" tab="schedule" />} />
-          <Route path="video-ads" element={<AdsHub key="videos" tab="videos" />} />
           <Route path="ad-analytics" element={<AdsHub key="analytics" tab="analytics" />} />
           <Route path="ad-history" element={<AdsHub key="history" tab="history" />} />
           <Route path="event" element={<EventAdmin />} />

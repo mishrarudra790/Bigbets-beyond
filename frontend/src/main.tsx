@@ -22,6 +22,7 @@ const VirtualRooms = lazy(() => import('./pages/VirtualRooms'));
 const ForgotPassword = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.ResetPassword })));
 const VerifyEmail = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.VerifyEmail })));
+const ScanInvite = lazy(() => import('./pages/ScanInvite'));
 const Register = lazy(() => import('./pages/Register')); // keeps the phone-number library out of the first page load
 const Invite = lazy(() => import('./pages/Invite'));
 const GuestJoin = lazy(() => import('./pages/GuestJoin'));
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
               <Route element={<PublicLayout />}>
                 <Route index element={<Home />} />
                 <Route path="register" element={<Register />} />
+                <Route path="scan" element={<ScanInvite />} />
                 <Route path="login" element={<Login />} />
                 <Route path="forgot-password" element={<ForgotPassword />} />
                 <Route path="reset-password" element={<ResetPassword />} />

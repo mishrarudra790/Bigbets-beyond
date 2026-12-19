@@ -14,7 +14,7 @@ export default function AdSchedule() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const label = (k: string) => meta.data?.find((p) => p.key === k)?.label ?? k;
-  const order = ['live', 'scheduled', 'awaiting-approval', 'awaiting-payment', 'draft', 'paused', 'inactive', 'expired'];
+  const order = ['live', 'scheduled', 'draft', 'paused', 'inactive', 'expired'];
   const rows = [...(ads.data ?? [])].sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || (a.startsAt ?? '').localeCompare(b.startsAt ?? ''));
 
   async function save(a: AdminAd) {
@@ -43,11 +43,11 @@ export default function AdSchedule() {
                 const changed = Boolean(edits[a._id]);
                 return (
                   <tr key={a._id} className="border-b border-line/40 align-top">
-                    <td className="px-4 py-3"><b>{a.title || a.sponsor?.name}</b><p className="text-xs text-soft">{a.sponsor?.name}</p></td>
+                    <td className="px-4 py-3"><b>{a.name || a.title || a.sponsor?.name || 'Advertisement'}</b></td>
                     <td className="px-4 py-3 text-xs">{label(a.placement)}</td>
                     <td className="px-4 py-3"><StateBadge state={a.state} /></td>
-                    <td className="px-4 py-3"><input type="datetime-local" aria-label={`Start of ${a.title || a.sponsor?.name}`} className="input !min-h-[38px]" value={toZoneInput(e.startsAt ?? undefined, IST)} onChange={(ev) => setEdits({ ...edits, [a._id]: { ...e, startsAt: fromZoneInput(ev.target.value, IST) || null } })} /></td>
-                    <td className="px-4 py-3"><input type="datetime-local" aria-label={`Expiry of ${a.title || a.sponsor?.name}`} className="input !min-h-[38px]" value={toZoneInput(e.endsAt ?? undefined, IST)} onChange={(ev) => setEdits({ ...edits, [a._id]: { ...e, endsAt: fromZoneInput(ev.target.value, IST) || null } })} /></td>
+                    <td className="px-4 py-3"><input type="datetime-local" aria-label={`Start of ${a.name || a.title || a.sponsor?.name || 'Advertisement'}`} className="input !min-h-[38px]" value={toZoneInput(e.startsAt ?? undefined, IST)} onChange={(ev) => setEdits({ ...edits, [a._id]: { ...e, startsAt: fromZoneInput(ev.target.value, IST) || null } })} /></td>
+                    <td className="px-4 py-3"><input type="datetime-local" aria-label={`Expiry of ${a.name || a.title || a.sponsor?.name || 'Advertisement'}`} className="input !min-h-[38px]" value={toZoneInput(e.endsAt ?? undefined, IST)} onChange={(ev) => setEdits({ ...edits, [a._id]: { ...e, endsAt: fromZoneInput(ev.target.value, IST) || null } })} /></td>
                     <td className="px-4 py-3">{changed && <button type="button" className="btn-sm" onClick={() => save(a)}>Save</button>}</td>
                   </tr>
                 );
