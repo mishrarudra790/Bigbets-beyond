@@ -73,7 +73,7 @@ export function MediaPicker({ label, hint, value, onChange, kind }: { label: str
       <p className="label">{label}</p>
       {value && (kind === 'video' ? <video src={assetUrl(value)} muted controls className="mb-2 max-h-32 rounded-lg" /> : <img src={assetUrl(value)} alt="" className="mb-2 max-h-28 rounded-lg border border-line/60 object-contain" />)}
       <input type="file" accept={accept} aria-label={`${value ? 'Replace' : 'Upload'} ${label}`} disabled={busy} className="block w-full text-sm" onChange={(e) => pick(e.target.files?.[0])} />
-      {kind === 'video' && <input className="input mt-2" placeholder="…or paste a direct https link to an .mp4 or .webm file" value={value.startsWith('/api/') ? '' : value} onChange={(e) => onChange(e.target.value.trim())} />}
+      {kind === 'video' && <input className="input mt-2" placeholder="…or paste an https link to an .mp4 or .webm file, or a YouTube or Vimeo link" value={value.startsWith('/api/') ? '' : value} onChange={(e) => onChange(e.target.value.trim())} />}
       <p className="mt-1 text-xs text-soft">{hint}</p>
       {value && <button type="button" className="btn-sm mt-2" onClick={() => onChange('')}>Remove</button>}
       {busy && <p className="mt-1 text-xs text-soft">Uploading…</p>}
@@ -90,3 +90,26 @@ export async function downloadFile(url: string, params: Record<string, string>, 
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+/** The body the server expects when saving a sponsor. */
+export const sponsorBody = (s: Partial<AdminSponsor>) => ({
+  name: s.name, company: s.company ?? '', logo: s.logo ?? '', website: s.website ?? '', contactEmail: s.contactEmail ?? '', tier: s.tier ?? 'community-partner',
+  order: Number(s.order) || 0, active: s.active !== false, startsAt: s.startsAt || '', endsAt: s.endsAt || '', paymentStatus: s.paymentStatus ?? 'pending',
+  paymentAmount: Number(s.paymentAmount) || 0, paymentRef: s.paymentRef ?? '', registrationRef: s.registrationRef ?? '', placements: s.placements ?? [], notes: s.notes ?? '',
+});
+
+/** What an ad's state means, and what to do about it. */
+export const STATE_HELP: Record<string, string> = {
+  live: 'It is live on the website now.',
+  scheduled: 'It will go live automatically at its start time.',
+  draft: 'It is saved as a draft. Press Publish to put it on the website.',
+  paused: 'It is paused. Press Resume to show it again.',
+  expired: 'Its end time has passed, so it was removed from the website.',
+  inactive: 'It is switched off.',
+  'awaiting-payment': "Waiting for the sponsor's payment. Mark the sponsor paid and it goes live.",
+  'awaiting-approval': 'Its material is waiting for your approval.',
+  rejected: 'Its material was rejected, so it is not shown.',
+  'sponsor-off': 'The sponsor is switched off.',
+  'sponsor-scheduled': "The sponsorship hasn't started yet.",
+  'sponsor-ended': 'The sponsorship has ended.',
+};

@@ -43,7 +43,7 @@ function EnterButton({ label, preview }: { label: string; preview: boolean }) {
       {error && <Alert>{error}</Alert>}
       {notice && (
         <Modal title={noticeTitle(notice)} onClose={() => setNotice(null)}>
-          <AccessNotice decision={notice} sectionKey="stage" />
+          <AccessNotice decision={notice} sectionKey="stage" onRetry={() => { setNotice(null); enter(); }} />
         </Modal>
       )}
     </div>

@@ -91,7 +91,7 @@ export default function InviteModal({ open, onClose }: { open: boolean; onClose:
             <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full text-2xl text-soft transition hover:bg-ice/[0.07] hover:text-neon">×</button>
 
             <div className="relative">
-              <img src="/logo-mark.png" alt="BEYOND lotus logo" width={320} height={206} className="mx-auto h-20 w-auto drop-shadow-[0_6px_14px_rgba(22,50,92,0.15)]" />
+              <img src="/logo-mark.webp" alt="BEYOND lotus logo" width={320} height={206} className="mx-auto h-20 w-auto drop-shadow-[0_6px_14px_rgba(22,50,92,0.15)]" />
               <h2 id="invite-title" className="mt-4 text-3xl font-bold leading-tight sm:text-[2rem]">Great Minds Grow <span className="text-gradient">Together.</span></h2>
               <p className="mx-auto mt-3 max-w-sm text-sm text-soft sm:text-base">
                 You&apos;ve secured your seat at BEYOND Virtual AI Summit 2027. Now invite your friends, colleagues and connections to be part of the future of AI.

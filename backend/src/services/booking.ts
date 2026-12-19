@@ -6,10 +6,11 @@ import { AppError, newRegistrationId, notFound, transaction } from '../utils';
 import { notifyRegistration, notifyRoom, queueMail } from './email';
 import { assertCurrentVersions, recordConsent } from './legal';
 import { payuConfigured } from './payu';
+import { ALREADY_REGISTERED, normalizeEmail } from './security';
 import { PASSES, TIERS, Tier, assertPrice, assertStatus, claimInvite, priceNow, saleStatus } from './passes';
 import type { RegistrationInput } from '../validators';
 
-export const isConfirmed = (r: { registrationStatus: string }) => r.registrationStatus === 'approved';
+export const isConfirmed = (r: { registrationStatus: string; ticketStatus?: string }) => r.registrationStatus === 'approved' && (r.ticketStatus ?? 'active') === 'active';
 
 /** Takes one seat. The condition and decrement are one operation, so it cannot oversell. */
 export async function takeSeat(ticketId: Id, session: ClientSession) {
@@ -22,9 +23,10 @@ export async function releaseSeat(reg: { seatAllocated: boolean; ticketId: Id },
   reg.seatAllocated = false;
 }
 
+type Loose = Omit<RegistrationInput, 'mobile' | 'country' | 'organization' | 'designation' | 'linkedin' | 'category'> & Partial<Pick<RegistrationInput, 'mobile' | 'country' | 'organization' | 'designation' | 'linkedin' | 'category'>>;
 type Extra = { companyWebsite?: string; expectedPrice?: number; invite?: { _id: unknown; tier: string; price?: number | null; registrationId?: unknown } };
 
-export async function createRegistration(input: RegistrationInput & Extra, meta: { ip?: string; userAgent?: string } = {}) {
+export async function createRegistration(input: Loose & Extra, meta: { ip?: string; userAgent?: string } = {}) {
   const event = await getEvent();
   if (!event.published) throw new AppError(403, 'Registration is not open yet', 'REGISTRATION_CLOSED');
 
@@ -49,12 +51,15 @@ export async function createRegistration(input: RegistrationInput & Extra, meta:
       const price = ticket.tier ? priceNow(ticket, invite) : event.paidRegistrationEnabled ? ticket.price ?? 0 : 0;
       assertPrice(expectedPrice, price);
       const mustPay = price > 0;
+      // The payment provider needs a phone number for the buyer; a free pass does not.
+      if (mustPay && !details.mobile) throw new AppError(422, 'Add your mobile number to continue to payment.', 'MOBILE_REQUIRED');
       if (mustPay && (!payuConfigured() || !event.paidRegistrationEnabled)) throw new AppError(503, 'Payments are not available right now. Please try again later.', 'PAYMENTS_UNAVAILABLE');
       if (!(await takeSeat(ticket._id, session))) throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
 
       const [reg] = await Registration.create(
         [{
           ...details,
+          emailKey: normalizeEmail(details.email),
           passwordHash,
           inviteId: invite?._id,
           consent: { ...consent, acceptedAt: new Date() },
@@ -77,7 +82,7 @@ export async function createRegistration(input: RegistrationInput & Extra, meta:
     return result;
   } catch (err: any) {
     if (err?.code === 11000) {
-      throw new AppError(409, 'A registration already exists for this email address. Please log in instead.', 'DUPLICATE_REGISTRATION');
+      throw new AppError(409, ALREADY_REGISTERED, 'ALREADY_REGISTERED');
     }
     throw err;
   }

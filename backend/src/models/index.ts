@@ -27,15 +27,16 @@ const registrationSchema = new Schema(
     registrationId: { type: String, required: true, unique: true },
     fullName: { type: String, required: true },
     email: { type: String, required: true, lowercase: true, trim: true },
-    mobile: { type: String, required: true },
+    mobile: { type: String, default: '' }, // optional on the public form
     // Never selected by default, so it cannot leak into API responses or exports.
     passwordHash: { type: String, select: false },
-    country: { type: String, required: true },
-    organization: { type: String, required: true },
-    designation: { type: String, required: true },
+    // Collected later, in "Complete your profile", unless the Super Admin asks for them at sign-up.
+    country: { type: String, default: '' },
+    organization: { type: String, default: '' },
+    designation: { type: String, default: '' },
     linkedin: { type: String, default: '' },
     companyWebsite: { type: String, default: '' },
-    category: { type: String, required: true },
+    category: { type: String, default: '' },
     ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket', required: true },
     roomId: ref('Room'),
     registrationStatus: { type: String, enum: REG_STATUS, required: true },
@@ -64,6 +65,23 @@ const registrationSchema = new Schema(
       transactionId: String,
     },
     inviteId: { type: Schema.Types.ObjectId },
+    // ---- ticket identity and security ----
+    ticketCode: { type: String }, // BYD27-FREE-A8K2X9P4: random, unique, set once the booking is confirmed (and paid)
+    qrVersion: { type: Number, default: 0 }, // raising it makes every earlier QR code worthless
+    ticketStatus: { type: String, enum: ['active', 'suspended', 'revoked'], default: 'active' },
+    ticketStatusNote: { type: String, default: '' },
+    ticketStatusAt: { type: Date, default: null },
+    tokenEpoch: { type: Number, default: 0 }, // raising it signs out every device and cancels every earlier booking link
+    emailKey: { type: String, index: true }, // the address with Gmail dots and +tags removed, so one mailbox cannot claim several free tickets
+    emailVerifiedAt: { type: Date, default: null },
+    emailVerifyHash: { type: String, select: false },
+    emailVerifyExpires: { type: Date, select: false },
+    resetHash: { type: String, select: false },
+    resetExpires: { type: Date, select: false },
+    failedLogins: { type: Number, default: 0, select: false },
+    lockedUntil: { type: Date, default: null, select: false },
+    lastLoginAt: { type: Date, default: null },
+    lastLoginIp: { type: String, default: '' },
     // Every amount sent to PayU, so a payment is checked against what was quoted and past payments are kept.
     quotes: [{ _id: false, txnid: String, amount: Number, ticketId: { type: Schema.Types.ObjectId, ref: 'Ticket' }, inviteId: Schema.Types.ObjectId, paidAt: Date, gatewayPaymentId: String }],
     // True while this registration occupies one unit of ticket inventory.
@@ -76,6 +94,8 @@ const registrationSchema = new Schema(
 );
 registrationSchema.index({ email: 1 }, { unique: true, partialFilterExpression: { active: true } });
 registrationSchema.index({ registrationStatus: 1, createdAt: -1 });
+registrationSchema.index({ ticketCode: 1 }, { unique: true, sparse: true }); // a ticket ID can exist only once, enforced by the database
+registrationSchema.index({ ticketStatus: 1 });
 registrationSchema.index({ country: 1 });
 registrationSchema.index({ ticketId: 1 });
 
@@ -629,7 +649,8 @@ export const AdStat = model('AdStat', adStatSchema);
 // One row per ad and anonymous browser, so unique viewers can be counted. Holds a random id, never personal data.
 const adViewerSchema = new Schema({ adId: { type: Schema.Types.ObjectId, required: true }, viewer: { type: String, required: true }, lastAt: { type: Date, default: Date.now } }, { versionKey: false });
 adViewerSchema.index({ adId: 1, viewer: 1 }, { unique: true });
-adViewerSchema.index({ lastAt: 1 }, { expireAfterSeconds: 90 * 86400 }); // anonymous ids are forgotten after 90 days
+// Anonymous viewer ids are forgotten after 90 days. The index has its own name so it can sit beside an older plain index on the same field.
+adViewerSchema.index({ lastAt: 1 }, { name: 'lastAt_ttl_90d', expireAfterSeconds: 90 * 86400 });
 export const AdViewer = model('AdViewer', adViewerSchema);
 
 // Homepage wording and section order, with a draft and a published copy.
@@ -637,3 +658,45 @@ export const SiteConfig = model(
   'SiteConfig',
   new Schema({ key: { type: String, required: true, unique: true }, draft: Schema.Types.Mixed, published: Schema.Types.Mixed, publishedAt: Date }, { timestamps: true, minimize: false }),
 );
+
+// ---------- Event admission sessions and security log ----------
+// One row per time an attendee is admitted. A partial unique index allows only one ACTIVE row per registration,
+// so two devices asking at the same moment cannot both get in, on any server.
+const eventSessionSchema = new Schema(
+  {
+    registrationId: { type: Schema.Types.ObjectId, ref: 'Registration', required: true },
+    keyHash: { type: String, required: true, index: true }, // the device's secret is never stored, only its hash
+    status: { type: String, enum: ['active', 'ended', 'expired'], default: 'active' },
+    device: { type: String, default: '' }, // a short description of the browser, for the attendee and the organisers
+    ip: { type: String, default: '' },
+    startedAt: { type: Date, default: Date.now },
+    lastSeen: { type: Date, default: Date.now },
+    endedAt: { type: Date, default: null },
+    endReason: { type: String, default: '' }, // logout, timeout, takeover, admin, password-reset
+  },
+  { versionKey: false },
+);
+eventSessionSchema.index({ registrationId: 1 }, { name: 'one_active_session_per_ticket', unique: true, partialFilterExpression: { status: 'active' } });
+eventSessionSchema.index({ registrationId: 1, startedAt: -1 });
+eventSessionSchema.index({ status: 1, lastSeen: 1 });
+export const EventSession = model('EventSession', eventSessionSchema);
+
+export const SECURITY_EVENTS = [
+  'duplicate_registration', 'duplicate_admission', 'session_takeover', 'copied_ticket', 'invalid_qr', 'login_failed', 'login_locked',
+  'password_reset', 'ticket_suspended', 'ticket_revoked', 'ticket_restored', 'session_terminated', 'payment_invalid', 'access_denied', 'email_verified', 'settings_changed',
+] as const;
+const securityEventSchema = new Schema(
+  {
+    type: { type: String, enum: SECURITY_EVENTS, required: true },
+    registrationId: { type: Schema.Types.ObjectId, ref: 'Registration', default: null },
+    email: { type: String, default: '' },
+    ip: { type: String, default: '' },
+    userAgent: { type: String, default: '' },
+    detail: Schema.Types.Mixed,
+    createdAt: { type: Date, default: Date.now },
+  },
+  { versionKey: false },
+);
+securityEventSchema.index({ createdAt: -1 });
+securityEventSchema.index({ type: 1, createdAt: -1 });
+export const SecurityEvent = model('SecurityEvent', securityEventSchema);

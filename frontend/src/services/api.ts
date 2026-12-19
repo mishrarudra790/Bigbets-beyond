@@ -42,6 +42,24 @@ export function accessHeaders(): Record<string, string> {
     ...(visitorToken ? { 'X-Visitor-Token': visitorToken } : {}),
   };
 }
+// ---------- This tab's place in the event ----------
+// Kept per tab (not per browser): a second tab opened by the same person is a second device as far as admission goes.
+const EVENT_SESSION = 'event-session';
+export const eventSessionKey = () => { try { return sessionStorage.getItem(EVENT_SESSION) ?? ''; } catch { return ''; } };
+export const keepEventSession = (key: string) => { try { sessionStorage.setItem(EVENT_SESSION, key); } catch { /* private mode: the key lasts for this page only */ } };
+export const clearEventSession = () => { try { sessionStorage.removeItem(EVENT_SESSION); } catch { /* nothing stored */ } };
+api.interceptors.request.use((config) => {
+  const key = eventSessionKey();
+  if (key && /^\/(virtual|experience|main-stage|event)/.test(config.url ?? '') && !config.headers.has('X-Event-Session')) config.headers.set('X-Event-Session', key);
+  return config;
+});
+// Whenever the server admits this tab it hands back the key for it.
+api.interceptors.response.use((res) => {
+  const key = res.headers?.['x-event-session'];
+  if (typeof key === 'string' && key) keepEventSession(key);
+  return res;
+});
+
 api.interceptors.request.use((config) => {
   if (/^\/(virtual|experience|main-stage)\b/.test(config.url ?? '')) {
     for (const [name, value] of Object.entries(accessHeaders())) if (!config.headers.has(name)) config.headers.set(name, value);
@@ -85,6 +103,11 @@ export function saveBooking(id: string, token: string) {
   changed();
 }
 export function forgetBooking(id: string) {
+  // Signing out gives this device's place in the event back at once.
+  const key = eventSessionKey();
+  const token = savedBookings()[id];
+  if (key && token) fetch(`${API_ORIGIN}/api/event/session/leave`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Registration-Id': id, 'X-Access-Token': token }, body: JSON.stringify({ key }), keepalive: true }).catch(() => undefined);
+  clearEventSession();
   try {
     const { [id]: _removed, ...rest } = savedBookings();
     localStorage.setItem(KEY, JSON.stringify(rest));

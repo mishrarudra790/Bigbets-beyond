@@ -11,11 +11,12 @@ const NAV = [
 // Homepage event lobby: shown to the Super Admin only (the server enforces the same).
 const LOBBY_NAV = [
   ['homepage', 'Homepage Management'],
+  ['registration-form', 'Registration Form Settings'],
   ['event-time', 'Event Date & Time'],
   ['experience', 'Summit Experience & Access Management'],
   ['main-stage', 'Main Stage Management'], ['lobby-rooms', 'Manage Small Rooms'], ['lobby-startup', 'Manage Startup Zone'],
   ['lobby-price', 'Manage Price Section'], ['lobby-news', 'Manage Live News'],
-  ['ads', 'Advertisement Management'], ['sponsors', 'Sponsorship Management'], ['video-ads', 'Video Advertisement Management'], ['ad-schedule', 'Advertisement Scheduling'], ['ad-analytics', 'Analytics & Reports'], ['ad-history', 'Advertisement History'],
+  ['ads', 'Advertisements & Sponsors'],
 ];
 
 export default function AdminLayout() {
@@ -25,14 +26,14 @@ export default function AdminLayout() {
   if (!user) return <Navigate to="/admin/login" replace />;
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="border-b border-line/60 bg-slate2 lg:sticky lg:top-0 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <aside className="sticky top-0 z-30 border-b border-line/60 bg-slate2 lg:h-screen lg:w-60 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r">
         <div className="flex h-16 items-center justify-between px-4">
-          <Link to="/" className="flex items-center gap-2 font-display font-semibold"><img src="/logo-mark.png" alt="" width={320} height={206} className="h-8 w-auto" />BEYOND <span className="text-neon">Admin</span></Link>
+          <Link to="/" className="flex items-center gap-2 font-display font-semibold"><img src="/logo-mark.webp" alt="" width={320} height={206} className="h-8 w-auto" />BEYOND <span className="text-neon">Admin</span></Link>
           <button className="btn-sm lg:hidden" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
         </div>
-        <div className={`${open ? 'block' : 'hidden'} px-3 pb-4 lg:block`}>
+        <div className={`${open ? 'block' : 'hidden'} max-h-[calc(100dvh-4rem)] overflow-y-auto px-3 pb-4 lg:block lg:max-h-none`}>
           <nav className="space-y-1">
-            {[...NAV, ...(user.role === 'superadmin' ? LOBBY_NAV : [])].map(([path, name]) => (
+            {[...NAV.flatMap((n) => (n[0] === 'tickets' && user.role !== 'viewer' ? [n, ['tickets/security', 'Authentication & Security']] : [n])), ...(user.role === 'superadmin' ? LOBBY_NAV : [])].map(([path, name]) => (
               <NavLink key={path} to={path ? `/admin/dashboard/${path}` : '/admin/dashboard'} end onClick={() => setOpen(false)}
                 className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm ${isActive ? 'bg-electric font-semibold text-white' : 'text-soft hover:bg-ice/[0.04]'}`}>
                 {name}

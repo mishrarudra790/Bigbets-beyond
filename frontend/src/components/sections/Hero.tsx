@@ -55,7 +55,7 @@ function Visual({ animated }: { animated: boolean }) {
     return (
       <div aria-hidden className="relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[26rem] lg:max-w-[32rem]">
         <div className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_50%_45%,#1b1a4a,#111536_55%,#0a0e22)] shadow-[0_24px_60px_-20px_rgba(22,50,92,0.55)]" />
-        <img src="/logo-mark.png" alt="" width={320} height={206} className="absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2" />
+        <img src="/logo-mark.webp" alt="" width={320} height={206} {...{ fetchpriority: 'high' }} decoding="async" className="absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2" />
       </div>
     );
   }
@@ -72,7 +72,7 @@ function Visual({ animated }: { animated: boolean }) {
         <span className="absolute bottom-0 left-1/2 h-2 w-2 -translate-x-1/2 translate-y-1/2 rounded-full bg-[#7B2CFF] shadow-[0_0_12px_#7B2CFF]" />
       </div>
       <div className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle,rgba(8,13,28,0.85),transparent_70%)]" />
-      <img src="/logo-mark.png" alt="" width={320} height={206} className="absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_28px_rgba(123,44,255,0.65)]" />
+      <img src="/logo-mark.webp" alt="" width={320} height={206} {...{ fetchpriority: 'high' }} decoding="async" className="absolute left-1/2 top-1/2 w-[58%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_0_28px_rgba(123,44,255,0.65)]" />
       {PARTICLES.map(([left, top, delay]) => (
         <span key={`${left}-${top}`} className="particle absolute h-1 w-1 rounded-full bg-[#00D9FF]" style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}s` }} />
       ))}
@@ -98,7 +98,7 @@ export default function Hero({ config }: { config: HeroConfig }) {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="text-center lg:text-left">
             <p className="font-display text-sm font-bold uppercase tracking-[0.32em] text-electric sm:text-base">{config.kicker}</p>
             {config.subKicker && <p className="mt-1 text-xs font-semibold uppercase tracking-[0.3em] text-soft sm:text-sm">{config.subKicker}</p>}
-            <h1 className="mt-5 font-display text-[2.4rem] font-bold leading-[1.08] tracking-tight sm:text-6xl lg:text-[3.6rem] min-[1440px]:text-7xl">
+            <h1 className="mt-5 font-display text-[clamp(1.85rem,9.2vw,2.4rem)] font-bold leading-[1.08] tracking-tight sm:text-6xl lg:text-[3.6rem] min-[1440px]:text-7xl">
               <span className="block text-ice">{config.line1}</span>
               {config.line2 && <span className="block text-neon">{config.line2}</span>}
             </h1>

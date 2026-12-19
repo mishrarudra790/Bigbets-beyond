@@ -1,9 +1,10 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useParticipant } from '../context/ParticipantContext';
-import { errorMessage, post, savedBookings } from '../services/api';
+import { accessHeaders, errorMessage, post, savedBookings } from '../services/api';
+import PasswordInput from './PasswordInput';
 import { day, time, useZone, zoneName } from '../utils/format';
-import { Modal } from './ui';
+import { Alert, Field, Modal } from './ui';
 
 export type AccessMode = 'public' | 'registered' | 'ticket' | 'invite';
 export interface ExperienceCardData {
@@ -45,19 +46,77 @@ export const noticeTitle = (d: Decision) =>
     : d.reason === 'closed' ? 'This session has ended.'
     : d.reason === 'disabled' || d.reason === 'hidden' ? 'Not available right now'
     : d.reason === 'invite' ? 'By invitation only'
+    : d.reason === 'session' ? 'Already active on another device'
+    : d.reason === 'suspended' ? 'Ticket unavailable'
+    : d.reason === 'verify-email' ? 'Verify your email'
     : d.reason === 'consent' ? 'One more step'
     : d.reason === 'upgrade' ? 'Upgrade your pass'
     : d.allowed ? 'Link coming soon'
     : d.access === 'ticket' ? 'Unlock the BEYOND Experience' : 'Sign in to continue';
 
+/** The ticket is in use on another device: the owner can end that session after entering their password again. */
+function SessionNotice({ onDone }: { onDone?: () => void }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await post('/event/session/takeover', { password }, { headers: accessHeaders() });
+      onDone?.();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="space-y-4 text-left">
+      <p className="text-soft">Your ticket is currently active on another device. Please end your previous session to continue.</p>
+      <Field label="Enter your password to confirm it is you"><PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field>
+      {error && <Alert>{error}</Alert>}
+      <button className="btn-primary w-full" disabled={busy || !password}>{busy ? 'Please wait…' : 'End previous session and continue'}</button>
+      <p className="text-xs text-soft">The other device will be signed out of the event. Your ticket stays valid.</p>
+    </form>
+  );
+}
+
+function VerifyNotice() {
+  const [state, setState] = useState<'idle' | 'sent' | 'error'>('idle');
+  const [error, setError] = useState('');
+  async function send() {
+    try {
+      const h = accessHeaders();
+      await post(`/registrations/${h['X-Registration-Id']}/verify-email/send`, {}, { headers: h });
+      setState('sent');
+    } catch (err) {
+      setError(errorMessage(err));
+      setState('error');
+    }
+  }
+  return (
+    <div className="space-y-4 text-left">
+      <p className="text-soft">Please verify your email address to continue. Open the link in the email we sent you, or ask for a new one.</p>
+      {state === 'sent' && <Alert tone="success">A new verification email is on its way.</Alert>}
+      {state === 'error' && <Alert>{error}</Alert>}
+      <button type="button" className="btn-primary w-full" onClick={send}>Send verification email</button>
+    </div>
+  );
+}
+
 /** Why the visitor cannot enter, with the way forward. */
-export function AccessNotice({ decision: d, sectionKey }: { decision: Decision; sectionKey: string }) {
+export function AccessNotice({ decision: d, sectionKey, onRetry }: { decision: Decision; sectionKey: string; onRetry?: () => void }) {
   useZone();
   const { participant } = useParticipant();
   const saved = Object.keys(savedBookings());
   const booking = saved.length ? `/booking/${saved[saved.length - 1]}` : '';
   const signIn = `/login?next=${encodeURIComponent(`/experience/${sectionKey}`)}`;
 
+  if (d.reason === 'session') return <SessionNotice onDone={onRetry} />;
+  if (d.reason === 'suspended') return <p className="text-soft">Your ticket has been suspended or revoked. Please contact the organisers.</p>;
+  if (d.reason === 'verify-email') return <VerifyNotice />;
   if (d.reason === 'upcoming') {
     return <p className="text-soft">{d.opensAt ? <>{d.title} opens on <strong className="text-ice">{day(d.opensAt)}, {time(d.opensAt)} {zoneName(d.opensAt)}</strong>.</> : `${d.title} has not opened yet. The date will be announced soon.`}</p>;
   }
@@ -113,7 +172,7 @@ export function useOpenSection() {
   }, [navigate]);
   const popup = notice && (
     <Modal title={noticeTitle(notice.decision)} onClose={() => setNotice(null)}>
-      <AccessNotice decision={notice.decision} sectionKey={notice.key} />
+      <AccessNotice decision={notice.decision} sectionKey={notice.key} onRetry={() => { setNotice(null); open(notice.key); }} />
     </Modal>
   );
   return { open, busy, error, notice, popup };

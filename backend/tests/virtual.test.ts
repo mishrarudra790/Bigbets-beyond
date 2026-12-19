@@ -7,6 +7,7 @@ import { createApp } from '../src/app';
 import { connectDb } from '../src/config/db';
 import { Admin, EmailLog, RoomParticipant, Speaker, Stat, VirtualRoom, getEvent } from '../src/models';
 import { flushMail } from '../src/services/email';
+import { SECURITY_DEFAULTS, saveSecurity } from '../src/services/security';
 
 let db: MongoMemoryReplSet;
 const app = createApp();
@@ -41,9 +42,11 @@ const roomBody = (over: object = {}) => ({
   accessType: 'open', status: 'upcoming', ...when, ...over,
 });
 
+// These tests are about room and section rules, so the one-device rule (tested in security.test.ts) is switched off here.
 beforeAll(async () => {
   db = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
   await connectDb(db.getUri('test'));
+  await saveSecurity({ ...SECURITY_DEFAULTS, singleSession: { free: false, 'main-stage': false, exhibitor: false, platinum: false, diamond: false } });
   const passwordHash = await bcrypt.hash(pw, 4);
   await Admin.create([
     { name: 'Root', email: 'root@example.com', passwordHash, role: 'superadmin' },

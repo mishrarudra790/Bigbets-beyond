@@ -88,7 +88,13 @@ describe('end-to-end workflow', () => {
     expect(JSON.stringify(res.body)).not.toContain('passwordHash');
     expect((await Ticket.findById(mainTicket))!.available).toBe(4);
     await request(app).post('/api/registrations').send({ ...person('short@example.com', mainTicket), password: '1234567' }).expect(422);
-    await request(app).post('/api/registrations').send(person('GUEST@example.com', mainTicket)).expect(409);
+    // A repeated request from the owner returns the same ticket and takes no second seat.
+    const again = (await request(app).post('/api/registrations').send(person('GUEST@example.com', mainTicket)).expect(200)).body.data;
+    expect(again.registrationId).toBe(reg.registrationId);
+    expect((await Ticket.findById(mainTicket))!.available).toBe(4);
+    // Anyone else using that email is told to log in instead.
+    const clash = (await request(app).post('/api/registrations').send({ ...person('guest@example.com', mainTicket), password: 'another-password' }).expect(409)).body.error;
+    expect(clash).toMatchObject({ code: 'ALREADY_REGISTERED', message: 'This email is already registered for BEYOND 2027. Please log in to access your existing ticket.' });
 
     const login = (email: string, pw: string) => request(app).post('/api/registrations/login').send({ email, password: pw });
     await login('guest@example.com', 'wrong-password').expect(401);
@@ -231,6 +237,8 @@ describe('end-to-end workflow', () => {
     const csv = await admin.get('/api/admin/reports?type=registrations&format=csv').expect(200);
     expect(csv.text).toContain(`"'=HYPERLINK`);
     await admin.get('/api/admin/reports?type=registrations&format=xlsx').expect(200);
+    // Country is no longer asked at sign-up; it arrives through "Complete your profile".
+    await Registration.updateOne({ email: 'guest@example.com' }, { country: 'India' });
     const found = await admin.get('/api/registrations?search=guest%40example&country=India').expect(200);
     expect(found.body.meta.total).toBe(1);
   });

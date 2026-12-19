@@ -2,7 +2,8 @@ import type { Request } from 'express';
 import { ConsentRecord, EventSettings, POLICY_TYPES, Policy, PolicyType, Registration, getEvent } from '../models';
 import { audit } from '../middleware';
 import { assertCurrentVersions, currentPolicy, needsAcceptance, recordConsent, requestMeta } from '../services/legal';
-import { AppError, accessToken, escapeRegex, handler, notFound, ok, safeEqual, transaction } from '../utils';
+import { AppError, escapeRegex, handler, notFound, ok, transaction } from '../utils';
+import { verifyParticipant } from '../services/security';
 
 const view = (p: Awaited<ReturnType<typeof currentPolicy>>, paid: boolean) => ({
   type: p.type,
@@ -23,7 +24,7 @@ export const getLegal = handler(async (_req, res) => {
 /** Only the participant may give or change their own consent; admins cannot do it for them. */
 async function participant(req: Request) {
   const id = req.params.id;
-  if (!safeEqual(req.get('x-access-token') ?? '', accessToken(id))) {
+  if (!(await verifyParticipant(id, req.get('x-access-token') ?? ''))) {
     throw new AppError(401, 'Please log in to manage your consent', 'UNAUTHENTICATED');
   }
   const reg = await Registration.findOne({ registrationId: id });

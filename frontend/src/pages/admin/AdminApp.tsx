@@ -12,12 +12,9 @@ import PartnersAdmin from './Partners';
 import LobbyAdmin from './Lobby';
 import MainStageAdmin from './MainStage';
 import HomepageAdmin from './Homepage';
-import AdsAdmin from './Ads';
-import SponsorsAdmin from './Sponsors';
-import AdSchedule from './AdSchedule';
-import AdAnalytics from './AdAnalytics';
-import AdHistory from './AdHistory';
-import VideoAds from './VideoAds';
+import AdsHub from './AdsHub';
+import SecurityAdmin from './Security';
+import RegistrationFormAdmin from './RegistrationForm';
 import Overview from './Overview';
 import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
@@ -37,12 +34,14 @@ export default function AdminApp() {
           {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}
           <Route path="main-stage" element={<MainStageAdmin />} />
           <Route path="homepage" element={<HomepageAdmin />} />
-          <Route path="ads" element={<AdsAdmin />} />
-          <Route path="sponsors" element={<SponsorsAdmin />} />
-          <Route path="ad-schedule" element={<AdSchedule />} />
-          <Route path="ad-analytics" element={<AdAnalytics />} />
-          <Route path="ad-history" element={<AdHistory />} />
-          <Route path="video-ads" element={<VideoAds />} />
+          <Route path="registration-form" element={<RegistrationFormAdmin />} />
+          <Route path="ads" element={<AdsHub />} />
+          {/* Older addresses open the matching tab of the same section. */}
+          <Route path="sponsors" element={<AdsHub key="sponsors" tab="sponsors" />} />
+          <Route path="ad-schedule" element={<AdsHub key="schedule" tab="schedule" />} />
+          <Route path="video-ads" element={<AdsHub key="videos" tab="videos" />} />
+          <Route path="ad-analytics" element={<AdsHub key="analytics" tab="analytics" />} />
+          <Route path="ad-history" element={<AdsHub key="history" tab="history" />} />
           <Route path="event" element={<EventAdmin />} />
           <Route path="event-time" element={<EventTimeAdmin />} />
           <Route path="experience" element={<ExperienceAdmin />} />
@@ -50,6 +49,7 @@ export default function AdminApp() {
           <Route path="legal" element={<LegalAdmin />} />
           <Route path="tickets" element={<PassTickets />} />
           <Route path="tickets/other" element={<TicketsAdmin />} />
+          <Route path="tickets/security" element={<SecurityAdmin />} />
           <Route path="reports" element={<Reports />} />
           <Route path="activity" element={<ActivityAdmin />} />
         </Route>

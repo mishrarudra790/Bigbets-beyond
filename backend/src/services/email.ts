@@ -17,7 +17,7 @@ export type EmailType =
   | 'experience_invite'
   | 'pass_invite'
   | 'registration_received' | 'registration_approved' | 'registration_rejected'
-  | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'access_link' | 'contact' | 'guest_room_invitation';
+  | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'email_verification' | 'access_link' | 'contact' | 'guest_room_invitation';
 
 interface Body {
   title: string;
@@ -76,7 +76,7 @@ export async function notifyRegistration(type: keyof typeof COPY, reg: Reg) {
       ['Registration ID', reg.registrationId],
       ['Registration status', reg.registrationStatus],
     ],
-    button: { label: 'View my booking', url: bookingUrl(reg.registrationId) },
+    button: { label: 'View my booking', url: bookingUrl(reg.registrationId, (reg as any).tokenEpoch ?? 0) },
   });
 }
 
@@ -87,7 +87,7 @@ export async function notifyRoom(reg: Person, roomName: string) {
     title: 'You have a virtual room',
     paragraphs: [`Hello ${reg.fullName},`, 'You have been assigned to a leader-led room. Join from your private booking page; please do not share that link.'],
     rows: [['Room', roomName], ['Registration ID', reg.registrationId]],
-    button: { label: 'Open my booking', url: bookingUrl(reg.registrationId) },
+    button: { label: 'Open my booking', url: bookingUrl(reg.registrationId, (reg as any).tokenEpoch ?? 0) },
   });
 }
 
@@ -107,7 +107,7 @@ export async function notifyEvent(type: 'event_reminder' | 'joining_instructions
       'Open your private booking page and press "Join room". Please join 10 minutes early, use a stable connection, and keep your link private.',
     ],
     rows: [['Starts', inZone(event.startTime, event.timeZone)], ['Room', roomName ?? 'To be assigned'], ['Registration ID', reg.registrationId]],
-    button: { label: 'Open my booking', url: bookingUrl(reg.registrationId) },
+    button: { label: 'Open my booking', url: bookingUrl(reg.registrationId, (reg as any).tokenEpoch ?? 0) },
   });
 }
 

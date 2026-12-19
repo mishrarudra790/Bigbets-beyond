@@ -3,7 +3,9 @@ import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { ExperienceInvite, ExperienceKey, ExperienceSection, EXPERIENCE_KEYS, Registration } from '../models';
-import { AppError, accessToken, safeEqual } from '../utils';
+import { AppError } from '../utils';
+import { ACTIVE_ELSEWHERE, acquire, activeElsewhere, holdsSession, singleSessionApplies } from './eventSession';
+import { getSecurity, logSecurity, tokenValid } from './security';
 import { isConfirmed } from './booking';
 import { needsAcceptance } from './legal';
 import { passAllows } from './passes';
@@ -47,7 +49,10 @@ export function sectionState(s: Section, now = Date.now()): 'upcoming' | 'live' 
 export async function findAttendee(req: Request) {
   const id = req.get('x-registration-id') ?? '';
   const token = req.get('x-access-token') ?? '';
-  return id && token && safeEqual(token, accessToken(id)) ? Registration.findOne({ registrationId: id }) : null;
+  if (!id || !token) return null;
+  const reg = await Registration.findOne({ registrationId: id });
+  // The token must belong to this very account, be unexpired and not have been cancelled by a sign-out-everywhere.
+  return reg && tokenValid(id, token, reg.tokenEpoch ?? 0) ? reg : null;
 }
 
 export interface Identity { _id: any; fullName: string; registrationId: string }
@@ -69,13 +74,42 @@ function visitor(req: Request): Identity | null {
   }
 }
 
-export type Refusal = 'hidden' | 'disabled' | 'closed' | 'upcoming' | 'sign-in' | 'ticket' | 'upgrade' | 'consent' | 'invite';
-export interface Access { section: Section; allowed: boolean; reason: Refusal | 'ok'; identity: Identity | null }
+export type Refusal = 'hidden' | 'disabled' | 'closed' | 'upcoming' | 'sign-in' | 'ticket' | 'upgrade' | 'consent' | 'invite' | 'suspended' | 'verify-email' | 'session';
+export interface Access { section: Section; allowed: boolean; reason: Refusal | 'ok'; identity: Identity | null; reg?: any; sessionKey?: string }
 
 const GONE = ['cancelled', 'rejected'];
 
-/** The one place that decides whether this request may use a section. */
-export async function resolveAccess(key: ExperienceKey, req: Request): Promise<Access> {
+/**
+ * The one place that decides whether this request may use a section.
+ * On top of the section's own rules, a signed-in attendee must hold a valid ticket (not suspended or revoked), have a verified email when the
+ * Super Admin requires it, and, for categories limited to one device, be the one device admitted. Visitors in public sections are not affected.
+ */
+export async function resolveAccess(key: ExperienceKey, req: Request, opts: { admit?: boolean } = {}): Promise<Access> {
+  const base = await resolveBase(key, req);
+  const reg = base.reg;
+  if (!base.allowed || !reg || base.identity?._id !== reg._id) return base;
+  const deny = (reason: Refusal): Access => ({ ...base, allowed: false, reason, identity: null });
+  // A suspended or revoked ticket is refused everywhere, including sections anyone else may enter.
+  if ((reg.ticketStatus ?? 'active') !== 'active') return deny('suspended');
+  if ((await getSecurity()).requireEmailVerification && !reg.emailVerifiedAt) return deny('verify-email');
+  if (!(await singleSessionApplies(reg))) return base;
+  const header = req.get('x-event-session') ?? '';
+  if (await holdsSession(reg, header)) return { ...base, sessionKey: header };
+  if (!opts.admit) {
+    // Reads from a device that is not the admitted one are refused too.
+    await logSecurity('access_denied', { req, reg, detail: { section: key, reason: (await activeElsewhere(reg)) ? 'active-elsewhere' : 'no-session' } });
+    return deny('session');
+  }
+  try {
+    const { key: fresh } = await acquire(reg, req, header);
+    return { ...base, sessionKey: fresh };
+  } catch (err: any) {
+    if (err?.code === 'ACTIVE_ELSEWHERE') return deny('session');
+    throw err;
+  }
+}
+
+async function resolveBase(key: ExperienceKey, req: Request): Promise<Access> {
   const section = await getSection(key);
   const reg = await findAttendee(req);
   const tokens = (req.get('x-invite-token') ?? '').split(',').filter(Boolean).slice(0, 10);
@@ -85,13 +119,14 @@ export async function resolveAccess(key: ExperienceKey, req: Request): Promise<A
   const account: Identity | null = reg && !GONE.includes(reg.registrationStatus) ? (reg as unknown as Identity) : null;
   const invited: Identity | null = invite ? { _id: invite._id, fullName: invite.name || invite.email.split('@')[0], registrationId: `invite-${invite._id}` } : null;
   const identity = account ?? invited ?? (section.access === 'public' ? visitor(req) : null);
-  const result = (reason: Access['reason']): Access => ({ section, reason, allowed: reason === 'ok', identity: reason === 'ok' ? identity : null });
+  const result = (reason: Access['reason']): Access => ({ section, reason, allowed: reason === 'ok', identity: reason === 'ok' ? identity : null, reg: account ? reg : null });
 
   if (!section.visible) return result('hidden');
   const state = sectionState(section);
   if (state !== 'live') return result(state);
   if (invite || section.access === 'public') return result('ok');
   if (section.access === 'invite') return result('invite');
+  if (reg && (reg.ticketStatus ?? 'active') !== 'active' && !GONE.includes(reg.registrationStatus)) return result('suspended');
   if (!account || !reg) return result('sign-in');
   if (section.access === 'ticket' && !isConfirmed(reg)) return result('ticket');
   if (section.access === 'ticket' && !(await passAllows(reg, key))) return result('upgrade');
@@ -108,6 +143,9 @@ const ERRORS: Record<Refusal, [number, string, string]> = {
   upgrade: [403, 'Your pass does not include this. Upgrade your pass to join.', 'NOT_ELIGIBLE'],
   consent: [403, 'Please accept the current Terms & Conditions and Privacy Policy on your booking page', 'CONSENT_REQUIRED'],
   invite: [403, 'This section is by invitation only', 'NOT_INVITED'],
+  suspended: [403, 'Your ticket has been suspended or revoked. Please contact the organisers.', 'TICKET_SUSPENDED'],
+  'verify-email': [403, 'Please verify your email address to continue. We can send you a new verification email.', 'EMAIL_NOT_VERIFIED'],
+  session: [409, ACTIVE_ELSEWHERE, 'ACTIVE_ELSEWHERE'],
 };
 
 export function assertAllowed(access: Access) {

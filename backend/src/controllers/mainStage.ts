@@ -74,14 +74,15 @@ async function eliteGuest(req: Request) {
 export const enterMainStage = handler(async (req, res) => {
   const settings = await publishedStage();
   res.set('Cache-Control', 'no-store');
-  const answer = (allowed: boolean, reason: string, access = 'ticket') =>
-    ok(res, { allowed, reason, title: 'Main Stage', access, opensAt: null, url: allowed ? settings.url : '', identity: null });
+  const answer = (allowed: boolean, reason: string, access = 'ticket', sessionKey = '') =>
+    ok(res, { allowed, reason, title: 'Main Stage', access, opensAt: null, url: allowed ? settings.url : '', identity: null, session: sessionKey ? { key: sessionKey } : null });
   if (!settings.enabled) return answer(false, 'hidden');
   if (!settings.open) return answer(false, 'upcoming');
   if (await eliteGuest(req)) return answer(true, 'ok');
   // Ticket holders: the same check as every other summit experience (booking confirmed, pass includes the stage, consent current).
-  const access = await resolveAccess('stage', req);
-  return answer(access.allowed, access.reason, access.section.access);
+  const access = await resolveAccess('stage', req, { admit: true });
+  if (access.sessionKey) res.set('X-Event-Session', access.sessionKey);
+  return answer(access.allowed, access.reason, access.section.access, access.sessionKey);
 });
 
 // ---------- Super Admin ----------

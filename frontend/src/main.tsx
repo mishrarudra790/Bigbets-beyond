@@ -6,18 +6,22 @@ import { Spinner } from './components/ui';
 import { EventProvider } from './context/EventContext';
 import { ParticipantProvider } from './context/ParticipantContext';
 import PublicLayout from './layouts/PublicLayout';
-import BookingPage from './pages/BookingPage';
-import Experience from './pages/Experience';
-import GuestRoom from './pages/GuestRoom';
 import Home from './pages/Home';
-import LegalPage from './pages/LegalPage';
-import LobbyRooms from './pages/LobbyRooms';
 import Login from './pages/Login';
-import SpeakerPage from './pages/SpeakerPage';
-import VirtualRooms from './pages/VirtualRooms';
 import './index.css';
 
 // The admin area is a separate chunk that public visitors never download.
+// Secondary pages load on demand, so the homepage ships only what it shows.
+const BookingPage = lazy(() => import('./pages/BookingPage'));
+const Experience = lazy(() => import('./pages/Experience'));
+const GuestRoom = lazy(() => import('./pages/GuestRoom'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
+const LobbyRooms = lazy(() => import('./pages/LobbyRooms'));
+const SpeakerPage = lazy(() => import('./pages/SpeakerPage'));
+const VirtualRooms = lazy(() => import('./pages/VirtualRooms'));
+const ForgotPassword = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.ForgotPassword })));
+const ResetPassword = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.ResetPassword })));
+const VerifyEmail = lazy(() => import('./pages/PasswordPages').then((m) => ({ default: m.VerifyEmail })));
 const Register = lazy(() => import('./pages/Register')); // keeps the phone-number library out of the first page load
 const Invite = lazy(() => import('./pages/Invite'));
 const GuestJoin = lazy(() => import('./pages/GuestJoin'));
@@ -42,6 +46,9 @@ createRoot(document.getElementById('root')!).render(
                 <Route index element={<Home />} />
                 <Route path="register" element={<Register />} />
                 <Route path="login" element={<Login />} />
+                <Route path="forgot-password" element={<ForgotPassword />} />
+                <Route path="reset-password" element={<ResetPassword />} />
+                <Route path="verify-email" element={<VerifyEmail />} />
                 <Route path="terms" element={<LegalPage key="terms" type="terms" />} />
                 <Route path="privacy" element={<LegalPage key="privacy" type="privacy" />} />
                 <Route path="refund-policy" element={<LegalPage key="refund" type="refund" />} />

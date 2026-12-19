@@ -4,15 +4,10 @@ import { Alert, Async, Field, Modal } from '../../components/ui';
 import { useFetch } from '../../hooks/useFetch';
 import { api, assetUrl, errorMessage } from '../../services/api';
 import { fromZoneInput, toZoneInput } from '../../utils/format';
-import { AdminSponsor, IST, MediaPicker, PlacementMeta, StateBadge } from './adShared';
+import { AdminSponsor, IST, MediaPicker, PlacementMeta, StateBadge, sponsorBody as body } from './adShared';
 
 interface Category { key: string; name: string; custom: boolean }
 const PAYMENT = [['pending', 'Payment pending'], ['paid', 'Paid (verified)'], ['complimentary', 'Complimentary (organisers\' own)'], ['refunded', 'Refunded']] as const;
-const body = (s: Partial<AdminSponsor>) => ({
-  name: s.name, company: s.company ?? '', logo: s.logo ?? '', website: s.website ?? '', contactEmail: s.contactEmail ?? '', tier: s.tier ?? 'community-partner',
-  order: Number(s.order) || 0, active: s.active !== false, startsAt: s.startsAt || '', endsAt: s.endsAt || '', paymentStatus: s.paymentStatus ?? 'pending',
-  paymentAmount: Number(s.paymentAmount) || 0, paymentRef: s.paymentRef ?? '', registrationRef: s.registrationRef ?? '', placements: s.placements ?? [], notes: s.notes ?? '',
-});
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString([], { dateStyle: 'medium', timeZone: IST }) : '—');
 
 function SponsorForm({ sponsor, categories, placements, onClose, onSaved }: { sponsor: Partial<AdminSponsor>; categories: Category[]; placements: PlacementMeta[]; onClose: () => void; onSaved: () => void }) {

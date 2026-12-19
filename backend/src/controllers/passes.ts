@@ -8,7 +8,8 @@ import { sendMail } from '../services/email';
 import { assertConsent, requestMeta } from '../services/legal';
 import { PASSES, TIERS, Tier, assertPrice, assertStatus, claimInvite, inviteUsed, liveInvite, offerRunning, passTickets, priceNow, rank, saleStatus } from '../services/passes';
 import { payuConfigured } from '../services/payu';
-import { AppError, accessToken, clientUrls, handler, notFound, ok, randomToken, transaction } from '../utils';
+import { AppError, clientUrls, handler, notFound, ok, randomToken, transaction } from '../utils';
+import { sessionToken } from '../services/security';
 
 const paymentsOpen = async () => payuConfigured() && (await getEvent()).paidRegistrationEnabled;
 const inviteToken = (req: Request) => req.get('x-pass-invite') ?? '';
@@ -70,7 +71,7 @@ export const registerInvited = handler(async (req, res) => {
     },
     requestMeta(req),
   );
-  ok(res, { registrationId: reg.registrationId, accessToken: accessToken(reg.registrationId), paymentDue: reg.payment?.status === 'pending' }, 201);
+  ok(res, { registrationId: reg.registrationId, accessToken: sessionToken(reg), paymentDue: reg.payment?.status === 'pending' }, 201);
 });
 
 /** A participant who already has an account moves to a higher pass, paying its price. */

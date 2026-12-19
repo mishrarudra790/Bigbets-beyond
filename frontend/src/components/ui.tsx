@@ -83,7 +83,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 
 export const Avatar = ({ name, image, className = '' }: { name: string; image?: string; className?: string }) =>
   image ? (
-    <img src={assetUrl(image)} alt={name} loading="lazy" className={`object-cover ${className}`} />
+    <img src={assetUrl(image)} alt={name} width={640} height={480} loading="lazy" decoding="async" className={`object-cover ${className}`} />
   ) : (
     <div aria-hidden className={`flex items-center justify-center bg-gradient-to-br from-neon/15 to-line/40 font-display text-3xl text-neon ${className}`}>{initials(name)}</div>
   );

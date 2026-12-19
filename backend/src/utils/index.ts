@@ -35,9 +35,10 @@ export function safeEqual(a: string, b: string) {
 export const clientUrls = env.CLIENT_URL.split(',').map((s) => s.trim().replace(/\/$/, ''));
 
 // A participant's private access key, derived so that emails can regenerate the link at any time.
-export const accessToken = (registrationId: string) => hmac(env.LINK_SECRET, `registration:${registrationId}`);
+// The epoch is 0 for every account that has never had its sessions revoked, so earlier links keep working until then.
+export const accessToken = (registrationId: string, epoch = 0) => hmac(env.LINK_SECRET, epoch ? `registration:${registrationId}:${epoch}` : `registration:${registrationId}`);
 // The token travels in the URL fragment, which browsers never send to servers or put in referrers.
-export const bookingUrl = (registrationId: string) => `${clientUrls[0]}/booking/${registrationId}#token=${accessToken(registrationId)}`;
+export const bookingUrl = (registrationId: string, epoch = 0) => `${clientUrls[0]}/booking/${registrationId}#token=${accessToken(registrationId, epoch)}`;
 /** Personal key for a guest to enter one room. It stops working if another guest is assigned. */
 export const guestRoomToken = (roomId: string, guestId: string) => hmac(env.LINK_SECRET, `guest-room:${roomId}:${guestId}`);
 export const guestRoomUrl = (roomId: string, guestId: string) => `${clientUrls[0]}/guest/room/${roomId}#token=${guestRoomToken(roomId, guestId)}`;

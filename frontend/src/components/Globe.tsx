@@ -8,7 +8,9 @@ export default function Globe({ className = '' }: { className?: string }) {
     const canvas = ref.current!;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const N = 150;
+    // Fewer points and a lower pixel ratio on phones keep the animation smooth and save battery.
+    const small = window.matchMedia('(max-width: 639px)').matches;
+    const N = small ? 80 : 150;
     const points = Array.from({ length: N }, (_, i) => {
       const y = 1 - (2 * (i + 0.5)) / N;
       const r = Math.sqrt(1 - y * y);
@@ -24,11 +26,12 @@ export default function Globe({ className = '' }: { className?: string }) {
 
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame = 0;
+    let tick = 0;
     let angle = 0.6;
     let visible = true;
 
     const draw = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2);
       const size = canvas.clientWidth;
       if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -57,8 +60,10 @@ export default function Globe({ className = '' }: { className?: string }) {
     };
 
     const loop = () => {
-      if (visible) {
-        angle += 0.0018;
+      tick += 1;
+      // Phones redraw every other frame.
+      if (visible && (!small || tick % 2 === 0)) {
+        angle += small ? 0.0036 : 0.0018;
         draw();
       }
       frame = requestAnimationFrame(loop);

@@ -64,8 +64,8 @@ export default function Speakers() {
                   </span>
                 </button>
                 <div className="flex justify-between px-5 pb-4 text-sm">
-                  <Link to={`/speakers/${s._id}`} className="py-1 text-soft hover:text-neon">Full profile</Link>
-                  {s.linkedin && <a href={s.linkedin} target="_blank" rel="noopener noreferrer" className="py-1 text-soft hover:text-neon">LinkedIn ↗</a>}
+                  <Link to={`/speakers/${s._id}`} className="inline-flex min-h-[44px] items-center text-soft hover:text-neon">Full profile</Link>
+                  {s.linkedin && <a href={s.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center text-soft hover:text-neon">LinkedIn ↗</a>}
                 </div>
               </article>
             ),

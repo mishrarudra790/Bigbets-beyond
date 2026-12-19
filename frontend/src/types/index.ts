@@ -33,6 +33,10 @@ export interface Booking {
   registrationId: string; fullName: string; email: string; ticket: string; passTier?: string;
   registrationStatus: string; confirmed: boolean; room: { id: string; name: string } | null;
   eventName: string; eventDate: string;
+  profile?: Record<string, string>;
+  ticketStatus?: 'active' | 'suspended' | 'revoked';
+  emailVerified?: boolean;
+  ticketPass?: { id: string; qr: string; category: string; status: string; registeredAt: string } | null;
   payment?: { status: 'pending' | 'paid' | 'failed'; amount: number } | null;
   consent: { needsAcceptance: boolean; communication: boolean; recording: boolean };
 }

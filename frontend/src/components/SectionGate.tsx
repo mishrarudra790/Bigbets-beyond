@@ -27,7 +27,7 @@ export default function SectionGate({ sectionKey, needsName, children }: { secti
     return (
       <div className="glass mx-auto max-w-md p-6 text-center sm:p-8">
         <h2 className="mb-4 font-display text-2xl font-semibold">{noticeTitle(decision)}</h2>
-        <AccessNotice decision={decision} sectionKey={sectionKey} />
+        <AccessNotice decision={decision} sectionKey={sectionKey} onRetry={() => setAgain((n) => n + 1)} />
       </div>
     );
   }

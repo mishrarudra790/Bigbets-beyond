@@ -14,7 +14,7 @@ function Category({ id, title, link, children }: { id: string; title: string; li
     <div className="mt-14 first:mt-0" aria-labelledby={id} role="group">
       <Reveal className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <h3 id={id} className="font-display text-xl font-semibold text-ice sm:text-2xl">{title}</h3>
-        <Link to={link.to} className="py-1 text-sm font-semibold text-neon hover:underline">{link.label} <span aria-hidden>→</span></Link>
+        <Link to={link.to} className="inline-flex min-h-[44px] items-center text-sm font-semibold text-neon hover:underline sm:min-h-0 sm:py-1">{link.label} <span aria-hidden>→</span></Link>
       </Reveal>
       {children}
     </div>
@@ -51,8 +51,8 @@ export default function Featured() {
 
   return (
     <section id="featured" aria-labelledby="featured-title" className="section section-alt relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute -left-40 top-20 h-96 w-96 rounded-full bg-neon/[0.05] blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -right-40 bottom-40 h-96 w-96 rounded-full bg-line/30 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -left-40 top-20 hidden h-96 w-96 sm:block rounded-full bg-neon/[0.05] blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-40 bottom-40 hidden h-96 w-96 sm:block rounded-full bg-line/30 blur-3xl" />
       <div className="container-x relative">
         <Reveal className="mx-auto mb-12 max-w-2xl text-center">
           <h2 id="featured-title" className="h-section">FEATURED AT <span className="feature-title">BEYOND</span></h2>

@@ -19,10 +19,12 @@ export const listCards = handler(async (_req, res) => {
 /** Checks the caller and, only when they pass, hands over the destination. */
 export const openSection = handler(async (req, res) => {
   const key = keyOf(req.params.key);
-  const { section, allowed, reason, identity } = await resolveAccess(key, req);
+  const { section, allowed, reason, identity, sessionKey } = await resolveAccess(key, req, { admit: true });
   const hidden = reason === 'hidden';
   res.set('Cache-Control', 'no-store');
+  if (sessionKey) res.set('X-Event-Session', sessionKey);
   ok(res, {
+    session: sessionKey ? { key: sessionKey } : null,
     allowed, reason,
     title: hidden ? '' : section.title,
     access: section.access,

@@ -2,7 +2,8 @@ import type { Request } from 'express';
 import { PassInvite, Registration, Ticket, getEvent } from '../models';
 import { releaseSeat, takeSeat } from '../services/booking';
 import { assertPrice, assertStatus, blockedStatus, priceNow, rank, saleStatus } from '../services/passes';
-import { transaction, AppError, accessToken, clientUrls, handler, notFound, ok, randomToken, safeEqual } from '../utils';
+import { transaction, AppError, clientUrls, handler, notFound, ok, randomToken } from '../utils';
+import { logSecurity, verifyParticipant } from '../services/security';
 import { notifyRegistration, queueMail } from '../services/email';
 import { buildPayuRequest, money, payuConfigured, verifyPayuResponse } from '../services/payu';
 
@@ -17,7 +18,7 @@ async function assertInviteOpen(inviteId: unknown) {
 /** Starts (or retries) a payment. Only the participant holding the private booking token may do this. */
 export const startPayment = handler(async (req, res) => {
   const id = req.params.id;
-  if (!safeEqual(req.get('x-access-token') ?? '', accessToken(id))) throw new AppError(401, 'This link is not valid. Please log in again.', 'UNAUTHENTICATED');
+  if (!(await verifyParticipant(id, req.get('x-access-token') ?? ''))) throw new AppError(401, 'This link is not valid. Please log in again.', 'UNAUTHENTICATED');
   const reg = await Registration.findOne({ registrationId: id });
   if (!reg) throw notFound('Registration');
   // The amount the buyer was shown, when the page sends it.
@@ -63,7 +64,11 @@ const back = (id: string, result: 'success' | 'failed') => `${clientUrls[0]}/boo
  */
 export const payuReturn = handler(async (req: Request, res) => {
   const b = Object.fromEntries(Object.entries(req.body ?? {}).map(([k, v]) => [k, String(v)])) as Record<string, string>;
-  if (!verifyPayuResponse(b)) throw new AppError(400, 'Payment response could not be verified', 'BAD_SIGNATURE');
+  if (!verifyPayuResponse(b)) {
+    // A forged or altered payment confirmation: nothing is marked paid, and the organisers can see it was tried.
+    await logSecurity('payment_invalid', { req, detail: { txnid: String(b.txnid ?? '').slice(0, 60), status: b.status } });
+    throw new AppError(400, 'Payment response could not be verified', 'BAD_SIGNATURE');
+  }
   const id = b.udf1;
   if (!id || !b.txnid?.startsWith(`${id}-`)) throw new AppError(400, 'Unknown payment', 'BAD_PAYMENT');
 

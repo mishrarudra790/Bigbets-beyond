@@ -10,7 +10,7 @@ import { errorMessage, post } from '../../services/api';
 const Shell = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="flex min-h-screen items-center justify-center aurora p-4">
     <div className="glass w-full max-w-sm p-7">
-      <img src="/logo-mark.png" alt="Beyond" width={320} height={206} className="mb-5 h-16 w-auto" />
+      <img src="/logo-mark.webp" alt="Beyond" width={320} height={206} className="mb-5 h-16 w-auto" />
       <p className="eyebrow">AI Summit 2027 · Admin</p>
       <h1 className="mb-6 text-2xl font-semibold">{title}</h1>
       {children}

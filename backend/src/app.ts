@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import mongoSanitize from 'express-mongo-sanitize';
-import { env } from './config/env';
+import { env, isProd } from './config/env';
 import { errorHandler, limiter } from './middleware';
 import { api } from './routes';
 import { AppError, clientUrls } from './utils';
@@ -12,12 +12,16 @@ export function createApp() {
   const app = express();
   app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
+  // In production everything is served over HTTPS: a plain-HTTP request is sent to the secure address first.
+  if (isProd) {
+    app.use((req, res, next) => (req.secure || /^(localhost|127\.0\.0\.1)/.test(req.hostname) ? next() : res.redirect(308, `https://${req.hostname}${req.originalUrl}`)));
+  }
   app.use(helmet());
   app.use(
     cors({
       origin: (origin, cb) => cb(null, !origin || clientUrls.includes(origin)),
       credentials: true,
-      exposedHeaders: ['Content-Disposition'],
+      exposedHeaders: ['Content-Disposition', 'X-Event-Session'],
     }),
   );
 

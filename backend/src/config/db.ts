@@ -10,4 +10,15 @@ export async function connectDb(uri = env.MONGODB_URI) {
     await model.createCollection();
     await model.init();
   }
+  // Newer models: their unique indexes (for example one active admission session per ticket) are built here, from the first request on.
+  // A leftover index from an earlier version must never stop the site from starting, so a problem is reported rather than fatal.
+  const newer = [models.Sponsor, models.SponsorCategory, models.Ad, models.AdSettings, models.AdStat, models.AdViewer, models.SiteConfig, models.MainStage, models.EventSession, models.SecurityEvent];
+  for (const model of newer) {
+    try {
+      await model.createCollection();
+      await model.init();
+    } catch (err) {
+      console.error(`Index setup for ${model.modelName} needs attention:`, (err as Error).message);
+    }
+  }
 }

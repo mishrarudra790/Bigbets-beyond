@@ -4,13 +4,15 @@ import { audit } from '../middleware';
 import { isConfirmed } from '../services/booking';
 import { assertConsent } from '../services/legal';
 import { passAllows } from '../services/passes';
-import { AppError, accessToken, handler, notFound, ok, safeEqual } from '../utils';
+import { AppError, handler, notFound, ok } from '../utils';
+import { tokenValid } from '../services/security';
 
 /** Only a logged-in participant with a confirmed registration may see or join tables. */
 async function requireParticipant(req: Request) {
   const id = req.get('x-registration-id') ?? '';
   const token = req.get('x-access-token') ?? '';
-  const reg = id && token && safeEqual(token, accessToken(id)) ? await Registration.findOne({ registrationId: id }) : null;
+  const found = id && token ? await Registration.findOne({ registrationId: id }) : null;
+  const reg = found && tokenValid(id, token, found.tokenEpoch ?? 0) ? found : null;
   if (!reg) throw new AppError(401, 'Please log in to visit the virtual rooms', 'UNAUTHENTICATED');
   if (!isConfirmed(reg)) throw new AppError(403, 'Your booking is not confirmed', 'NOT_ELIGIBLE');
   if (!(await passAllows(reg, 'experts'))) throw new AppError(403, 'Your pass does not include expert tables', 'NOT_ELIGIBLE');

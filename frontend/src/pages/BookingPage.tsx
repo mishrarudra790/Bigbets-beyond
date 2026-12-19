@@ -1,8 +1,10 @@
 import { PassBand, Tier } from '../components/passes';
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { AdSlot } from '../components/ads/AdView';
 import AccessLinkForm from '../components/AccessLinkForm';
+import EntryPass from '../components/ticket/EntryPass';
+
 import Confirmation from '../components/Confirmation';
 import BookingSuccess from '../components/ticket/BookingSuccess';
 import ConsentManager from '../components/ConsentManager';
@@ -13,6 +15,9 @@ import type { Booking } from '../types';
 import { timeRange, useZone } from '../utils/format';
 
 interface Join { room: string; meetingUrl: string; qaInfo: string; schedule: { _id: string; title: string; startTime: string; endTime: string }[] }
+
+// Pulls in the phone-number library, so it loads only when the booking page is opened.
+const ProfileCard = lazy(() => import('../components/registration/ProfileCard'));
 
 export default function BookingPage() {
   useZone();
@@ -98,6 +103,8 @@ export default function BookingPage() {
             {ticket ? <BookingSuccess booking={booking} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
             <AdSlot placement="booking" className={ticket ? 'mx-auto max-w-2xl' : ''} />
             <div className={ticket ? 'glass mx-auto max-w-2xl space-y-6 p-5 sm:p-8' : 'contents'}>
+            {booking.ticketPass && <EntryPass booking={booking} token={token} onResend={load} />}
+            {booking.registrationStatus !== 'rejected' && booking.registrationStatus !== 'cancelled' && <Suspense fallback={null}><ProfileCard booking={booking} token={token} onSaved={load} /></Suspense>}
             <ConsentManager key={String(booking.consent.needsAcceptance)} booking={booking} token={token} onSaved={load} />
             {canJoin && (
               <div className="space-y-3 border-t border-line/60 pt-5">

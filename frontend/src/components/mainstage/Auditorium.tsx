@@ -30,7 +30,7 @@ export default function Auditorium({ background, title, subtitle, children }: { 
         <div className="relative mx-auto aspect-[1672/941] w-full max-w-[1920px]">
           <img
             src={PHOTO} srcSet={`${PHOTO_SMALL} 900w, ${PHOTO} 1672w`} sizes="100vw"
-            width={1672} height={941} alt="" aria-hidden decoding="async" fetchPriority="low"
+            width={1672} height={941} alt="" aria-hidden loading="lazy" decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
           />
           {custom && (

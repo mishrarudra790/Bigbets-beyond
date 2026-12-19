@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AdSlot } from '../components/ads/AdView';
 import { AdsProvider } from '../components/ads/AdsProvider';
+import EventSessionKeeper from '../components/EventSessionKeeper';
 import AccountMenu from '../components/invite/AccountMenu';
 import InviteButton from '../components/invite/InviteButton';
 import InviteModal from '../components/invite/InviteModal';
@@ -17,10 +18,10 @@ const LINKS = [
 // The full artwork is unreadable at header height, so the header pairs the emblem with live text.
 const Logo = () => (
   <Link to="/#home" className="flex shrink-0 items-center gap-2.5" aria-label="Beyond Virtual AI Summit home">
-    <img src="/logo-header.png" alt="" width={360} height={235} className="h-12 w-auto" />
+    <img src="/logo-header.webp" alt="" width={360} height={235} {...{ fetchpriority: 'high' }} decoding="async" className="h-11 w-auto sm:h-12" />
     <span className="font-display leading-tight">
       <span className="block text-base font-bold tracking-[0.12em] text-ice">BEYOND</span>
-      <span className="block whitespace-nowrap text-[9px] tracking-[0.18em] text-soft">VIRTUAL AI SUMMIT</span>
+      <span className="block whitespace-nowrap text-[9px] tracking-[0.18em] text-soft max-[359px]:hidden">VIRTUAL AI SUMMIT</span>
     </span>
   </Link>
 );
@@ -33,6 +34,14 @@ export default function PublicLayout() {
   const [invite, setInvite] = useState(false);
   const navigate = useNavigate();
   const approved = participant.status === 'approved';
+
+  // Escape closes the mobile menu.
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [open]);
 
   useEffect(() => {
     setOpen(false);
@@ -47,6 +56,7 @@ export default function PublicLayout() {
 
   return (
     <AdsProvider>
+    <EventSessionKeeper />
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-40 border-b border-line bg-navy/95 backdrop-blur-xl">
         <div className="container-x flex h-16 items-center justify-between gap-3">
@@ -67,7 +77,7 @@ export default function PublicLayout() {
             ) : (
               <>
                 <Link to="/login" className="btn-ghost hidden !min-h-[40px] !px-4 sm:inline-flex">Login</Link>
-                <Link to="/register" className="btn-primary hidden !min-h-[40px] whitespace-nowrap !px-4 min-[420px]:inline-flex">Book Your Seat</Link>
+                <Link to="/register" aria-label="Book Your Seat" className="btn-primary !min-h-[40px] whitespace-nowrap !px-3 text-xs sm:!px-4 sm:text-sm"><span className="min-[420px]:hidden">Book Seat</span><span className="hidden min-[420px]:inline">Book Your Seat</span></Link>
               </>
             )}
             <button className="h-11 w-11 shrink-0 rounded-xl border border-line text-ice lg:hidden" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -91,8 +101,8 @@ export default function PublicLayout() {
                 </div>
               ) : participant.status === 'checking' ? null : (
                 <div className="grid grid-cols-2 gap-3 py-3">
-                  <Link to="/login" className="btn-ghost">Login</Link>
-                  <Link to="/register" className="btn-primary">Book Your Seat</Link>
+                  <Link to="/login" onClick={() => setOpen(false)} className="btn-ghost">Login</Link>
+                  <Link to="/register" onClick={() => setOpen(false)} className="btn-primary">Book Your Seat</Link>
                 </div>
               )}
             </div>
@@ -114,11 +124,11 @@ export default function PublicLayout() {
         <AdSlot placement="footer" className="container-x border-b border-line/60 pb-3" />
         <div className="container-x flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Link to="/#home" className="shrink-0 rounded-xl bg-ice px-3 py-1">
-            <img src="/logo.png" alt="Beyond Virtual AI Summit" width={900} height={595} className="h-12 w-auto" />
+            <img src="/logo-footer.webp" alt="Beyond Virtual AI Summit" width={300} height={198} loading="lazy" decoding="async" className="h-12 w-auto" />
           </Link>
           <nav aria-label="Legal" className="flex flex-wrap gap-x-5 gap-y-1">
             {[['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'], ['/refund-policy', 'Cancellation & Refunds'], ['/disclaimer', 'Disclaimer']].map(([to, name]) => (
-              <Link key={to} to={to} className="py-1 hover:text-neon">{name}</Link>
+              <Link key={to} to={to} className="inline-flex min-h-[44px] items-center hover:text-neon lg:min-h-0 lg:py-1">{name}</Link>
             ))}
           </nav>
           <p className="shrink-0">Organized by {event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>

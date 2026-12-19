@@ -34,13 +34,15 @@ const acceptance = {
   recordingConsent: z.boolean().default(false),
 };
 
+// Checked against each country's numbering rules and stored in E.164 form (+919876543210).
+const mobileNumber = z.string().trim()
+  .refine((v) => { const p = parsePhoneNumberFromString(v); return p?.isValid() === true && !['FIXED_LINE', 'TOLL_FREE', 'PREMIUM_RATE', 'SHARED_COST', 'PAGER'].includes(p.getType() ?? ''); }, 'Enter a valid mobile number with its country code, e.g. +91 9876543210')
+  .transform((v) => parsePhoneNumberFromString(v)!.number);
+
 export const registrationSchema = z.object({
   fullName: text(100, 2),
   email,
-  // Checked against each country's numbering rules and stored in E.164 form (+919876543210).
-  mobile: z.string().trim()
-    .refine((v) => { const p = parsePhoneNumberFromString(v); return p?.isValid() === true && !['FIXED_LINE', 'TOLL_FREE', 'PREMIUM_RATE', 'SHARED_COST', 'PAGER'].includes(p.getType() ?? ''); }, 'Enter a valid mobile number with its country code, e.g. +91 9876543210')
-    .transform((v) => parsePhoneNumberFromString(v)!.number),
+  mobile: mobileNumber,
   country: text(80, 2),
   organization: text(150),
   designation: text(150),
@@ -53,6 +55,50 @@ export const registrationSchema = z.object({
   expectedPrice: z.number().min(0).optional(),
 });
 export type RegistrationInput = z.infer<typeof registrationSchema>;
+
+/** Fields the Super Admin can switch between Required, Optional and Hidden. */
+export const FORM_FIELDS = ['mobile', 'country', 'organization', 'designation', 'linkedin', 'category'] as const;
+export type FormField = (typeof FORM_FIELDS)[number];
+const blank = <T extends z.ZodTypeAny>(s: T) => z.union([s, z.literal('')]).default('');
+export const profileFields = {
+  mobile: blank(mobileNumber),
+  country: blank(text(80, 2)),
+  organization: blank(text(150)),
+  designation: blank(text(150)),
+  linkedin: blank(httpUrl.refine(isLinkedin, 'Enter a full LinkedIn URL, e.g. https://www.linkedin.com/in/you')),
+  category: blank(z.enum(CATEGORIES)),
+};
+
+/**
+ * The public sign-up form: name, email, password, consent and a pass. The other details are optional here;
+ * which of them are asked, and which are required, is decided by the Super Admin's Registration Form Settings.
+ */
+export const publicRegistrationSchema = z.object({
+  fullName: text(100, 2),
+  email,
+  password: z.string().min(8, 'Use at least 8 characters').max(72),
+  ...profileFields,
+  ticketId: objectId,
+  ...acceptance,
+  expectedPrice: z.number().min(0).optional(),
+});
+export type PublicRegistrationInput = z.infer<typeof publicRegistrationSchema>;
+
+/** "Complete your profile" in the dashboard. Every detail is optional and can be cleared. */
+export const profileSchema = z.object(profileFields);
+
+const formText = (max: number) => z.string().trim().min(1).max(max);
+export const registrationFormSchema = z.object({
+  title: formText(80),
+  description: z.string().trim().max(300).default(''),
+  freeButton: formText(40),
+  paidButton: formText(40),
+  profileTitle: formText(80),
+  profileDescription: z.string().trim().max(300).default(''),
+  fields: z.array(z.object({ key: z.enum(FORM_FIELDS), mode: z.enum(['required', 'optional', 'hidden']), profile: z.boolean() }))
+    .length(FORM_FIELDS.length)
+    .refine((f) => new Set(f.map((x) => x.key)).size === f.length, 'A field is listed twice'),
+});
 
 export const statusSchema = z.object({ status: z.enum(['approved', 'rejected']) });
 export const registrationQuery = z.object({
@@ -525,4 +571,18 @@ export const homepageSchema = z.object({
   }),
   sections: z.array(z.object({ key: z.enum(HOME_SECTIONS), visible: z.boolean() })).max(HOME_SECTIONS.length)
     .refine((s) => new Set(s.map((x) => x.key)).size === s.length, 'A section is listed twice'),
+});
+
+// ---------- Ticket security ----------
+const registrationToken = z.string().regex(/^[a-f0-9]{64}$/, 'Invalid link');
+export const participantResetSchema = z.object({ token: registrationToken, password: z.string().min(8, 'Use at least 8 characters').max(72) });
+export const verifyEmailSchema = z.object({ token: registrationToken });
+export const takeoverSchema = z.object({ password: z.string().min(1).max(72) });
+export const sessionKeySchema = z.object({ key: z.string().max(80).optional(), sessionKey: z.string().max(80).optional() });
+export const ticketCodeSchema = z.object({ code: z.string().trim().min(8).max(200) });
+export const securityActionSchema = z.object({ action: z.enum(['suspend', 'revoke', 'restore', 'terminate-sessions', 'verify-email', 'regenerate-qr', 'sign-out-everywhere']), note: z.string().trim().max(300).default('') });
+export const securitySettingsSchema = z.object({
+  singleSession: z.object({ free: z.boolean(), 'main-stage': z.boolean(), exhibitor: z.boolean(), platinum: z.boolean(), diamond: z.boolean() }),
+  requireEmailVerification: z.boolean(),
+  heartbeatTtlSec: z.coerce.number().int().min(30).max(600),
 });

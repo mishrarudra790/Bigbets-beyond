@@ -40,6 +40,11 @@
   body { @apply bg-navy font-sans text-ice antialiased; }
   h1, h2, h3, h4 { @apply font-display; }
   section[id] { scroll-margin-top: 4.5rem; }
+  /* A focused field scrolls clear of the sticky header above and the on-screen keyboard and buttons below. */
+  input, select, textarea { scroll-margin-block: 6rem 9rem; }
+  /* Media never spills out of its box or stretches. */
+  img, video, iframe { max-width: 100%; }
+  img, video { height: auto; }
   :focus-visible { @apply outline outline-2 outline-offset-2 outline-neon; }
   ::selection { @apply bg-electric text-white; }
 }

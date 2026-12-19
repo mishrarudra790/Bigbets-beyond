@@ -13,6 +13,7 @@ import * as passes from '../controllers/passes';
 import * as guests from '../controllers/guests';
 import * as mainStage from '../controllers/mainStage';
 import * as ads from '../controllers/ads';
+import * as security from '../controllers/security';
 import * as homepage from '../controllers/homepage';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
@@ -57,8 +58,37 @@ api.put('/admin/event-time', owner, validate(v.eventTimeSchema), content.updateE
 api.put('/partners', manager, validate(v.partnersSchema), content.updatePartners);
 api.post('/contact', limiter(5), validate(v.contactSchema), content.contact);
 
-api.post('/registrations', limiter(20), validate(v.registrationSchema), booking.register);
+api.get('/registration-form', limiter(600), booking.registrationForm);
+api.get('/admin/registration-form', owner, booking.adminRegistrationForm);
+api.put('/admin/registration-form', owner, booking.adminSaveRegistrationForm);
+api.post('/registrations', limiter(20), validate(v.publicRegistrationSchema), booking.register);
+api.put('/registrations/:id/profile', limiter(60), booking.updateProfile);
 api.post('/registrations/login', limiter(10), validate(v.participantLoginSchema), booking.participantLogin);
+api.post('/registrations/forgot-password', limiter(5), validate(v.accessLinkSchema), booking.forgotPassword);
+api.post('/registrations/reset-password', limiter(10), validate(v.participantResetSchema), booking.resetPassword);
+api.post('/registrations/verify-email', limiter(20), validate(v.verifyEmailSchema), booking.verifyEmail);
+api.post('/registrations/:id/verify-email/send', limiter(5), booking.resendVerification);
+
+// Event admission sessions (one active device per ticket where enabled), and ticket checks.
+api.post('/event/session', limiter(120), validate(v.sessionKeySchema), security.startSession);
+api.post('/event/session/heartbeat', limiter(600), validate(v.sessionKeySchema), security.heartbeat);
+api.post('/event/session/leave', limiter(120), validate(v.sessionKeySchema), security.leaveSession);
+api.get('/event/session/status', limiter(300), security.sessionStatus);
+api.post('/event/session/takeover', limiter(5), validate(v.takeoverSchema), security.takeover);
+api.post('/tickets/check', limiter(30), validate(v.ticketCodeSchema), security.checkTicket);
+api.get('/tickets/verify', limiter(60), security.publicVerify);
+
+// Ticket security dashboard: administrators only.
+api.post('/admin/tickets/verify', manager, validate(v.ticketCodeSchema), security.adminVerify);
+api.get('/admin/security/overview', manager, security.overview);
+api.get('/admin/security/attendees', manager, security.attendees);
+api.post('/admin/security/attendees/:id/action', manager, id, validate(v.securityActionSchema), security.attendeeAction);
+api.get('/admin/security/sessions', manager, security.sessions);
+api.post('/admin/security/sessions/:id/terminate', manager, id, security.terminateSession);
+api.get('/admin/security/events', manager, security.events);
+api.get('/admin/security/settings', manager, security.getSettings);
+api.put('/admin/security/settings', owner, validate(v.securitySettingsSchema), security.putSettings);
+api.get('/admin/security/report', manager, security.attendanceReport);
 api.post('/registrations/access-link', limiter(5), validate(v.accessLinkSchema), booking.accessLink);
 api.get('/registrations', anyAdmin, validate(v.registrationQuery, 'query'), booking.listRegistrations);
 api.get('/registrations/:id', limiter(300), booking.getRegistration);
