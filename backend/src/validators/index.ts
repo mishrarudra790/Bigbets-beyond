@@ -525,7 +525,7 @@ export const adSchema = z.object({
   if (a.startsAt && a.endsAt && a.endsAt <= a.startsAt) ctx.addIssue({ code: 'custom', path: ['endsAt'], message: 'The end must be after the start' });
 });
 export const adActionSchema = z.object({ action: z.enum(['publish', 'pause', 'resume']) });
-export const adPlacementSchema = z.object({ rotationSec: z.coerce.number().min(0).max(120), enabled: z.boolean() });
+export const adPlacementSchema = z.object({ rotationSec: z.coerce.number().min(0).max(120), enabled: z.boolean(), showBlank: z.boolean().default(true) });
 export const adEventsSchema = z.object({
   viewer: z.string().regex(/^[a-f0-9]{16,32}$/),
   events: z.array(z.object({ adId: objectId, type: z.enum(['impression', 'click', 'video_start', 'video_complete']) })).min(1).max(60),
@@ -563,4 +563,15 @@ export const securitySettingsSchema = z.object({
   singleSession: z.object({ free: z.boolean(), 'main-stage': z.boolean(), exhibitor: z.boolean(), platinum: z.boolean(), diamond: z.boolean() }),
   requireEmailVerification: z.boolean(),
   heartbeatTtlSec: z.coerce.number().int().min(30).max(600),
+});
+
+const hexColour = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Use a colour such as #174A89');
+const plain = (max: number) => z.string().trim().max(max).regex(/^[\x20-\x7e]*$/, 'Use plain English letters, numbers and punctuation');
+const tierStyle = z.object({ label: plain(60).min(1), colors: z.tuple([hexColour, hexColour, hexColour]), labelColor: hexColour, font: z.enum(['sans', 'serif', 'mono']) });
+export const ticketDesignSchema = z.object({
+  logo: z.string().regex(/^(|\/api\/uploads\/[a-f0-9]{24})$/, 'Upload the logo again'),
+  dateText: plain(30),
+  supportPhone: plain(30),
+  website: plain(60).min(1),
+  tiers: z.object({ free: tierStyle, 'main-stage': tierStyle, exhibitor: tierStyle, platinum: tierStyle, diamond: tierStyle }),
 });

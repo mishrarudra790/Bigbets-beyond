@@ -69,7 +69,8 @@ function embedUrl(u: string, autoplay: boolean, muted: boolean) {
 }
 
 function Creative({ ad, track, preview, single, onEnded, fill }: { ad: AdItem; track: Track; preview: boolean; single: boolean; onEnded: () => void; fill: boolean }) {
-  const fit = fill ? 'absolute inset-0 h-full w-full object-cover' : 'block h-auto w-full';
+  // A tall side advertisement is shown whole on black, never cropped.
+  const fit = fill ? 'absolute inset-0 h-full w-full object-contain' : 'block h-auto w-full';
   if (ad.video && /^https:/i.test(ad.video)) {
     // An external video plays in its own frame, so its views and completions cannot be measured; the impression still is.
     const src = embedUrl(ad.video, ad.autoplay !== false, ad.muted !== false);
@@ -126,7 +127,7 @@ function Vertical({ ads, rotationSec, track, preview }: Props) {
   useImpression(ad.id, visible, track, preview);
   const media = Boolean(ad.image || ad.video);
   return (
-    <div ref={box} className="relative h-full min-h-[18rem] overflow-hidden rounded-2xl border border-line/70 bg-slate2 shadow-[var(--shadow-soft)]" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+    <div ref={box} className={`relative h-full min-h-[18rem] overflow-hidden rounded-2xl border border-line/70 shadow-[var(--shadow-soft)] ${ads.some((a) => a.image || a.video) ? 'bg-black' : 'bg-slate2'}`} onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
       <div key={ad.id} className="ad-fade absolute inset-0">
         <AdLink ad={ad} track={track} preview={preview} className="absolute inset-0 block">
           {media ? <Creative ad={ad} track={track} preview={preview} single={ads.length === 1} onEnded={next} fill /> : null}

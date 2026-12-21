@@ -7,6 +7,8 @@ import { findAttendee } from '../services/access';
 import { ACTIVE_ELSEWHERE, acquire, activeElsewhere, endAll, holdsSession, release, singleSessionApplies } from '../services/eventSession';
 import { CATEGORIES, categoryOf, ensureTicketCode, findByTicket, getSecurity, logSecurity, saveSecurity } from '../services/security';
 import { AppError, escapeRegex, handler, notFound, ok } from '../utils';
+import { ticketSettings } from '../services/ticketDesign';
+import type { Tier } from '../services/passes';
 
 const NO_ACCOUNT_HASH = bcrypt.hashSync('no-such-participant', 10);
 
@@ -97,7 +99,9 @@ export const publicVerify = handler(async (req, res) => {
 export const inviteFromQr = handler(async (req, res) => {
   const found = await findByTicket(String(req.query.t ?? ''));
   const ok_ = found && found.via === 'qr' && found.reg.registrationStatus === 'approved' && (found.reg.ticketStatus ?? 'active') === 'active';
-  ok(res, { name: ok_ ? found.reg.fullName : '' });
+  if (!ok_) return ok(res, { name: '' });
+  const settings = await ticketSettings();
+  ok(res, { name: found.reg.fullName, ticket: settings.tiers[(await categoryOf(found.reg)) as Tier].label });
 });
 
 /** An administrator checks a ticket: who owns it, its status, and whether it is in use right now. */

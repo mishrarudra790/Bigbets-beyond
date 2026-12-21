@@ -100,7 +100,7 @@ export default function BookingPage() {
               </div>
             )}
             {booking.passTier && <div className={ticket ? 'mx-auto max-w-2xl' : ''}><PassBand tier={booking.passTier as Tier} name={booking.ticket} /></div>}
-            {ticket ? <BookingSuccess booking={booking} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
+            {ticket ? <BookingSuccess booking={booking} token={token} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
             <AdSlot placement="booking" className={ticket ? 'mx-auto max-w-2xl' : ''} />
             <div className={ticket ? 'glass mx-auto max-w-2xl space-y-6 p-5 sm:p-8' : 'contents'}>
             {booking.ticketPass && <EntryPass booking={booking} token={token} onResend={load} />}

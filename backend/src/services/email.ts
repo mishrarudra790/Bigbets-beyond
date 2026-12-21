@@ -1,7 +1,9 @@
 import { waitUntil } from '@vercel/functions';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
-import { EmailLog, getEvent } from '../models';
+import { EmailLog, Registration, getEvent } from '../models';
+import { ticketFor } from './ticketDesign';
+import { printable, ticketPdfFile } from './ticketPdf';
 import { bookingUrl, escapeHtml as e } from '../utils';
 
 const transport = env.SMTP_HOST
@@ -25,6 +27,7 @@ interface Body {
   rows?: [string, string][];
   button?: { label: string; url: string };
   replyTo?: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
 function layout({ title, paragraphs, rows = [], button }: Body) {
@@ -46,7 +49,7 @@ export async function sendMail(to: string, type: EmailType, subject: string, bod
   let error: string | undefined;
   try {
     const text = [body.title, ...body.paragraphs, ...(body.rows ?? []).map(([k, v]) => `${k}: ${v}`), body.button ? `${body.button.label}: ${body.button.url}` : ''].join('\n\n');
-    await transport.sendMail({ from: env.MAIL_FROM, to, subject, text, replyTo: body.replyTo, html: layout(body) });
+    await transport.sendMail({ from: env.MAIL_FROM, to, subject, text, replyTo: body.replyTo, html: layout(body), attachments: body.attachments });
     // Without SMTP, developers still need the links; this never runs in production.
     if (!env.SMTP_HOST && env.NODE_ENV === 'development') console.log(`[email:not-sent] ${type} -> ${to}\n${text}\n`);
   } catch (err) {
@@ -67,11 +70,27 @@ const COPY = {
   booking_confirmation: { subject: 'Booking confirmed', title: 'Your seat is confirmed', text: 'We look forward to seeing you at the summit.' },
 };
 
+/** The personal ticket as a PDF. If it cannot be drawn, the email still goes, with the link to the ticket. */
+async function ticketAttachment(registrationId: string) {
+  try {
+    const reg = await Registration.findOne({ registrationId });
+    if (!reg || (reg.ticketStatus ?? 'active') !== 'active' || !printable(reg.fullName)) return [];
+    const ticket = await ticketFor(reg);
+    if (!ticket) return [];
+    return [{ filename: `BEYOND-Ticket-${ticket.ticketId}.pdf`, content: await ticketPdfFile(ticket.ops), contentType: 'application/pdf' }];
+  } catch (err) {
+    console.error('Ticket attachment failed', err);
+    return [];
+  }
+}
+
 export async function notifyRegistration(type: keyof typeof COPY, reg: Reg) {
   const c = COPY[type];
+  const attachments = type === 'booking_confirmation' ? await ticketAttachment(reg.registrationId) : [];
   await sendMail(reg.email, type, `${c.subject} – ${reg.registrationId}`, {
     title: c.title,
-    paragraphs: [`Hello ${reg.fullName},`, c.text],
+    paragraphs: [`Hello ${reg.fullName},`, c.text, ...(attachments.length ? ['Your personal ticket is attached.'] : [])],
+    attachments,
     rows: [
       ['Registration ID', reg.registrationId],
       ['Registration status', reg.registrationStatus],

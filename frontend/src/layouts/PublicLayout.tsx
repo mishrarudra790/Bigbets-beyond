@@ -18,7 +18,7 @@ const LINKS = [
 // The full artwork is unreadable at header height, so the header pairs the emblem with live text.
 const Logo = () => (
   <Link to="/#home" className="flex shrink-0 items-center gap-2.5" aria-label="Beyond Virtual AI Summit home">
-    <img src="/logo-header.webp" alt="" width={360} height={235} {...{ fetchpriority: 'high' }} decoding="async" className="h-11 w-auto sm:h-12" />
+    <img src="/logo-nav.webp" alt="BEYOND Virtual AI Summit Logo" width={125} height={192} {...{ fetchpriority: 'high' }} decoding="async" className="h-11 w-auto sm:h-12" />
     <span className="font-display leading-tight">
       <span className="block text-base font-bold tracking-[0.12em] text-ice">BEYOND</span>
       <span className="block whitespace-nowrap text-[9px] tracking-[0.18em] text-soft max-[359px]:hidden">VIRTUAL AI SUMMIT</span>

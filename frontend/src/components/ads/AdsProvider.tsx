@@ -9,8 +9,8 @@ export interface AdItem {
 }
 export interface AdSlotData { rotationSec: number; ads: AdItem[] }
 
-interface Ctx { slots: Record<string, AdSlotData>; track: (adId: string, type: AdEvent) => void }
-const AdsContext = createContext<Ctx>({ slots: {}, track: () => undefined });
+interface Ctx { slots: Record<string, AdSlotData>; blank: string[]; track: (adId: string, type: AdEvent) => void }
+const AdsContext = createContext<Ctx>({ slots: {}, blank: [], track: () => undefined });
 
 /** A random id kept in this browser so unique viewers can be counted. It holds no personal data. */
 function viewerId() {
@@ -28,7 +28,8 @@ function viewerId() {
 /** Fetches the live advertisements (so published changes appear without a reload) and sends view and click counts. */
 export function AdsProvider({ children }: { children: ReactNode }) {
   const [slots, setSlots] = useState<Record<string, AdSlotData>>({});
-  usePoll(() => get<{ placements: Record<string, AdSlotData> }>('/ads').then((d) => setSlots(d.placements), () => undefined), 60_000);
+  const [blank, setBlank] = useState<string[]>([]);
+  usePoll(() => get<{ placements: Record<string, AdSlotData>; blank?: string[] }>('/ads').then((d) => { setSlots(d.placements); setBlank(d.blank ?? []); }, () => undefined), 60_000);
 
   const viewer = useMemo(viewerId, []);
   const queue = useRef<{ adId: string; type: AdEvent }[]>([]);
@@ -54,7 +55,7 @@ export function AdsProvider({ children }: { children: ReactNode }) {
     return () => document.removeEventListener('visibilitychange', leave);
   }, [flush]);
 
-  const value = useMemo(() => ({ slots, track }), [slots, track]);
+  const value = useMemo(() => ({ slots, blank, track }), [slots, blank, track]);
   return <AdsContext.Provider value={value}>{children}</AdsContext.Provider>;
 }
 

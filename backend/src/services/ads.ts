@@ -20,11 +20,13 @@ export const PLACEMENTS: Record<AdPlacement, { label: string; group: string; rot
   booking: { label: 'Booking Confirmation page', group: 'Other pages', rotationSec: 8, size: '1200 × 200 px', kind: 'inline' },
 };
 
-export type PlacementSetting = { rotationSec: number; enabled: boolean };
+// showBlank: the Main Stage side areas show an empty black panel while they have no advertisement.
+export type PlacementSetting = { rotationSec: number; enabled: boolean; showBlank: boolean };
+export const BLANK_PLACEMENTS: AdPlacement[] = ['stage-left', 'stage-right'];
 
 export async function placementSettings(): Promise<Record<AdPlacement, PlacementSetting>> {
   const saved = ((await AdSettings.findOne({ key: 'main' }))?.placements ?? {}) as Partial<Record<AdPlacement, Partial<PlacementSetting>>>;
-  return Object.fromEntries(AD_PLACEMENTS.map((k) => [k, { rotationSec: saved[k]?.rotationSec ?? PLACEMENTS[k].rotationSec, enabled: saved[k]?.enabled ?? true }])) as Record<AdPlacement, PlacementSetting>;
+  return Object.fromEntries(AD_PLACEMENTS.map((k) => [k, { rotationSec: saved[k]?.rotationSec ?? PLACEMENTS[k].rotationSec, enabled: saved[k]?.enabled ?? true, showBlank: saved[k]?.showBlank ?? true }])) as Record<AdPlacement, PlacementSetting>;
 }
 
 type AdLike = { active?: boolean; status?: string; startsAt?: Date | null; endsAt?: Date | null };

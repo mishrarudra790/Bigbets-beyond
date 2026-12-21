@@ -2,14 +2,10 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { useCallback, useEffect, useState } from 'react';
 import { useEvent } from '../../context/EventContext';
 import type { Booking } from '../../types';
-import { day, label } from '../../utils/format';
 import Confetti from './Confetti';
-import EventTicket from './EventTicket';
-import TicketActions from './TicketActions';
-import type { TicketData } from './ticketFiles';
+import MyTicket from './MyTicket';
 
 const KEY = 'summit.celebrated';
-const FALLBACK_TAGLINE = 'Where AI Leaders, Innovators and the Future Connect.';
 
 /** Confetti plays the first time a confirmed booking is shown on this device. */
 function firstTime(id: string) {
@@ -24,7 +20,7 @@ function firstTime(id: string) {
 }
 
 /** Shown only for a confirmed (approved) registration. The booking page decides who may see it. */
-export default function BookingSuccess({ booking, canJoin, joined, onJoin }: { booking: Booking; canJoin: boolean; joined: boolean; onJoin: () => void }) {
+export default function BookingSuccess({ booking, token, canJoin, joined, onJoin }: { booking: Booking; token: string; canJoin: boolean; joined: boolean; onJoin: () => void }) {
   const { event } = useEvent();
   const still = useReducedMotion();
   const [celebrate, setCelebrate] = useState(false);
@@ -34,15 +30,6 @@ export default function BookingSuccess({ booking, canJoin, joined, onJoin }: { b
   const done = useCallback(() => setCelebrate(false), []);
 
   const start = event?.startTime ?? booking.eventDate;
-  const data: TicketData = {
-    name: booking.fullName,
-    ticketType: booking.ticket,
-    status: label(booking.registrationStatus),
-    registrationId: booking.registrationId,
-    eventName: event?.name ?? booking.eventName,
-    tagline: event?.tagline || FALLBACK_TAGLINE,
-    dateLabel: day(start),
-  };
 
   return (
     <div>
@@ -63,8 +50,7 @@ export default function BookingSuccess({ booking, canJoin, joined, onJoin }: { b
         <p className="mt-3 text-soft sm:text-lg">Your seat is officially confirmed. You&apos;re one step closer to the future of AI.</p>
         <p className="mt-2 text-sm text-soft/80">Updates are emailed to {booking.email}.</p>
       </div>
-      <EventTicket data={data} />
-      <TicketActions data={data} start={start} end={event?.endTime} canJoin={canJoin} joined={joined} onJoin={onJoin} />
+      <MyTicket booking={booking} token={token} start={start} end={event?.endTime} eventName={event?.name ?? booking.eventName} canJoin={canJoin} joined={joined} onJoin={onJoin} />
     </div>
   );
 }

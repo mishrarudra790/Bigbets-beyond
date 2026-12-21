@@ -14,6 +14,7 @@ import * as guests from '../controllers/guests';
 import * as mainStage from '../controllers/mainStage';
 import * as ads from '../controllers/ads';
 import * as security from '../controllers/security';
+import * as design from '../controllers/ticketDesign';
 import * as homepage from '../controllers/homepage';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
@@ -93,6 +94,13 @@ api.get('/admin/security/report', manager, security.attendanceReport);
 api.post('/registrations/access-link', limiter(5), validate(v.accessLinkSchema), booking.accessLink);
 api.get('/registrations', anyAdmin, validate(v.registrationQuery, 'query'), booking.listRegistrations);
 api.get('/registrations/:id', limiter(300), booking.getRegistration);
+// Personal tickets and the Ticket Design & Templates section.
+api.get('/registrations/:id/ticket', limiter(300), design.myTicket);
+api.get('/admin/ticket-design', owner, design.getDesign);
+api.post('/admin/ticket-design/preview', owner, validate(v.ticketDesignSchema), design.previewDesign);
+api.put('/admin/ticket-design', owner, validate(v.ticketDesignSchema), design.saveDesign);
+api.get('/admin/tickets/:id/design', manager, id, design.adminTicket);
+api.post('/admin/tickets/:id/resend', manager, limiter(60), id, design.resendTicket);
 api.get('/registrations/:id/join', limiter(60), booking.joinRoom);
 api.patch('/registrations/:id/status', manager, id, validate(v.statusSchema), booking.updateStatus);
 

@@ -131,12 +131,64 @@ describe('ticket IDs and QR codes', () => {
   });
 });
 
+describe('personal tickets', () => {
+  const texts = (t: any) => t.ops.filter((o: any) => o.t === 'text').map((o: any) => o.text);
+  const ticket = async (r: any) => (await request(app).get(`/api/registrations/${r.registrationId}/ticket`).set({ 'X-Access-Token': r.accessToken }).expect(200)).body.data;
+
+  it('draws the owner\'s ticket with a fixed ID, in the 1800 x 600 layout', async () => {
+    const r = await register('design@example.com');
+    const a = await ticket(r);
+    expect(a).toMatchObject({ width: 1800, height: 600, ticketId: r.ticketPass.id, category: 'FREE ENTRY PASS', status: 'active' });
+    expect(texts(a)).toEqual(expect.arrayContaining(['BigBets.AI', 'BEYOND 2027', 'VIRTUAL GLOBAL AI SUMMIT', 'TEST PERSON', 'SCAN TO VERIFY', 'UNIQUE TICKET ID', r.ticketPass.id, 'beyond.bigbets.ai']));
+    expect(a.ops.filter((o: any) => o.t === 'qr')).toHaveLength(1);
+    expect((await ticket(r)).ticketId).toBe(a.ticketId);
+  });
+
+  it('keeps the whole of a long name and shows nothing of another person\'s ticket', async () => {
+    const long = 'Venkata Satyanarayana Subrahmanyam Lakshminarasimha Chandrasekhar Rao';
+    const r = (await request(app).post('/api/registrations').send(signup('long@example.com', freeTier, { fullName: long })).expect(201)).body.data;
+    const drawn = texts(await ticket(r)).join(' ');
+    expect(drawn).toContain(long.toUpperCase().split(' ')[0]);
+    expect(drawn.replace(/\s+/g, ' ')).toContain('CHANDRASEKHAR RAO');
+    const other = await register('other-ticket@example.com');
+    await request(app).get(`/api/registrations/${r.registrationId}/ticket`).set({ 'X-Access-Token': other.accessToken }).expect(401);
+    await Registration.updateOne({ registrationId: r.registrationId }, { $set: { ticketStatus: 'suspended' } });
+    expect(await ticket(r)).toMatchObject({ status: 'suspended', ops: null });
+  });
+
+  it('lets only the Super Admin change the design, and validates it', async () => {
+    const d = (await owner('get', '/api/admin/ticket-design').expect(200)).body.data;
+    expect(d.previews.map((p: any) => p.tier)).toEqual(['free', 'main-stage', 'exhibitor', 'platinum', 'diamond']);
+    await manager('put', '/api/admin/ticket-design', d.settings).expect(403);
+    await owner('put', '/api/admin/ticket-design', { ...d.settings, logo: 'https://evil.example.com/x.png' }).expect(422);
+    const settings = { ...d.settings, supportPhone: '+91 90000 00000', tiers: { ...d.settings.tiers, free: { ...d.settings.tiers.free, label: 'VISITOR PASS' } } };
+    await owner('put', '/api/admin/ticket-design', settings).expect(200);
+    const r = await register('relabelled@example.com');
+    expect(texts(await ticket(r))).toEqual(expect.arrayContaining(['VISITOR PASS', 'SUPPORT +91 90000 00000']));
+    await owner('put', '/api/admin/ticket-design', d.settings).expect(200);
+  });
+
+  it('emails the ticket as a PDF, and an administrator can send it again', async () => {
+    const r = await register('mailed@example.com');
+    await flushMail();
+    const reg = (await Registration.findOne({ registrationId: r.registrationId }))!;
+    const { ticketFor } = await import('../src/services/ticketDesign');
+    const { ticketPdfFile } = await import('../src/services/ticketPdf');
+    const pdf = await ticketPdfFile((await ticketFor(reg))!.ops);
+    expect(pdf.subarray(0, 8).toString()).toBe('%PDF-1.4');
+    expect(pdf.toString('latin1')).toContain('(TEST PERSON) Tj');
+    await manager('post', `/api/admin/tickets/${reg.id}/resend`).expect(200);
+    await viewer('post', `/api/admin/tickets/${reg.id}/resend`).expect(403);
+    expect((await manager('get', `/api/admin/tickets/${reg.id}/design`).expect(200)).body.data.ticketId).toBe(r.ticketPass.id);
+  });
+});
+
 describe('scanning a ticket QR', () => {
   it('gives only the owner\'s name, for a genuine QR of a ticket in good standing', async () => {
     const r = await register('invite@example.com');
     const link = `https://beyond.example.com/scan?t=${encodeURIComponent(r.ticketPass.qr)}`;
     const scan = async (t: string) => (await request(app).get('/api/tickets/invite').query({ t }).expect(200)).body.data;
-    expect(await scan(r.ticketPass.qr)).toEqual({ name: 'Test Person' });
+    expect(await scan(r.ticketPass.qr)).toEqual({ name: 'Test Person', ticket: 'FREE ENTRY PASS' });
     expect(await scan(r.ticketPass.qr.slice(0, -2) + 'xx')).toEqual({ name: '' });
     expect(await scan(r.ticketPass.id)).toEqual({ name: '' }); // a typed ticket ID does not reveal a name
     // The administrator's check and the owner check both understand the scanned link.

@@ -114,6 +114,8 @@ export default function ZonePanel({ placement, ads, rooms, onClose, onChanged }:
   const [preview, setPreview] = useState<AdminAd | null>(null);
   const [rotation, setRotation] = useState(placement.rotationSec);
   const [enabled, setEnabled] = useState(placement.enabled);
+  const [showBlank, setShowBlank] = useState(placement.showBlank ?? true);
+  const sidePanel = placement.key === 'stage-left' || placement.key === 'stage-right';
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const run = async (task: () => Promise<unknown>, done = '') => {
@@ -157,16 +159,19 @@ export default function ZonePanel({ placement, ads, rooms, onClose, onChanged }:
 
             <button type="button" className="btn-primary w-full" onClick={() => setForm({})}>＋ Add another here</button>
 
-            <details className="rounded-xl border border-line/70 p-3 text-sm">
-              <summary className="cursor-pointer font-semibold">Area settings</summary>
-              <div className="mt-3 flex flex-wrap items-end gap-4">
-                {placement.kind !== 'ticker' && <Field label="Switch ads every (seconds)"><input className="input !w-32" type="number" min={1} max={120} value={rotation} onChange={(e) => setRotation(Number(e.target.value))} /></Field>}
-                <label className="flex min-h-[44px] items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#2057A6]" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Show this area on the website</label>
-                <button type="button" className="btn-ghost" onClick={() => run(() => api.put(`/admin/ads/placements/${placement.key}`, { rotationSec: rotation || placement.defaultRotationSec, enabled }), 'Area settings saved.')}>Save</button>
-              </div>
-            </details>
           </div>
         )}
+        <details className="mt-4 rounded-xl border border-line/70 p-3 text-sm" open={sidePanel}>
+          <summary className="cursor-pointer font-semibold">Area settings</summary>
+          <div className="mt-3 flex flex-wrap items-end gap-4">
+            {placement.kind !== 'ticker' && <Field label="Switch ads every (seconds)"><input className="input !w-32" type="number" min={1} max={120} value={rotation} onChange={(e) => setRotation(Number(e.target.value))} /></Field>}
+            <label className="flex min-h-[44px] items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#2057A6]" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />Show this area on the website</label>
+            {sidePanel && <label className="flex min-h-[44px] items-center gap-3"><input type="checkbox" className="h-5 w-5 accent-[#2057A6]" checked={showBlank} disabled={!enabled} onChange={(e) => setShowBlank(e.target.checked)} />Show a black blank space when there is no advertisement</label>}
+            <button type="button" className="btn-ghost" onClick={() => run(() => api.put(`/admin/ads/placements/${placement.key}`, { rotationSec: rotation || placement.defaultRotationSec, enabled, showBlank }), 'Area settings saved.')}>Save settings</button>
+          </div>
+          {form && notice && <p role="status" className="mt-2 font-semibold text-emerald-700">{notice}</p>}
+          {form && error && <p role="alert" className="mt-2 font-semibold text-red-700">{error}</p>}
+        </details>
       </Modal>
       {preview && (
         <Modal title="Preview" onClose={() => setPreview(null)}>

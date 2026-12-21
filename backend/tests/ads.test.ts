@@ -149,6 +149,21 @@ describe('saving an ad is enough to put it on the website', () => {
     expect((await slot('footer')).ads[0]).toMatchObject({ linkUrl: 'https://acme.example.com', sponsor: { name: 'Acme AI', logo: '/api/uploads/0123456789abcdef01234567' } });
   });
 
+  it('shows a blank side panel only while a side is empty and the admin allows it', async () => {
+    const blank = async () => (await request(app).get('/api/ads').expect(200)).body.data.blank;
+    const set = (body: object) => owner('put', '/api/admin/ads/placements/stage-right', { rotationSec: 8, ...body }).expect(200);
+    const ads = (await owner('get', '/api/admin/ads').expect(200)).body.data.filter((a: any) => a.placement === 'stage-right');
+    for (const a of ads) await owner('delete', `/api/admin/ads/${a._id}`).expect(200);
+    expect(await blank()).toContain('stage-right');
+    await set({ enabled: true, showBlank: false });
+    expect(await blank()).not.toContain('stage-right');
+    await set({ enabled: false, showBlank: true });
+    expect(await blank()).not.toContain('stage-right');
+    await set({ enabled: true, showBlank: true });
+    await owner('post', '/api/admin/ads', ad({ placement: 'stage-right', sponsorId: null })).expect(201);
+    expect(await blank()).not.toContain('stage-right');
+  });
+
   it('no longer has sponsorship management', async () => {
     await owner('get', '/api/admin/sponsors').expect(404);
     await owner('post', '/api/admin/sponsors', { name: 'x' }).expect(404);

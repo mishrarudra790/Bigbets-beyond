@@ -11,7 +11,7 @@ export interface AdminAd {
   durationSec: number; priority: number; order: number; startsAt: string | null; endsAt: string | null; active: boolean;
   status: 'draft' | 'published' | 'paused'; publishMode: 'auto' | 'manual'; roomId: string | null; state: string;
 }
-export interface PlacementMeta { key: string; label: string; group: string; size: string; kind: string; rotationSec: number; defaultRotationSec: number; enabled: boolean }
+export interface PlacementMeta { key: string; label: string; group: string; size: string; kind: string; rotationSec: number; defaultRotationSec: number; enabled: boolean; showBlank?: boolean }
 /** The body the server expects when saving an ad. */
 export const adBody = (a: Partial<AdminAd>) => ({
   name: a.name ?? '', format: a.format ?? 'image', thumbnail: a.thumbnail ?? '', videoDurationSec: Number(a.videoDurationSec) || 0, autoplay: a.autoplay !== false, muted: a.muted !== false,

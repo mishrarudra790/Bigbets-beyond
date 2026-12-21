@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import { Ad, AdStat, AdViewer, AdSettings, AuditLog, AD_PLACEMENTS, AdPlacement, Sponsor, Upload } from '../models';
 import { audit } from '../middleware';
-import { PLACEMENTS, adAnalytics, adState, dayOf, placementSettings, readRange } from '../services/ads';
+import { BLANK_PLACEMENTS, PLACEMENTS, adAnalytics, adState, dayOf, placementSettings, readRange } from '../services/ads';
 import { buildPdf } from '../services/pdf';
 import { AppError, handler, notFound, ok } from '../utils';
 
@@ -42,7 +42,8 @@ export const publicAds = handler(async (_req, res) => {
     });
   }
   res.set('Cache-Control', 'no-store');
-  ok(res, { placements });
+  const blank = BLANK_PLACEMENTS.filter((k) => !placements[k] && settings[k].enabled && settings[k].showBlank);
+  ok(res, { placements, blank });
 });
 
 /** Counts views, clicks and video plays. The viewer is a random id from the visitor's own browser. */

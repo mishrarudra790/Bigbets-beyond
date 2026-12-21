@@ -5,7 +5,7 @@ import { AccessNotice, Decision, noticeTitle } from '../experience';
 import { Alert, Modal, Reveal } from '../ui';
 import { usePoll } from '../virtual/shared';
 import { AdRenderer } from '../ads/AdView';
-import { useAdSlot } from '../ads/AdsProvider';
+import { useAdSlot, useAds } from '../ads/AdsProvider';
 import Auditorium from './Auditorium';
 import StageCarousel from './StageCarousel';
 import type { StageView } from './types';
@@ -55,6 +55,12 @@ export function MainStageView({ stage, preview = false }: { stage: StageView; pr
   const left = useAdSlot('stage-left');
   const right = useAdSlot('stage-right');
   const side = (slot: typeof left, placement: string) => slot && <AdRenderer placement={placement} ads={slot.ads} rotationSec={slot.rotationSec} />;
+  const { blank } = useAds();
+  const panel = (slot: typeof left, placement: 'stage-left' | 'stage-right') => {
+    if (!slot && (preview || !blank.includes(placement))) return null;
+    return <div className="hidden lg:block lg:w-[18%] lg:shrink-0">{slot ? side(slot, placement) : <div aria-hidden className="h-full rounded-2xl bg-black" />}</div>;
+  };
+
   return (
     <section id="main-stage" aria-labelledby="main-stage-title" className="relative scroll-mt-20 overflow-hidden border-t border-line/60 bg-navy py-12 sm:py-16">
       <Reveal className="container-x mb-8 text-center sm:mb-10">
@@ -62,11 +68,11 @@ export function MainStageView({ stage, preview = false }: { stage: StageView; pr
         <h2 id="main-stage-title" className="h-section">{stage.heading}</h2>
       </Reveal>
 
-      {/* Left ad 15%, Main Stage 70%, right ad 15%. A missing ad gives its space to the stage; on phones the ads move below. */}
-      <div className="mx-auto w-full max-w-[1500px] px-3 sm:px-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
-          {left && <div className="hidden lg:block lg:w-[15%] lg:shrink-0">{side(left, 'stage-left')}</div>}
-          <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-line/70 shadow-[var(--shadow-lift)]">
+      {/* Ad, Main Stage, ad. An empty side shows a black panel unless the admin hides it; on phones only real ads show, below. */}
+      <div className="mx-auto w-full max-w-[1440px] px-3 sm:px-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:justify-center">
+          {panel(left, 'stage-left')}
+          <div className="min-w-0 flex-1 overflow-hidden rounded-2xl lg:max-w-[920px] border border-line/70 shadow-[var(--shadow-lift)]">
             <Auditorium background={stage.background} title={stage.screenTitle} subtitle={stage.screenSubtitle}>
               <div className="relative z-10 mx-auto -mt-4 w-full px-2 sm:-mt-2 sm:px-4">
                 <StageCarousel guests={stage.guests} autoRotate={stage.autoRotate} intervalSec={stage.intervalSec} direction={stage.direction} />
@@ -77,7 +83,7 @@ export function MainStageView({ stage, preview = false }: { stage: StageView; pr
               </div>
             </Auditorium>
           </div>
-          {right && <div className="hidden lg:block lg:w-[15%] lg:shrink-0">{side(right, 'stage-right')}</div>}
+          {panel(right, 'stage-right')}
           {(left || right) && (
             <div className={`grid gap-3 lg:hidden ${left && right ? 'grid-cols-2' : 'mx-auto w-1/2 min-w-[12rem] grid-cols-1'}`}>
               {left && <div className="min-h-[18rem]">{side(left, 'stage-left')}</div>}
