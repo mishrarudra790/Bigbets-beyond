@@ -11,6 +11,34 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// ---------- Event Mode preview ----------
+// The Super Admin opens the site with ?preview=normal, summit or event:<id>. It lasts for this tab; the server ignores it from anybody else.
+const PREVIEW = 'event-preview';
+export const previewing = () => { try { return location.pathname.startsWith('/admin') ? '' : sessionStorage.getItem(PREVIEW) ?? ''; } catch { return ''; } };
+export const stopPreview = () => { try { sessionStorage.removeItem(PREVIEW); } catch { /* nothing stored */ } };
+try {
+  const asked = new URLSearchParams(location.search).get('preview');
+  if (asked && !location.pathname.startsWith('/admin') && /^(normal|summit|event:[a-f0-9]{24})$/.test(asked)) sessionStorage.setItem(PREVIEW, asked);
+} catch { /* storage blocked: no preview */ }
+api.interceptors.request.use((config) => {
+  const p = previewing();
+  if (p && !/^\/(admin|auth)\b/.test(config.url ?? '')) config.headers.set('X-Event-Preview', p);
+  return config;
+});
+
+// The server refused something because Event Mode hides it now: the page checks at once what is being shown.
+api.interceptors.response.use(undefined, (err) => {
+  if (err?.response?.data?.error?.code === 'EVENT_HIDDEN') window.dispatchEvent(new Event('event-mode:check'));
+  return Promise.reject(err);
+});
+
+// ---------- Registrations for temporary events ----------
+// Kept apart from the summit's bookings below.
+const PASSES = 'event-passes';
+export interface EventPassKey { code: string; token: string }
+export const eventPass = (slug: string): EventPassKey | null => stored<Record<string, EventPassKey>>(PASSES, {})[slug] ?? null;
+export const keepEventPass = (slug: string, pass: EventPassKey) => store(PASSES, { ...stored<Record<string, EventPassKey>>(PASSES, {}), [slug]: { code: pass.code, token: pass.token } });
+
 // ---------- Summit experience access ----------
 const INVITES = 'invite-tokens';
 const VISITOR = 'visitor-pass';

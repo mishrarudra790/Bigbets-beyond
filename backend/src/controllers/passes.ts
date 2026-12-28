@@ -5,13 +5,14 @@ import { audit } from '../middleware';
 import { findAttendee } from '../services/access';
 import { createRegistration, isConfirmed } from '../services/booking';
 import { sendMail } from '../services/email';
+import { summitVisible } from '../services/eventMode';
 import { assertConsent, requestMeta } from '../services/legal';
 import { PASSES, TIERS, Tier, assertPrice, assertStatus, claimInvite, inviteUsed, liveInvite, offerRunning, passTickets, priceNow, rank, saleStatus } from '../services/passes';
 import { payuConfigured } from '../services/payu';
 import { AppError, clientUrls, handler, notFound, ok, randomToken, transaction } from '../utils';
 import { sessionToken } from '../services/security';
 
-const paymentsOpen = async () => payuConfigured() && (await getEvent()).paidRegistrationEnabled;
+const paymentsOpen = async () => payuConfigured() && (await getEvent()).paidEntry;
 const inviteToken = (req: Request) => req.get('x-pass-invite') ?? '';
 const tierOf = (value: string) => {
   if (!TIERS.includes(value as Tier)) throw notFound('Pass');
@@ -31,10 +32,11 @@ function view(t: any, invite?: { price?: number | null }) {
   };
 }
 
-/** What "Book Your Seat" offers: the two public passes and nothing else. */
-export const publicPasses = handler(async (_req, res) => {
+/** What "Book Your Seat" offers: the public passes. While paid entry is stopped, only those that cost nothing. */
+export const publicPasses = handler(async (req, res) => {
   const event = await getEvent();
-  const passes = event.published ? (await passTickets()).filter((t) => !PASSES[t.tier as Tier].private) : [];
+  const selling = event.paidEntry && (await summitVisible(req, 'ticketing')); // Event Mode can hide ticketing; free entry stays
+  const passes = event.published ? (await passTickets()).filter((t) => !PASSES[t.tier as Tier].private && (selling || priceNow(t) === 0)) : [];
   res.set('Cache-Control', 'no-store');
   ok(res, { paymentsOpen: await paymentsOpen(), passes: passes.map((t) => view(t)) });
 });

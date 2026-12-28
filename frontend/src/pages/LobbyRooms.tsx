@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SmartLink } from '../components/lobby/SectionCard';
-import { Alert, Spinner } from '../components/ui';
+import { Alert, Fancy, Spinner } from '../components/ui';
 import { useAttendee, useJoinGate, usePoll } from '../components/virtual/shared';
 import { assetUrl, errorMessage, get } from '../services/api';
 
@@ -17,9 +17,9 @@ export default function LobbyRooms() {
   usePoll(() => get<Data>('/lobby/rooms', attendee ? { headers: attendee.headers } : {}).then((d) => { setData(d); setError(''); }, (e) => setError(errorMessage(e))), 20_000, [attendee?.id]);
 
   return (
-    <div className="container-x py-10 sm:py-14">
+    <div className="container-x py-12 sm:py-20">
       <p className="eyebrow">Event lobby</p>
-      <h1 className="h-section">{data?.title ?? 'Small Rooms'}</h1>
+      <h1 className="h-display"><Fancy text={data?.title ?? 'Small Rooms'} /></h1>
       {data?.description && <p className="mt-3 max-w-2xl text-soft">{data.description}</p>}
       <Link to="/#lobby" className="mt-3 inline-block py-1 text-sm text-neon underline">← Back to the lobby</Link>
 

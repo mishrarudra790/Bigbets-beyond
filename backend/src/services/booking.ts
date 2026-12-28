@@ -48,12 +48,12 @@ export async function createRegistration(input: Loose & Extra, meta: { ip?: stri
 
       // Paid tickets stay pending, holding the seat, until PayU confirms the payment.
       // A pass is never given away just because payments are switched off.
-      const price = ticket.tier ? priceNow(ticket, invite) : event.paidRegistrationEnabled ? ticket.price ?? 0 : 0;
+      const price = ticket.tier ? priceNow(ticket, invite) : event.paidEntry ? ticket.price ?? 0 : 0;
       assertPrice(expectedPrice, price);
       const mustPay = price > 0;
       // The payment provider needs a phone number for the buyer; a free pass does not.
       if (mustPay && !details.mobile) throw new AppError(422, 'Add your mobile number to continue to payment.', 'MOBILE_REQUIRED');
-      if (mustPay && (!payuConfigured() || !event.paidRegistrationEnabled)) throw new AppError(503, 'Payments are not available right now. Please try again later.', 'PAYMENTS_UNAVAILABLE');
+      if (mustPay && (!payuConfigured() || !event.paidEntry)) throw new AppError(503, 'Payments are not available right now. Please try again later.', 'PAYMENTS_UNAVAILABLE');
       if (!(await takeSeat(ticket._id, session))) throw new AppError(409, 'This ticket is sold out', 'SOLD_OUT');
 
       const [reg] = await Registration.create(

@@ -7,7 +7,7 @@ export default function InviteButton({ onClick, className = '' }: { onClick: () 
       type="button"
       onClick={onClick}
       aria-haspopup="dialog"
-      className={`btn-primary group !min-h-[40px] !gap-2 !px-3.5 whitespace-nowrap  active:scale-[0.98] min-[420px]:!px-4 ${className}`}
+      className={`btn-primary group !min-h-[44px] !gap-2 !px-3.5 whitespace-nowrap  active:scale-[0.98] min-[420px]:!px-4 ${className}`}
     >
       <Icon name="userPlus" className="h-[18px] w-[18px] transition-transform duration-200 group-hover:scale-110 motion-reduce:group-hover:scale-100" />
       <span className="hidden min-[420px]:inline">Invite Friends</span>

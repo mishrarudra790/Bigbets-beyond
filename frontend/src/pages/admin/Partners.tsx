@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DataTable, FieldDef, FormModal, PageHead } from '../../components/admin';
-import { Alert } from '../../components/ui';
+import { Alert, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useEvent } from '../../context/EventContext';
 import { api, assetUrl, errorMessage } from '../../services/api';
@@ -27,6 +27,9 @@ export default function PartnersAdmin() {
     await api.put('/partners', { partners });
     await reload();
   }
+  // Loaded as a visitor while Event Mode hides sponsorships: get the whole list first, so that saving never drops anyone.
+  const partial = Boolean(event?.partnersHidden);
+  useEffect(() => { if (partial) reload(); }, [partial]); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (next: Partner[]) => save(next).catch((e) => setError(errorMessage(e)));
   const move = (i: number, by: number) => {
     const next = [...list];
@@ -34,6 +37,7 @@ export default function PartnersAdmin() {
     change(next);
   };
 
+  if (partial) return <Spinner />;
   return (
     <>
       <PageHead title="Partners & Sponsors">{writable && <button className="btn-primary" onClick={() => setEditing({ index: -1, partner: { category: 'Sponsor' } })}>Add partner</button>}</PageHead>

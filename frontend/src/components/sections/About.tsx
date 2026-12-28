@@ -1,5 +1,5 @@
 import { useEvent } from '../../context/EventContext';
-import { Reveal, SectionHead } from '../ui';
+import { Fancy, Reveal } from '../ui';
 
 const THEMES = ['Artificial Intelligence', 'Future of Work', 'AI Innovation', 'Entrepreneurship', 'Business Transformation', 'Leadership', 'Global Collaboration'];
 const BENEFITS = [
@@ -16,26 +16,38 @@ export default function About() {
   return (
     <section id="about" className="section">
       <div className="container-x">
-        <SectionHead eyebrow="About the summit" title="Preparing people for an AI-shaped world" text={event?.about} />
-        <ul className="mb-12 flex flex-wrap gap-2">
-          {THEMES.map((t) => (
-            <li key={t} className="rounded-full border border-neon/30 px-4 py-1.5 text-sm text-soft">{t}</li>
-          ))}
-        </ul>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {BENEFITS.map(([title, text], i) => (
-            <Reveal key={title} delay={i * 0.06} className="glass card-hover p-6">
-              <p className="mb-3 font-display text-neon">0{i + 1}</p>
-              <h3 className="mb-2 font-semibold">{title}</h3>
-              <p className="text-sm text-soft">{text}</p>
-            </Reveal>
-          ))}
+        <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_1fr]">
+          <Reveal>
+            <p className="eyebrow">About the summit</p>
+            <h2 className="h-display"><Fancy text="Preparing people for an AI-shaped world" /></h2>
+            {event?.about && <p className="mt-6 max-w-xl whitespace-pre-line break-words leading-relaxed text-soft">{event.about}</p>}
+            <ul className="mt-8 flex flex-wrap gap-2">
+              {THEMES.map((t) => (
+                <li key={t} className="rounded-full border border-[#b8d6ff40] px-4 py-1.5 text-sm text-soft">{t}</li>
+              ))}
+            </ul>
+          </Reveal>
+          <div aria-hidden className="relative mx-auto w-full max-w-[34rem]">
+            <img src="/venue/globe.webp" alt="" width={960} height={960} loading="lazy" decoding="async" className="w-full" />
+            <svg viewBox="0 0 960 960" className="orbit-slow absolute inset-0 h-full w-full" fill="none" stroke="#9cc6ff" strokeWidth="1.6">
+              <ellipse cx="480" cy="480" rx="462" ry="190" opacity=".5" transform="rotate(-18 480 480)" /><ellipse cx="480" cy="480" rx="450" ry="150" opacity=".34" transform="rotate(34 480 480)" />
+              <circle cx="919" cy="337" r="7" fill="#e6f3ff" stroke="none" /><circle cx="107" cy="228" r="6" fill="#bcdcff" stroke="none" />
+            </svg>
+          </div>
         </div>
+        <ol className="rows mt-14 sm:mt-20">
+          {BENEFITS.map(([title, text], i) => (
+            <li key={title} className="row">
+              <span className="row-no">0{i + 1}</span>
+              <div><h3 className="row-title">{title}</h3><p className="mt-1.5 max-w-2xl text-soft">{text}</p></div>
+            </li>
+          ))}
+        </ol>
         {organizers.length > 0 && (
-          <Reveal className="mt-4 grid gap-4 md:grid-cols-2">
+          <Reveal className="mt-12 grid gap-5 md:grid-cols-2">
             {organizers.map((p, i) => (
-              <div key={`${p.name}-${i}`} className="glass bg-gradient-to-br from-neon/10 to-transparent p-6">
-                <h3 className="mb-2 text-lg font-semibold">{p.name}</h3>
+              <div key={`${p.name}-${i}`} className="glass p-7 sm:p-9">
+                <h3 className="mb-2 row-title">{p.name}</h3>
                 <p className="text-sm text-soft">{p.description}</p>
               </div>
             ))}

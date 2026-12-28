@@ -16,7 +16,7 @@ const view = (p: Awaited<ReturnType<typeof currentPolicy>>, paid: boolean) => ({
 });
 
 export const getLegal = handler(async (_req, res) => {
-  const paid = Boolean((await getEvent()).paidRegistrationEnabled);
+  const paid = Boolean((await getEvent()).paidEntry);
   const policies = await Promise.all(POLICY_TYPES.map(currentPolicy));
   ok(res, { paidRegistrationEnabled: paid, policies: Object.fromEntries(policies.map((p) => [p.type, view(p, paid)])) });
 });
@@ -68,7 +68,7 @@ export const updatePreferences = handler(async (req, res) => {
 export const adminPolicies = handler(async (_req, res) => {
   await currentPolicy('terms'); // creates the defaults on first use
   const [event, versions] = await Promise.all([getEvent(), Policy.find().sort({ type: 1, version: -1 })]);
-  ok(res, { paidRegistrationEnabled: Boolean(event.paidRegistrationEnabled), versions });
+  ok(res, { paidRegistrationEnabled: Boolean(event.paidEntry), versions });
 });
 
 export const publishPolicy = handler(async (req, res) => {
@@ -92,7 +92,7 @@ export const setPaidRegistration = handler(async (req, res) => {
     }
   }
   await getEvent();
-  await EventSettings.updateOne({ key: 'main' }, { paidRegistrationEnabled: enabled });
+  await EventSettings.updateOne({ key: 'main' }, { paidEntry: enabled });
   await audit(req, 'payments.paid_registration', 'main', { enabled });
   ok(res, { paidRegistrationEnabled: enabled });
 });

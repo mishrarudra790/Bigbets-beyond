@@ -27,7 +27,7 @@ export const startPayment = handler(async (req, res) => {
     // Paying for a higher pass. The current one stays as it is until this succeeds.
     const [target, event] = await Promise.all([Ticket.findById(reg.upgrade.ticketId), getEvent()]);
     if (reg.registrationStatus !== 'approved' || !target) throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
-    if (!payuConfigured() || !event.paidRegistrationEnabled) throw new AppError(503, 'Payments are not available right now.', 'PAYMENTS_UNAVAILABLE');
+    if (!payuConfigured() || !event.paidEntry) throw new AppError(503, 'Payments are not available right now.', 'PAYMENTS_UNAVAILABLE');
     const invite = reg.upgrade.inviteId ? await assertInviteOpen(reg.upgrade.inviteId) : null;
     assertStatus(saleStatus(target));
     const amount = priceNow(target, invite);
@@ -41,7 +41,7 @@ export const startPayment = handler(async (req, res) => {
   }
   if (reg.payment?.status === 'paid') throw new AppError(409, 'This booking is already paid.', 'ALREADY_PAID');
   if (reg.registrationStatus !== 'pending' || !reg.payment || reg.payment.status === 'not_required') throw new AppError(409, 'No payment is due for this booking.', 'NO_PAYMENT_DUE');
-  if (!payuConfigured() || !(await getEvent()).paidRegistrationEnabled) throw new AppError(503, 'Payments are not available right now.', 'PAYMENTS_UNAVAILABLE');
+  if (!payuConfigured() || !(await getEvent()).paidEntry) throw new AppError(503, 'Payments are not available right now.', 'PAYMENTS_UNAVAILABLE');
   const invite = reg.inviteId ? await assertInviteOpen(reg.inviteId) : null;
   const ticket = await Ticket.findById(reg.ticketId);
   if (ticket?.tier) assertStatus(blockedStatus(ticket));

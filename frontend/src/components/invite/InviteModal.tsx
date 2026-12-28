@@ -73,7 +73,7 @@ export default function InviteModal({ open, onClose }: { open: boolean; onClose:
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ice/40 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-50 flex items-end justify-center scrim backdrop-blur-sm sm:items-center sm:p-4"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
           onMouseDown={(e) => e.target === e.currentTarget && onClose()}
         >

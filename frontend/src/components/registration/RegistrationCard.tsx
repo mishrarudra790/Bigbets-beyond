@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PasswordInput from '../PasswordInput';
 import PhoneInput, { isValidMobile } from '../PhoneInput';
 import { Pass, STATUS_TEXT } from '../passes';
-import { Alert, Field } from '../ui';
+import { Alert, Fancy, Field } from '../ui';
 import { rupees } from '../../services/payments';
 import { RegistrationFormConfig, Values, validate } from './types';
 
@@ -52,10 +52,11 @@ export default function RegistrationCard({ config, passes, paymentsOpen, ticketI
   const buttonText = !ticket ? 'Register' : !ticket.open ? STATUS_TEXT[ticket.status] : !buyable(ticket) ? 'Booking opens soon' : paid ? config.paidButton : config.freeButton;
 
   return (
-    <form noValidate onSubmit={submit} className="mx-auto w-full max-w-md rounded-3xl border border-line/70 bg-slate2 p-5 shadow-[var(--shadow-lift)] sm:p-7" aria-label="Registration">
-      <div className="mb-5 text-center">
-        <h1 className="font-display text-2xl font-bold leading-tight text-ice sm:text-[1.7rem]">{config.title}</h1>
-        {config.description && <p className="mt-1.5 text-sm text-soft">{config.description}</p>}
+    <form noValidate onSubmit={submit} className="reg-card mx-auto w-full max-w-xl lg:mx-0" aria-label="Registration">
+      <div className="mb-7">
+        <p className="eyebrow">Registration</p>
+        <h1 className="h-section"><Fancy text={config.title} dot={false} /></h1>
+        {config.description && <p className="mt-3 text-soft">{config.description}</p>}
       </div>
 
       {passes.length > 1 && (
@@ -65,7 +66,7 @@ export default function RegistrationCard({ config, passes, paymentsOpen, ticketI
             {passes.map((p) => {
               const on = p._id === ticket?._id;
               return (
-                <label key={p._id} className={`flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 transition ${on ? 'border-electric bg-electric/[0.06] ring-1 ring-electric' : 'border-line bg-navy/40 hover:border-neon/60'} ${buyable(p) ? '' : 'opacity-70'}`}>
+                <label key={p._id} className={`flex cursor-pointer flex-col rounded-xl border px-3 py-2.5 transition ${on ? 'border-[#629fff] bg-electric/25 ring-1 ring-[#629fff]' : 'border-line bg-navy/40 hover:border-neon/60'} ${buyable(p) ? '' : 'opacity-70'}`}>
                   <input type="radio" name="pass" className="sr-only" checked={on} onChange={() => onTicket(p._id)} />
                   <span className="text-sm font-semibold text-ice">{p.name}</span>
                   <span className="font-display text-lg font-bold text-neon">{p.price ? rupees(p.price) : '₹0 · Free'}</span>

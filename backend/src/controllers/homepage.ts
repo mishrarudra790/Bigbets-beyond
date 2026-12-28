@@ -1,6 +1,7 @@
 import { SiteConfig } from '../models';
 import { audit } from '../middleware';
 import { AppError, handler, ok } from '../utils';
+import { siteView } from '../services/eventMode';
 import { HOME_SECTIONS, homepageSchema } from '../validators';
 
 /** What the homepage shows until the Super Admin publishes something else. */
@@ -35,9 +36,26 @@ async function view() {
   return { draft: doc?.draft ? merge(doc.draft) : published, published, publishedAt: doc?.publishedAt ?? null };
 }
 
-export const getHomepage = handler(async (_req, res) => {
+/** The 3D venue at the top of the homepage. It is on until the Super Admin closes it. */
+async function venueView() {
+  const doc = await SiteConfig.findOne({ key: 'venue3d' });
+  return { enabled: doc?.published?.enabled !== false, changedBy: String(doc?.published?.by ?? ''), changedAt: doc?.publishedAt ?? null };
+}
+export const adminGetVenue = handler(async (_req, res) => ok(res, await venueView()));
+export const adminSaveVenue = handler(async (req, res) => {
+  const { enabled } = req.body as { enabled: boolean };
+  await SiteConfig.updateOne({ key: 'venue3d' }, { published: { enabled, by: req.admin!.email }, publishedAt: new Date() }, { upsert: true });
+  await audit(req, enabled ? 'venue3d.activate' : 'venue3d.close', 'homepage');
+  ok(res, await venueView());
+});
+
+export const getHomepage = handler(async (req, res) => {
   res.set('Cache-Control', 'no-store');
-  ok(res, (await view()).published);
+  const [{ published }, venue, site] = await Promise.all([view(), venueView(), siteView(req)]);
+  // The venue belongs to the summit's opening, so nothing of it is loaded while that is hidden.
+  // It walks through the guests, the stage and the networking floors, so it steps aside when one of them is hidden.
+  const opening = site.mode === 'summit' && (['homepage', 'hero', 'speakers', 'stage', 'qa', 'experts', 'startups', 'networking'] as const).every((p) => site.visibility![p]);
+  ok(res, { ...published, venue3d: venue.enabled && opening, site });
 });
 export const adminGetHomepage = handler(async (_req, res) => ok(res, await view()));
 

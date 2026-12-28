@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { z } from 'zod';
 import { useEvent } from '../../context/EventContext';
 import { errorMessage, post } from '../../services/api';
-import { Alert, Field, SectionHead } from '../ui';
+import { Alert, ArrowOut, Fancy, Field, SectionHead } from '../ui';
 
 export function Faqs() {
-  const { event } = useEvent();
   const faqs = [
     ['Is the summit online?', 'Yes. It is a global virtual event, so you can join from anywhere.'],
     ['Who is it for?', 'Senior professionals, founders, AI experts and students.'],
@@ -16,15 +16,19 @@ export function Faqs() {
   ];
   return (
     <section id="faqs" className="section">
-      <div className="container-x">
-        <SectionHead eyebrow="FAQs" title="Good questions, answered" />
-        <div className="max-w-3xl space-y-3">
+      <div className="container-x grid gap-8 lg:grid-cols-[2fr_3fr] lg:gap-16">
+        <div>
+          <p className="eyebrow">Attendee guide</p>
+          <h2 className="h-section"><Fancy text="Good questions" /></h2>
+          <Link to="/#contact" className="btn-ghost mt-7">Contact us<ArrowOut /></Link>
+        </div>
+        <div className="rows">
           {faqs.map(([q, a]) => (
-            <details key={q} className="glass group px-5">
-              <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 font-medium">
-                {q}<span className="text-xl text-neon transition group-open:rotate-45">+</span>
+            <details key={q} className="group border-b border-[#b8d6ff30]">
+              <summary className="flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-4 py-4 text-lg font-medium tracking-[-0.015em] transition hover:text-neon">
+                {q}<span aria-hidden className="text-2xl font-normal text-neon transition group-open:rotate-45">+</span>
               </summary>
-              <p className="pb-5 text-sm text-soft">{a}</p>
+              <p className="max-w-2xl pb-7 leading-relaxed text-soft">{a}</p>
             </details>
           ))}
         </div>
@@ -57,12 +61,12 @@ export function Contact() {
 
   return (
     <section id="contact" className="section">
-      <div className="container-x grid gap-10 lg:grid-cols-2">
+      <div className="container-x grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
         <div>
-          <SectionHead eyebrow="Contact" title="Talk to the organizers" text="Questions about registration, speaking or partnerships? Send us a note." />
+          <SectionHead eyebrow="Contact the organizers" title="Get in touch" text="Questions about registration, speaking or partnerships? Send us a note." />
           {event?.contactEmail && <a className="text-neon underline" href={`mailto:${event.contactEmail}`}>{event.contactEmail}</a>}
         </div>
-        <form onSubmit={submit} noValidate className="glass grid gap-4 p-6 sm:grid-cols-2">
+        <form onSubmit={submit} noValidate className="glass grid gap-5 p-6 sm:grid-cols-2 sm:p-9">
           <Field label="Name" error={errors.name?.message}><input className="input" autoComplete="name" {...register('name')} /></Field>
           <Field label="Email" error={errors.email?.message}><input className="input" type="email" autoComplete="email" {...register('email')} /></Field>
           <div className="sm:col-span-2"><Field label="Subject" error={errors.subject?.message}><input className="input" {...register('subject')} /></Field></div>

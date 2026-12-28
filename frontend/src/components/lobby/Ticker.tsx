@@ -39,7 +39,7 @@ export default function Ticker({ title, speed, items }: { title: string; speed: 
   );
 
   return (
-    <section aria-label={title} className="ticker flex w-full items-stretch overflow-hidden rounded-2xl bg-ice shadow-[var(--shadow-soft)]">
+    <section aria-label={title} className="ticker flex w-full items-stretch overflow-hidden rounded-full border border-[#b8d6ff30] bg-[#0f1f42]">
       <p className="flex shrink-0 items-center gap-2 bg-electric px-3 text-[11px] font-bold uppercase tracking-wider text-white sm:px-5 sm:text-xs">
         <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="2" fill="currentColor" /><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" /></svg>
         {title}

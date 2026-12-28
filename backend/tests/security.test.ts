@@ -56,7 +56,7 @@ beforeAll(async () => {
   await connectDb(db.getUri('test'));
   const passwordHash = await bcrypt.hash(pw, 4);
   await Admin.create([{ name: 'R', email: 'root@example.com', passwordHash, role: 'superadmin' }, { name: 'M', email: 'mgr@example.com', passwordHash, role: 'manager' }, { name: 'V', email: 'view@example.com', passwordHash, role: 'viewer' }]);
-  const ev = await getEvent(); ev.published = true; ev.paidRegistrationEnabled = true; await ev.save();
+  const ev = await getEvent(); ev.published = true; ev.paidEntry = true; await ev.save();
   owner = await signIn('root@example.com');
   manager = await signIn('mgr@example.com');
   viewer = await signIn('view@example.com');

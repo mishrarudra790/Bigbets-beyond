@@ -1,8 +1,10 @@
 import { FormEvent, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
-import { Alert, Field } from '../components/ui';
-import { errorMessage, post, saveBooking } from '../services/api';
+import { Alert, ArrowOut, Fancy, Field } from '../components/ui';
+import PassBadge from '../components/PassBadge';
+import { useSite } from '../context/SiteContext';
+import { errorMessage, keepEventPass, post, saveBooking } from '../services/api';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -11,14 +13,25 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [signedIn, setSignedIn] = useState(false);
+  const event = useSite().site.mode === 'event';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError('');
     try {
-      const { registrationId, accessToken } = await post<{ registrationId: string; accessToken: string }>('/registrations/login', { email, password });
-      saveBooking(registrationId, accessToken);
+      const { registrationId, accessToken, eventPass } = await post<{ registrationId?: string; accessToken?: string; eventPass?: { slug: string; code: string; token: string } }>('/registrations/login', { email, password });
+      if (registrationId && accessToken) saveBooking(registrationId, accessToken);
+      if (eventPass) {
+        keepEventPass(eventPass.slug, eventPass);
+        // While that event is on, logging in leads to it.
+        return navigate(`/events/${eventPass.slug}/pass/${eventPass.code}`);
+      }
+      if (!registrationId) {
+        setSignedIn(true);
+        return setBusy(false);
+      }
       // The token goes in the fragment so login still works when browser storage is blocked.
       const next = params.get('next') ?? '';
       // Only pages of this website may be named as the place to return to.
@@ -30,24 +43,28 @@ export default function Login() {
   }
 
   return (
-    <div className="aurora">
-    <div className="container-x max-w-md py-14 sm:py-20">
-      <img src="/logo-mark.webp" alt="" width={320} height={206} className="mx-auto mb-6 h-20 w-auto" />
-      <p className="eyebrow text-center">Participants</p>
-      <h1 className="h-section mb-8 text-center">Log in</h1>
-      <form onSubmit={submit} className="glass space-y-4 p-5 sm:p-8">
-        <Field label="Email address">
-          <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        </Field>
-        <Field label="Password">
-          <PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
-        {error && <Alert>{error}</Alert>}
-        <button className="btn-primary w-full" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
-        <p className="text-center text-sm"><Link className="text-neon underline" to="/forgot-password">Forgot your password?</Link></p>
-        <p className="text-center text-sm text-soft">Not registered yet? <Link className="text-neon underline" to="/register">Register</Link></p>
-      </form>
-    </div>
+    <div className={event ? 'container-x flex justify-center py-8' : 'container-x badge-side py-8 lg:py-0'}>
+      {!event && <PassBadge />}
+      <div className="w-full max-w-xl lg:py-14">
+        <p className="eyebrow">Participant access</p>
+        <h1 className="h-section"><Fancy text="Welcome back" /></h1>
+        <p className="mb-8 mt-4 text-soft">{event ? 'Sign in with the email you used to register to open your registration.' : 'Sign in with the email you used to register to manage your pass and enter the summit.'}</p>
+        <form onSubmit={submit} className="space-y-5">
+          <Field label="Email address">
+            <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </Field>
+          <Field label="Password">
+            <PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          {error && <Alert>{error}</Alert>}
+          {signedIn && <Alert tone="success">Your email and password are correct. You have no registration for what is open right now.</Alert>}
+          <button className="btn-white w-full" disabled={busy}>{busy ? 'Logging in…' : <>Log in<ArrowOut /></>}</button>
+          <div className="flex flex-wrap justify-between gap-x-6 text-sm text-soft">
+            <p>Not registered yet? <Link className="inline-block py-2.5 text-neon underline underline-offset-4" to="/register">Register</Link></p>
+            <Link className="inline-block py-2.5 text-neon underline underline-offset-4" to="/forgot-password">Forgot your password?</Link>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

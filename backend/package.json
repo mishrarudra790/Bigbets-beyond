@@ -14,6 +14,8 @@
     "seed": "tsx scripts/seed.ts",
     "seed:clear": "tsx scripts/seed.ts --clear",
     "init-admin": "tsx scripts/init-admin.ts",
+    "backup-db": "tsx scripts/backup-db.ts",
+    "restore-db": "tsx scripts/restore-db.ts",
     "init-admin:prod": "node dist/scripts/init-admin.js",
     "test": "vitest run"
   },

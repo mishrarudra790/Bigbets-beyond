@@ -11,6 +11,7 @@ const NAV = [
 // Homepage event lobby: shown to the Super Admin only (the server enforces the same).
 const LOBBY_NAV = [
   ['homepage', 'Homepage Management'],
+  ['3d-design', '3D Design (On / Off)'],
   ['registration-form', 'Registration Form Settings'],
   ['event-time', 'Event Date & Time'],
   ['experience', 'Summit Experience & Access Management'],
@@ -33,6 +34,12 @@ export default function AdminLayout() {
         </div>
         <div className={`${open ? 'block' : 'hidden'} max-h-[calc(100dvh-4rem)] overflow-y-auto px-3 pb-4 lg:block lg:max-h-none`}>
           <nav className="space-y-1">
+            {user.role === 'superadmin' && (
+              <div className="mb-2 border-b border-line/60 pb-2">
+                <p className="px-3 pb-1 pt-2 text-xs font-semibold text-soft">Event Management</p>
+                <NavLink to="/admin/dashboard/event-mode" onClick={() => setOpen(false)} className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm ${isActive ? 'bg-electric font-semibold text-white' : 'text-soft hover:bg-ice/[0.04]'}`}>Event Mode</NavLink>
+              </div>
+            )}
             {[...NAV.flatMap((n) => (n[0] === 'tickets' && user.role !== 'viewer' ? [n, ['tickets/design', 'Ticket Design & Templates'], ['tickets/security', 'Authentication & Security']] : [n])), ...(user.role === 'superadmin' ? LOBBY_NAV : [])].map(([path, name]) => (
               <NavLink key={path} to={path ? `/admin/dashboard/${path}` : '/admin/dashboard'} end onClick={() => setOpen(false)}
                 className={({ isActive }) => `block rounded-lg px-3 py-2.5 text-sm ${isActive ? 'bg-electric font-semibold text-white' : 'text-soft hover:bg-ice/[0.04]'}`}>

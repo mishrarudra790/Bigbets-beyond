@@ -1,6 +1,7 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js/max';
 import { z } from 'zod';
 import { isValidObjectId } from 'mongoose';
+import { EVENT_PARTS, SITE_MODES, TEMP_EVENT_STATUS, TEMP_FEATURES, TEMP_FIELDS } from '../models';
 
 const text = (max: number, min = 1) => z.string().trim().min(min, 'Required').max(max);
 const optionalText = (max: number) => z.string().trim().max(max).default('');
@@ -533,6 +534,8 @@ export const adEventsSchema = z.object({
 
 const homepageLink = z.string().trim().max(300).refine((u) => /^\/(?![\/\\])[^\s\\]*$/.test(u) || /^https:\/\/[^\s/]+\S*$/i.test(u), 'Use a page on this site, such as /register, or a full https:// address');
 export const HOME_SECTIONS = ['presenting', 'stage', 'banner', 'lobby', 'ticker', 'partners', 'featured', 'about', 'speakers', 'agenda', 'rooms', 'faqs', 'contact'] as const;
+/** The Super Admin's switch for the 3D venue on the homepage. */
+export const venueSchema = z.object({ enabled: z.boolean() }).strict();
 export const homepageSchema = z.object({
   hero: z.object({
     kicker: text(60),
@@ -575,3 +578,59 @@ export const ticketDesignSchema = z.object({
   website: plain(60).min(1),
   tiers: z.object({ free: tierStyle, 'main-stage': tierStyle, exhibitor: tierStyle, platinum: tierStyle, diamond: tierStyle }),
 });
+
+// ---------- Event Mode ----------
+const flags = <K extends string>(keys: readonly K[]) => z.object(Object.fromEntries(keys.map((k) => [k, z.boolean()])) as Record<K, z.ZodBoolean>);
+export const visibilitySchema = z.object({ version: z.number().int().min(0), visibility: flags(EVENT_PARTS) });
+export const normalPageSchema = z.object({ version: z.number().int().min(0), title: text(60), text: optionalText(300) });
+const modeTarget = { mode: z.enum(SITE_MODES), eventId: nullableId.default(null) };
+const needsEvent = (t: { mode: string; eventId?: string | null }) => t.mode !== 'event' || Boolean(t.eventId);
+// `confirm` is sent only after the administrator has read and accepted the notice, so no stray request can switch the website.
+const confirmed = { version: z.number().int().min(0), confirm: z.literal(true, { error: 'Confirm the change first' }) };
+export const switchModeSchema = z.object({ ...modeTarget, ...confirmed }).refine(needsEvent, { message: 'Choose a temporary event', path: ['eventId'] });
+export const restoreModeSchema = z.object(confirmed);
+export const scheduleSchema = z.object({
+  ...modeTarget, ...confirmed,
+  action: z.enum(['activate', 'deactivate']),
+  restore: z.object({ mode: z.enum([...SITE_MODES, 'previous']), eventId: nullableId.default(null) }).refine(needsEvent, { message: 'Choose the event to show afterwards' }).nullable().default(null),
+  at: date.refine((d) => d.getTime() > Date.now(), 'Choose a time in the future'),
+  timeZone: z.string().trim().max(60).refine(isTimeZone, 'Choose a valid time zone'),
+}).refine(needsEvent, { message: 'Choose a temporary event', path: ['eventId'] })
+  .refine((s) => s.action === 'activate' || s.restore, { message: 'Choose what is shown afterwards', path: ['restore'] });
+
+const emptyOrDate = z.union([z.literal(''), z.null(), date]).transform((v) => v || null).default(null);
+const optionalLink = z.union([homepageLink, z.literal('')]).default('');
+const feature = z.object({ title: optionalText(100), text: optionalText(500), buttonText: optionalText(40), url: optionalLink });
+const byKey = <K extends string, T extends z.ZodTypeAny>(keys: readonly K[], schema: T) => z.object(Object.fromEntries(keys.map((k) => [k, schema])) as Record<K, T>);
+export const tempEventSchema = z.object({
+  name: text(120), title: text(120), subtitle: optionalText(200), description: optionalText(5000), organizer: optionalText(120), audience: optionalText(300),
+  startTime: date, endTime: date, timeZone: z.string().trim().max(60).refine(isTimeZone, 'Choose a valid time zone'),
+  format: z.enum(['virtual', 'in-person', 'hybrid']), platform: optionalText(60), venue: optionalText(300), formatNote: optionalText(500),
+  banner: uploadedImage, thumbnail: uploadedImage,
+  speakers: z.array(z.object({ kind: z.enum(['speaker', 'guest']).default('speaker'), name: text(100), role: optionalText(120), organization: optionalText(120), biography: optionalText(1500), image: uploadedImage, linkedin })).max(40),
+  agenda: z.array(z.object({ startTime: date, endTime: date, title: text(200), description: optionalText(1000), speaker: optionalText(200) }).refine((a) => a.endTime > a.startTime, { message: 'End must be after start', path: ['endTime'] })).max(60),
+  sponsors: z.array(z.object({ name: text(100), category: optionalText(80), logo: uploadedImage, website: z.union([safeHttps, z.literal('')]).default('') })).max(40),
+  ticker: z.array(z.object({ text: text(200), url: optionalLink })).max(20),
+  features: byKey(TEMP_FEATURES, feature),
+  fields: byKey(TEMP_FIELDS, z.enum(['required', 'optional', 'hidden'])),
+  categories: z.array(text(60)).max(20),
+  questions: z.array(z.object({ id: z.string().regex(/^[a-z0-9]{4,20}$/), label: text(200), type: z.enum(['text', 'choice']), options: z.array(text(100)).max(20).default([]), required: z.boolean() })
+    .refine((q) => q.type === 'text' || q.options.length > 1, { message: 'Give at least two choices', path: ['options'] })).max(10)
+    .refine((q) => new Set(q.map((x) => x.id)).size === q.length, 'A question is listed twice'),
+  registrationOpensAt: emptyOrDate, registrationClosesAt: emptyOrDate, capacity: z.coerce.number().int().min(0).max(100_000),
+  meetingUrl: z.union([safeHttps, z.literal('')]).default(''), meetingAccess: z.enum(['registered', 'approved', 'private']), joinOpensMinutes: z.coerce.number().int().min(0).max(10_080),
+  ctaText: text(40), ctaUrl: optionalLink, visibility: flags(EVENT_PARTS),
+  updatedAt: date.optional(), // what the administrator had open: a newer save by someone else is not overwritten
+}).refine((e) => e.endTime > e.startTime, { message: 'The end must be after the start', path: ['endTime'] })
+  .refine((e) => !e.registrationOpensAt || !e.registrationClosesAt || e.registrationClosesAt > e.registrationOpensAt, { message: 'Registration must close after it opens', path: ['registrationClosesAt'] })
+  .refine((e) => e.fields.category === 'hidden' || e.categories.length > 0, { message: 'Add at least one choice for "I am a…"', path: ['categories'] })
+  // The address would be public: visitors who are not registered would get into the meeting.
+  .refine((e) => !e.meetingUrl || ![e.ctaUrl, ...Object.values(e.features).map((f) => f.url), ...e.ticker.map((t) => t.url)].includes(e.meetingUrl), { message: 'The private meeting link is also used as a public link. Remove it there.', path: ['meetingUrl'] });
+export const tempStatusSchema = z.object({ status: z.enum(TEMP_EVENT_STATUS) });
+export const tempRegistrationSchema = z.object({
+  fullName: text(100, 2), email, mobile: z.union([mobileNumber, z.literal('')]).default(''), country: optionalText(80), organization: optionalText(150), designation: optionalText(150), category: optionalText(60),
+  answers: z.record(z.string().max(20), z.string().trim().max(1000)).default({}),
+  password: z.string().min(8, 'Use at least 8 characters').max(72),
+  ...acceptance,
+});
+export const tempRegistrationStatusSchema = z.object({ status: z.enum(['confirmed', 'cancelled']) });

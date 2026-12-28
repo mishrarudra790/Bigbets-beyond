@@ -19,6 +19,16 @@ export const Alert = ({ children, tone = 'error' }: { children: ReactNode; tone?
   </div>
 );
 
+/** A heading whose last word is set in italics, the site's signature. */
+export function Fancy({ text, dot = true }: { text: string; dot?: boolean }) {
+  const words = text.trim().split(/\s+/);
+  const last = words.pop() ?? '';
+  return <>{words.length > 0 && `${words.join(' ')} `}<em>{last}{dot && !/[.!?…]$/.test(last) ? '.' : ''}</em></>;
+}
+export const ArrowOut = () => (
+  <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] shrink-0" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
+);
+
 /** Shared loading, error and empty states. */
 export function Async({ loading, error, empty, retry, emptyText, children }: { loading: boolean; error: string; empty?: boolean; retry?: () => void; emptyText?: string; children: ReactNode }) {
   if (error) {
@@ -60,7 +70,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
     };
   }, []);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ice/40 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center scrim backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <motion.div
         ref={panel}
         tabIndex={-1}
@@ -69,7 +79,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
         aria-label={title}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-line/70 bg-slate2 p-5 shadow-[var(--shadow-lift)] outline-none sm:rounded-2xl sm:p-7"
+        className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-line/70 bg-slate2 p-5 shadow-[var(--shadow-lift)] outline-none sm:rounded-3xl sm:p-7"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <h3 className="text-xl font-semibold">{title}</h3>
@@ -95,10 +105,10 @@ export const Reveal = ({ children, className, delay = 0 }: { children: ReactNode
 );
 
 export const SectionHead = ({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) => (
-  <Reveal className="mb-10 max-w-2xl">
+  <Reveal className="mb-10 max-w-4xl sm:mb-14">
     <p className="eyebrow">{eyebrow}</p>
-    <h2 className="h-section">{title}</h2>
-    {text && <p className="mt-4 whitespace-pre-line break-words text-soft">{text}</p>}
+    <h2 className="h-section"><Fancy text={title} /></h2>
+    {text && <p className="mt-5 max-w-2xl whitespace-pre-line break-words text-soft">{text}</p>}
   </Reveal>
 );
 

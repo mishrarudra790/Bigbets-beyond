@@ -1,7 +1,8 @@
 import type { Request } from 'express';
-import { LOBBY_KEYS, LobbyKey, LobbyRoom, LobbySection } from '../models';
+import { EventPart, LOBBY_KEYS, LobbyKey, LobbyRoom, LobbySection } from '../models';
 import { audit } from '../middleware';
 import { isConfirmed } from '../services/booking';
+import { siteFor } from '../services/eventMode';
 import { needsAcceptance } from '../services/legal';
 import { passAllows } from '../services/passes';
 import { AppError, handler, notFound, ok } from '../utils';
@@ -34,6 +35,8 @@ const isExternal = (u: string) => /^https:/i.test(u);
 
 /** The published lobby. External links marked "attendees only" are withheld from everyone else. */
 export const getLobby = handler(async (req, res) => {
+  const site = await siteFor(req);
+  const shows = (part: EventPart) => site.mode === 'summit' && site.visibility[part];
   const [docs, attendee] = await Promise.all([LobbySection.find(), confirmedAttendee(req)]);
   const published = Object.fromEntries(docs.filter((d) => d.published).map((d) => [d.key, d.published]));
   const [stagePass, startupPass] = attendee ? await Promise.all([passAllows(attendee, 'stage'), passAllows(attendee, 'startups')]) : [false, false];
@@ -51,8 +54,8 @@ export const getLobby = handler(async (req, res) => {
     .filter((i: any) => (!i.startAt || Date.parse(i.startAt) <= now) && (!i.endAt || Date.parse(i.endAt) > now))
     .map((i: any) => ({ text: i.text, url: i.url }));
   ok(res, {
-    stage: view('stage'), rooms: view('rooms'), startup: view('startup'), price: view('price'),
-    news: news.enabled && items.length ? { title: news.title, speed: news.speed, items } : null,
+    stage: shows('stage') ? view('stage') : null, rooms: shows('networking') ? view('rooms') : null, startup: shows('startups') ? view('startup') : null, price: shows('ticketing') ? view('price') : null,
+    news: shows('ticker') && news.enabled && items.length ? { title: news.title, speed: news.speed, items } : null,
   });
 });
 

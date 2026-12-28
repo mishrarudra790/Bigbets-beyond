@@ -91,7 +91,7 @@ export default function Invite() {
   if (problem) return <div className="container-x max-w-xl py-16"><Alert>{problem}</Alert></div>;
   if (!invite) return <Spinner />;
   const { pass } = invite;
-  const unavailable = !pass.open ? `This pass cannot be booked at the moment: ${STATUS_TEXT[pass.status]}.` : pass.price && !invite.paymentsOpen ? 'Payments are not open yet. Please come back to your link later.' : '';
+  const unavailable = !pass.open ? `This pass cannot be booked at the moment: ${STATUS_TEXT[pass.status]}.` : pass.price && !invite.paymentsOpen ? 'Paid entry is closed at the moment. Please contact the organisers.' : '';
   const canUpgrade = Boolean(mine?.passTier) && RANK.indexOf(pass.tier) > RANK.indexOf(mine!.passTier as Pass['tier']);
 
   return (

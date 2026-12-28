@@ -6,19 +6,18 @@ export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      // BEYOND brand palette — Warm Champagne Ivory & Royal Blue.
-      // The legacy token names are kept so existing markup picks up the new theme.
+      // The names are from the first design; the values live in src/index.css.
       colors: {
-        navy: v('bg'), //          page background   #F2E8DD
-        slate2: v('card'), //      card background   #FAF7F2
-        ice: v('ink'), //          primary headings / body text  #16325C
-        soft: v('muted'), //       secondary text    #536581
-        neon: v('accent'), //      highlighted headings, links, accents  #215AC5
-        electric: v('primary'), // primary buttons   #2057A6
-        purple2: v('primary-hover'), // button hover #163F80
-        line: v('line'), //        borders and dividers  #D8BDA5
+        navy: v('bg'), //          page background
+        slate2: v('card'), //      card background
+        ice: v('ink'), //          primary headings / body text
+        soft: v('muted'), //       secondary text
+        neon: v('accent'), //      highlighted headings, links, accents
+        electric: v('primary'), // primary buttons
+        purple2: v('primary-hover'), // button hover
+        line: v('line'), //        borders and dividers
       },
-      fontFamily: { sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'], display: ['"Space Grotesk"', 'Inter', 'system-ui', 'sans-serif'] },
+      fontFamily: { sans: ['var(--font)'], display: ['var(--font-display)'] },
       backgroundImage: {
         brand: 'linear-gradient(0deg, rgb(var(--c-primary)), rgb(var(--c-primary)))',
         spectrum: 'linear-gradient(90deg, rgb(var(--c-accent)), rgb(var(--c-primary)))',

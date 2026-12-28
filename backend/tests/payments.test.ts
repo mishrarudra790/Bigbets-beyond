@@ -66,7 +66,7 @@ describe('PayU payments', () => {
   });
 
   it('holds a paid booking as pending and signs the PayU request without exposing the salt', async () => {
-    await EventSettings.updateOne({ key: 'main' }, { paidRegistrationEnabled: true });
+    await EventSettings.updateOne({ key: 'main' }, { paidEntry: true });
     expect((await register('free@example.com', freeTicket)).confirmed).toBe(true);
     const r = await register('pay1@example.com', paidTicket);
     expect(r.confirmed).toBe(false);

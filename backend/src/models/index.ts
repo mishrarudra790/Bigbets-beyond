@@ -237,7 +237,9 @@ const eventSchema = new Schema(
       ],
     },
     published: { type: Boolean, default: false },
-    paidRegistrationEnabled: { type: Boolean, default: false },
+    // Paid entry is stopped until the Super Admin turns it on. This replaces the earlier paidRegistrationEnabled, whose saved value is
+    // deliberately not read, so paid entry stops everywhere this version runs.
+    paidEntry: { type: Boolean, default: false },
     reminderSentAt: Date,
   },
   { timestamps: true },
@@ -700,3 +702,131 @@ const securityEventSchema = new Schema(
 securityEventSchema.index({ createdAt: -1 });
 securityEventSchema.index({ type: 1, createdAt: -1 });
 export const SecurityEvent = model('SecurityEvent', securityEventSchema);
+
+// ---------- Event Mode ----------
+// Which event the public website shows, and the smaller temporary events. These are new, separate collections:
+// nothing about the BEYOND summit (its registrations, tickets, payments, speakers, settings) is stored here or changed by them.
+export const SITE_MODES = ['normal', 'summit', 'event'] as const;
+export type SiteMode = (typeof SITE_MODES)[number];
+/** The parts of an event page the Super Admin can show or hide. */
+export const EVENT_PARTS = ['homepage', 'hero', 'speakers', 'agenda', 'registration', 'ticketing', 'stage', 'qa', 'experts', 'startups', 'networking', 'sponsorships', 'ads', 'ticker', 'countdown', 'nav'] as const;
+export type EventPart = (typeof EVENT_PARTS)[number];
+export type Visibility = Record<EventPart, boolean>;
+
+const target = { mode: { type: String, enum: SITE_MODES, required: true }, eventId: { type: Schema.Types.ObjectId, ref: 'TempEvent', default: null } };
+/** One document. `version` goes up with every change, so two administrators can never overwrite each other. */
+const eventModeSchema = new Schema(
+  {
+    key: { type: String, required: true, unique: true },
+    version: { type: Number, default: 0 },
+    mode: { type: String, enum: SITE_MODES, default: 'summit' },
+    eventId: { type: Schema.Types.ObjectId, ref: 'TempEvent', default: null },
+    previous: { type: new Schema(target, { _id: false }), default: null },
+    changedAt: { type: Date, default: null },
+    changedBy: { type: String, default: '' },
+    visibility: { type: Schema.Types.Mixed, default: () => ({}) }, // the BEYOND summit's parts; missing means shown
+    normalPage: { type: Schema.Types.Mixed, default: () => ({}) },
+    seeded: { type: Boolean, default: false },
+    schedules: [
+      new Schema({
+        ...target, // what goes live, or for "deactivate" what is to be taken down
+        action: { type: String, enum: ['activate', 'deactivate'], required: true },
+        restore: { type: new Schema({ mode: { type: String, enum: [...SITE_MODES, 'previous'], required: true }, eventId: { type: Schema.Types.ObjectId, default: null } }, { _id: false }), default: null },
+        at: { type: Date, required: true },
+        timeZone: { type: String, default: 'Asia/Kolkata' },
+        status: { type: String, enum: ['pending', 'done', 'skipped', 'cancelled'], default: 'pending' },
+        note: { type: String, default: '' },
+        createdBy: { type: String, default: '' },
+        doneAt: { type: Date, default: null },
+      }),
+    ],
+  },
+  { timestamps: true, minimize: false },
+);
+export const EventMode = model('EventMode', eventModeSchema);
+
+export const TEMP_EVENT_STATUS = ['draft', 'published', 'completed', 'archived'] as const;
+export const TEMP_FIELDS = ['mobile', 'country', 'organization', 'designation', 'category'] as const;
+export const TEMP_FEATURES = ['stage', 'qa', 'experts', 'startups', 'networking'] as const;
+const tempEventSchema = new Schema(
+  {
+    slug: { type: String, required: true, unique: true, immutable: true }, // in emailed links, so it never changes
+    status: { type: String, enum: TEMP_EVENT_STATUS, default: 'draft' },
+    name: { type: String, required: true },
+    title: { type: String, required: true },
+    subtitle: { type: String, default: '' },
+    description: { type: String, default: '' },
+    organizer: { type: String, default: '' },
+    audience: { type: String, default: '' },
+    startTime: { type: Date, required: true },
+    endTime: { type: Date, required: true },
+    timeZone: { type: String, default: 'Asia/Kolkata' },
+    format: { type: String, enum: ['virtual', 'in-person', 'hybrid'], default: 'virtual' },
+    platform: { type: String, default: '' },
+    venue: { type: String, default: '' },
+    formatNote: { type: String, default: '' },
+    banner: { type: String, default: '' },
+    thumbnail: { type: String, default: '' },
+    speakers: [{ _id: false, kind: { type: String, default: 'speaker' }, name: String, role: String, organization: String, biography: String, image: String, linkedin: String }],
+    agenda: [{ _id: false, startTime: Date, endTime: Date, title: String, description: String, speaker: String }],
+    sponsors: [{ _id: false, name: String, category: String, logo: String, website: String }],
+    ticker: [{ _id: false, text: String, url: String }],
+    features: { type: Schema.Types.Mixed, default: () => ({}) }, // Main Stage, Q&A, ... : title, text and link
+    fields: { type: Schema.Types.Mixed, default: () => ({}) }, // mobile, country, ... : required, optional or hidden
+    categories: { type: [String], default: [] },
+    questions: [{ _id: false, id: String, label: String, type: { type: String }, options: [String], required: Boolean }],
+    registrationOpensAt: { type: Date, default: null },
+    registrationClosesAt: { type: Date, default: null },
+    capacity: { type: Number, default: 0 }, // 0: no limit
+    seats: { type: Number, default: 0 }, // taken
+    meetingUrl: { type: String, default: '', select: false }, // never part of an ordinary answer
+    meetingAccess: { type: String, enum: ['registered', 'approved', 'private'], default: 'registered' },
+    joinOpensMinutes: { type: Number, default: 30 },
+    ctaText: { type: String, default: 'Register now' },
+    ctaUrl: { type: String, default: '' }, // empty: this event's own registration form
+    visibility: { type: Schema.Types.Mixed, default: () => ({}) },
+    stats: { views: { type: Number, default: 0 }, joins: { type: Number, default: 0 } },
+  },
+  { timestamps: true, minimize: false },
+);
+export const TempEvent = model('TempEvent', tempEventSchema);
+
+/** Attendees of temporary events. Kept apart from Registration, which belongs to the summit. */
+const tempRegistrationSchema = new Schema(
+  {
+    eventId: { type: Schema.Types.ObjectId, ref: 'TempEvent', required: true, immutable: true },
+    code: { type: String, required: true, unique: true },
+    fullName: { type: String, required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    mobile: { type: String, default: '' },
+    country: { type: String, default: '' },
+    organization: { type: String, default: '' },
+    designation: { type: String, default: '' },
+    category: { type: String, default: '' },
+    answers: [{ _id: false, label: String, value: String }],
+    status: { type: String, enum: ['pending', 'confirmed', 'cancelled'], default: 'confirmed' },
+    consent: { termsVersion: Number, privacyVersion: Number, communication: { type: Boolean, default: false }, acceptedAt: Date, ip: String, userAgent: String },
+    joinedAt: { type: Date, default: null },
+  },
+  { timestamps: true },
+);
+tempRegistrationSchema.index({ eventId: 1, email: 1 }, { unique: true });
+tempRegistrationSchema.index({ eventId: 1, createdAt: -1 });
+export const TempRegistration = model('TempRegistration', tempRegistrationSchema);
+
+/**
+ * The password of someone who has no summit booking yet (they registered for a temporary event).
+ * A summit booking keeps its own password, and from then on that one is used everywhere.
+ */
+export const Account = model('Account', new Schema(
+  {
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    passwordHash: { type: String, default: '', select: false },
+    failedLogins: { type: Number, default: 0, select: false },
+    lockedUntil: { type: Date, default: null, select: false },
+    resetHash: { type: String, select: false },
+    resetExpires: { type: Date, select: false },
+    lastLoginAt: Date,
+  },
+  { timestamps: true },
+));

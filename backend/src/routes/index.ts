@@ -16,6 +16,9 @@ import * as ads from '../controllers/ads';
 import * as security from '../controllers/security';
 import * as design from '../controllers/ticketDesign';
 import * as homepage from '../controllers/homepage';
+import * as mode from '../controllers/eventMode';
+import * as small from '../controllers/tempEvents';
+import { currentState, freeOnlyWhenHidden, roomPart, summitPart } from '../services/eventMode';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
 import { limiter, objectIdParam as id, requireAdmin, validate } from '../middleware';
@@ -41,6 +44,7 @@ api.get('/health', (_req, res) => res.json({ success: true, data: { status: 'ok'
 api.get('/cron/reminder', async (req, res, next) => {
   if (!env.CRON_SECRET || req.get('authorization') !== `Bearer ${env.CRON_SECRET}`) return next(new AppError(401, 'Not authorised', 'UNAUTHORISED'));
   try {
+    await currentState(); // applies scheduled Event Mode changes even when nobody is visiting
     res.json({ success: true, data: { sent: await sendDueReminder() } });
   } catch (err) {
     next(err);
@@ -59,10 +63,10 @@ api.put('/admin/event-time', owner, validate(v.eventTimeSchema), content.updateE
 api.put('/partners', manager, validate(v.partnersSchema), content.updatePartners);
 api.post('/contact', limiter(5), validate(v.contactSchema), content.contact);
 
-api.get('/registration-form', limiter(600), booking.registrationForm);
+api.get('/registration-form', limiter(600), summitPart('registration'), booking.registrationForm);
 api.get('/admin/registration-form', owner, booking.adminRegistrationForm);
 api.put('/admin/registration-form', owner, booking.adminSaveRegistrationForm);
-api.post('/registrations', limiter(20), validate(v.publicRegistrationSchema), booking.register);
+api.post('/registrations', limiter(20), validate(v.publicRegistrationSchema), summitPart('registration'), freeOnlyWhenHidden, booking.register);
 api.put('/registrations/:id/profile', limiter(60), booking.updateProfile);
 api.post('/registrations/login', limiter(10), validate(v.participantLoginSchema), booking.participantLogin);
 api.post('/registrations/forgot-password', limiter(5), validate(v.accessLinkSchema), booking.forgotPassword);
@@ -78,7 +82,7 @@ api.get('/event/session/status', limiter(300), security.sessionStatus);
 api.post('/event/session/takeover', limiter(5), validate(v.takeoverSchema), security.takeover);
 api.post('/tickets/check', limiter(30), validate(v.ticketCodeSchema), security.checkTicket);
 api.get('/tickets/verify', limiter(60), security.publicVerify);
-api.get('/tickets/invite', limiter(300), security.inviteFromQr);
+api.get('/tickets/invite', limiter(300), summitPart('registration'), security.inviteFromQr);
 
 // Ticket security dashboard: administrators only.
 api.post('/admin/tickets/verify', manager, validate(v.ticketCodeSchema), security.adminVerify);
@@ -101,16 +105,16 @@ api.post('/admin/ticket-design/preview', owner, validate(v.ticketDesignSchema), 
 api.put('/admin/ticket-design', owner, validate(v.ticketDesignSchema), design.saveDesign);
 api.get('/admin/tickets/:id/design', manager, id, design.adminTicket);
 api.post('/admin/tickets/:id/resend', manager, limiter(60), id, design.resendTicket);
-api.get('/registrations/:id/join', limiter(60), booking.joinRoom);
+api.get('/registrations/:id/join', limiter(60), summitPart(), booking.joinRoom);
 api.patch('/registrations/:id/status', manager, id, validate(v.statusSchema), booking.updateStatus);
 
 // PayU posts a form here after payment; the response hash is verified in the handler.
-api.post('/payments/payu/start/:id', limiter(20), payments.startPayment);
+api.post('/payments/payu/start/:id', limiter(20), summitPart('ticketing'), payments.startPayment);
 api.post('/payments/payu/return', limiter(120), express.urlencoded({ extended: false, limit: '20kb' }), payments.payuReturn);
 
 // Homepage event lobby. Every management route is for the Super Admin only.
 api.get('/lobby', lobby.getLobby);
-api.get('/lobby/rooms', lobby.listRooms);
+api.get('/lobby/rooms', summitPart('networking'), lobby.listRooms);
 api.get('/admin/lobby/rooms', owner, lobby.adminRooms);
 api.post('/admin/lobby/rooms', owner, validate(v.lobbyRoomSchema), lobby.createRoom);
 api.put('/admin/lobby/rooms/:id', owner, id, validate(v.lobbyRoomSchema), lobby.updateRoom);
@@ -120,8 +124,8 @@ api.get('/admin/lobby/:key', owner, lobby.getSection);
 api.put('/admin/lobby/:key', owner, lobby.saveSection);
 
 // Main Stage auditorium and Elite Guest gallery. The gallery is public; entering is checked on the server.
-api.get('/main-stage', limiter(600), mainStage.getMainStage);
-api.post('/main-stage/enter', limiter(120), mainStage.enterMainStage);
+api.get('/main-stage', limiter(600), summitPart('stage'), mainStage.getMainStage);
+api.post('/main-stage/enter', limiter(120), summitPart('stage'), mainStage.enterMainStage);
 api.get('/admin/main-stage', owner, mainStage.adminGetStage);
 api.put('/admin/main-stage', owner, mainStage.adminSaveStage);
 api.post('/admin/main-stage/image', owner, uploadBanner.single('image'), content.uploadImage);
@@ -134,6 +138,30 @@ api.patch('/admin/main-stage/guests/:id', owner, id, validate(v.stageGuestSchema
 api.get('/homepage', limiter(600), homepage.getHomepage);
 api.get('/admin/homepage', owner, homepage.adminGetHomepage);
 api.put('/admin/homepage', owner, homepage.adminSaveHomepage);
+api.get('/admin/venue', owner, homepage.adminGetVenue);
+api.put('/admin/venue', owner, validate(v.venueSchema), homepage.adminSaveVenue);
+// Event Mode: which event is public, and the temporary events. Every management route is for the Super Admin only.
+api.get('/event-mode', limiter(900), mode.getEventMode);
+api.get('/events/:slug', limiter(600), small.getTempEventPublic);
+api.post('/events/:slug/view', limiter(60), small.countView);
+api.post('/events/:slug/registrations', limiter(20), validate(v.tempRegistrationSchema), small.registerForEvent);
+api.get('/events/:slug/registrations/:code', limiter(300), small.myRegistration);
+api.post('/events/:slug/registrations/:code/join', limiter(60), small.joinMeeting);
+api.get('/admin/event-mode', owner, mode.adminOverview);
+api.post('/admin/event-mode/switch', owner, validate(v.switchModeSchema), mode.adminSwitch);
+api.post('/admin/event-mode/restore', owner, validate(v.restoreModeSchema), mode.adminRestore);
+api.put('/admin/event-mode/visibility', owner, validate(v.visibilitySchema), mode.adminVisibility);
+api.put('/admin/event-mode/normal-page', owner, validate(v.normalPageSchema), mode.adminNormalPage);
+api.post('/admin/event-mode/schedules', owner, validate(v.scheduleSchema), mode.adminSchedule);
+api.delete('/admin/event-mode/schedules/:id', owner, id, mode.adminCancelSchedule);
+api.post('/admin/event-mode/image', owner, uploadBanner.single('image'), content.uploadImage);
+api.post('/admin/temp-events', owner, validate(v.tempEventSchema), mode.createTempEvent);
+api.get('/admin/temp-events/:id', owner, id, mode.getTempEvent);
+api.put('/admin/temp-events/:id', owner, id, validate(v.tempEventSchema), mode.updateTempEvent);
+api.post('/admin/temp-events/:id/status', owner, id, validate(v.tempStatusSchema), mode.setTempStatus);
+api.get('/admin/temp-events/:id/registrations', owner, id, mode.listTempRegistrations);
+api.patch('/admin/temp-registrations/:id', owner, id, validate(v.tempRegistrationStatusSchema), small.setTempRegistration);
+
 api.get('/ads', limiter(600), ads.publicAds);
 api.post('/ads/events', limiter(300), validate(v.adEventsSchema), ads.trackAds);
 api.get('/admin/ads/meta', owner, ads.adMeta);
@@ -150,10 +178,10 @@ api.get('/admin/ads/history', owner, ads.adHistory);
 api.post('/admin/ads/:id/duplicate', owner, id, ads.duplicateAd);
 
 // Ticket passes. Private ones are reachable only with an invitation.
-api.get('/passes', limiter(300), passes.publicPasses);
-api.get('/passes/invite', limiter(60), passes.openInvite);
-api.post('/passes/invite/register', limiter(20), validate(v.invitedRegistrationSchema), passes.registerInvited);
-api.post('/passes/upgrade', limiter(20), validate(v.upgradeSchema), passes.upgrade);
+api.get('/passes', limiter(300), summitPart(), passes.publicPasses);
+api.get('/passes/invite', limiter(60), summitPart('registration', 'ticketing'), passes.openInvite);
+api.post('/passes/invite/register', limiter(20), validate(v.invitedRegistrationSchema), summitPart('registration', 'ticketing'), passes.registerInvited);
+api.post('/passes/upgrade', limiter(20), validate(v.upgradeSchema), summitPart('ticketing'), passes.upgrade);
 api.get('/admin/passes', anyAdmin, passes.adminPasses);
 api.put('/admin/passes/:tier', owner, validate(v.passSchema), passes.savePass);
 api.get('/admin/passes/:tier/history', owner, passes.passHistory);
@@ -164,7 +192,7 @@ api.post('/admin/passes/:tier/invites/:id/send', owner, id, passes.sendInvite);
 
 // Summit experience sections: the server checks access before handing out a destination.
 api.get('/experience', experience.listCards);
-api.post('/experience/visitor', limiter(20), validate(v.visitorSchema), experience.visitor);
+api.post('/experience/visitor', limiter(20), validate(v.visitorSchema), summitPart(), experience.visitor);
 api.post('/experience/:key/open', limiter(600), experience.openSection);
 api.get('/admin/experience', owner, experience.adminSections);
 api.put('/admin/experience/:key', owner, validate(v.experienceSchema), experience.saveSection);
@@ -190,33 +218,33 @@ api.post('/admin/policies/:type', manager, validate(v.policySchema), legal.publi
 api.put('/admin/paid-registration', owner, validate(v.paidRegistrationSchema), legal.setPaidRegistration);
 api.get('/admin/consents', anyAdmin, legal.listConsents);
 
-api.get('/speakers', content.listSpeakers);
-api.get('/speakers/:id', id, content.getSpeaker);
+api.get('/speakers', summitPart('speakers'), content.listSpeakers);
+api.get('/speakers/:id', id, summitPart('speakers'), content.getSpeaker);
 api.post('/speakers', manager, validate(v.speakerSchema), content.createSpeaker);
 api.put('/speakers/:id', manager, id, validate(v.speakerSchema), content.updateSpeaker);
 api.delete('/speakers/:id', manager, id, content.deleteSpeaker);
 api.post('/uploads', manager, upload.single('image'), content.uploadImage);
 api.get('/uploads/:id', id, content.getUpload);
 
-api.get('/agenda', content.listAgenda);
+api.get('/agenda', summitPart('agenda'), content.listAgenda);
 api.post('/agenda', manager, validate(v.sessionSchema), content.createSession);
 api.put('/agenda/:id', manager, id, validate(v.sessionSchema), content.updateSession);
 api.delete('/agenda/:id', manager, id, content.deleteSession);
 
-api.get('/rooms', content.listRooms);
-api.get('/rooms/:id', id, content.getRoom);
+api.get('/rooms', summitPart('networking'), content.listRooms);
+api.get('/rooms/:id', id, summitPart('networking'), content.getRoom);
 api.post('/rooms', manager, validate(v.roomSchema), content.createRoom);
 api.put('/rooms/:id', manager, id, validate(v.roomSchema), content.updateRoom);
 api.post('/rooms/:id/assign', manager, id, validate(v.assignSchema), content.assignToRoom);
 
-api.get('/tables', limiter(300), tables.listTables);
-api.get('/tables/:id/join', limiter(60), id, tables.joinTable);
+api.get('/tables', limiter(300), summitPart('networking'), tables.listTables);
+api.get('/tables/:id/join', limiter(60), id, summitPart('networking'), tables.joinTable);
 api.get('/admin/tables', anyAdmin, tables.listAllTables);
 api.post('/admin/tables', manager, validate(v.tableSchema), tables.createTable);
 api.put('/admin/tables/:id', manager, id, validate(v.tableSchema), tables.updateTable);
 api.delete('/admin/tables/:id', manager, id, tables.deleteTable);
 
-api.get('/tickets', content.listTickets);
+api.get('/tickets', summitPart('ticketing'), content.listTickets);
 api.post('/tickets', manager, validate(v.ticketSchema), content.createTicket);
 api.put('/tickets/:id', manager, id, validate(v.ticketSchema), content.updateTicket);
 api.delete('/tickets/:id', manager, id, content.deleteTicket);
@@ -228,21 +256,21 @@ api.post('/admin/broadcast', manager, validate(v.broadcastSchema), admin.sendBro
 api.post('/admin/users', owner, validate(v.adminUserSchema), admin.createAdmin);
 
 // ---- Virtual summit hub: attendees (identity is re-checked on the server for every call) ----
-api.get('/virtual/stage', limiter(900), virtual.stageOverview);
-api.post('/virtual/stage/enter', limiter(900), virtual.stageEnter);
+api.get('/virtual/stage', limiter(900), summitPart('stage'), virtual.stageOverview);
+api.post('/virtual/stage/enter', limiter(900), summitPart('stage'), virtual.stageEnter);
 api.post('/virtual/stage/leave', limiter(300), virtual.stageLeave);
-api.get('/virtual/stage/questions', limiter(300), virtual.myQuestions);
-api.post('/virtual/stage/questions', limiter(10, 5), validate(v.questionSchema), virtual.askQuestion);
-api.get('/virtual/rooms', limiter(900), virtual.listRooms);
-api.post('/virtual/rooms/:id/join', limiter(60), id, virtual.joinRoom);
+api.get('/virtual/stage/questions', limiter(300), summitPart('stage'), virtual.myQuestions);
+api.post('/virtual/stage/questions', limiter(10, 5), validate(v.questionSchema), summitPart('stage'), virtual.askQuestion);
+api.get('/virtual/rooms', limiter(900), roomPart, virtual.listRooms);
+api.post('/virtual/rooms/:id/join', limiter(60), id, roomPart, virtual.joinRoom);
 api.post('/virtual/rooms/:id/leave', limiter(120), id, virtual.leaveRoom);
-api.get('/virtual/rooms/:id/session', limiter(1200), id, virtual.roomSession);
-api.post('/virtual/rooms/:id/hand', limiter(60), id, virtual.raiseHand);
-api.post('/virtual/rooms/:id/messages', limiter(40, 1), id, validate(v.messageSchema), virtual.postMessage);
-api.get('/virtual/guest-room/:id', limiter(300), id, virtual.guestRoom);
-api.get('/virtual/guests', limiter(300), validate(v.guestQuery, 'query'), virtual.listGuests);
-api.post('/virtual/guests/:id/view', limiter(120), id, virtual.guestViewed);
-api.post('/virtual/guests/:id/linkedin-click', limiter(120), id, virtual.guestLinkedinClicked);
+api.get('/virtual/rooms/:id/session', limiter(1200), id, roomPart, virtual.roomSession);
+api.post('/virtual/rooms/:id/hand', limiter(60), id, roomPart, virtual.raiseHand);
+api.post('/virtual/rooms/:id/messages', limiter(40, 1), id, validate(v.messageSchema), roomPart, virtual.postMessage);
+api.get('/virtual/guest-room/:id', limiter(300), id, roomPart, virtual.guestRoom);
+api.get('/virtual/guests', limiter(300), validate(v.guestQuery, 'query'), summitPart('networking'), virtual.listGuests);
+api.post('/virtual/guests/:id/view', limiter(120), id, summitPart('networking'), virtual.guestViewed);
+api.post('/virtual/guests/:id/linkedin-click', limiter(120), id, summitPart('networking'), virtual.guestLinkedinClicked);
 
 // ---- Virtual summit hub: organisers. Creating, editing, deleting and publishing is Super Admin only. ----
 api.get('/admin/virtual/stage', anyAdmin, vadmin.listStage);

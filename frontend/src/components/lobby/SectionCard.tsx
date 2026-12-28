@@ -6,10 +6,10 @@ import type { LobbyKey, PublicSection } from './types';
 
 // Brand-coloured backdrops used until the admin uploads a photograph.
 const BACKDROP: Record<LobbyKey, string> = {
-  stage: 'radial-gradient(ellipse at 50% 0%, rgba(33,90,197,0.18), transparent 60%), radial-gradient(ellipse at 10% 100%, rgba(216,189,165,0.55), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(120,165,230,0.2), transparent 50%)',
-  rooms: 'radial-gradient(ellipse at 0% 0%, rgba(33,90,197,0.16), transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(216,189,165,0.55), transparent 55%)',
-  startup: 'radial-gradient(ellipse at 100% 0%, rgba(120,165,230,0.22), transparent 60%), radial-gradient(ellipse at 0% 100%, rgba(216,189,165,0.6), transparent 55%)',
-  price: 'linear-gradient(100deg, rgba(33,90,197,0.14), rgba(216,189,165,0.4) 55%, rgba(250,247,242,0.6))',
+  stage: 'radial-gradient(ellipse at 50% 0%, rgba(64,132,255,0.18), transparent 60%), radial-gradient(ellipse at 10% 100%, rgba(60,96,190,0.55), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(120,165,230,0.2), transparent 50%)',
+  rooms: 'radial-gradient(ellipse at 0% 0%, rgba(64,132,255,0.16), transparent 60%), radial-gradient(ellipse at 100% 100%, rgba(60,96,190,0.55), transparent 55%)',
+  startup: 'radial-gradient(ellipse at 100% 0%, rgba(120,165,230,0.22), transparent 60%), radial-gradient(ellipse at 0% 100%, rgba(60,96,190,0.6), transparent 55%)',
+  price: 'linear-gradient(100deg, rgba(64,132,255,0.14), rgba(60,96,190,0.4) 55%, rgba(10,20,48,0.6))',
 };
 const HEIGHT: Record<LobbyKey, string> = { stage: 'min-h-[19rem] sm:min-h-[24rem]', rooms: 'min-h-[16rem]', startup: 'min-h-[16rem]', price: 'min-h-[12rem]' };
 
@@ -47,7 +47,7 @@ export default function SectionCard({ kind, section, gate, preview = false, clas
         </span>
       )}
       <span className={`relative z-10 mt-auto flex flex-col gap-3 p-5 pt-14 sm:p-8 sm:pt-16 ${kind === 'stage' ? 'items-center text-center' : 'items-start text-left'}`}>
-        <span className={`break-words font-display font-bold text-ice ${kind === 'stage' ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-3xl'}`}>{section.title}</span>
+        <span className={`break-words font-medium tracking-[-0.035em] text-ice ${kind === 'stage' ? 'text-3xl sm:text-5xl' : 'text-3xl sm:text-4xl'}`}>{section.title}</span>
         {section.description && <span className="max-w-2xl break-words text-sm text-soft sm:text-base">{section.description}</span>}
         {(to || preview) && label && <span className="btn-primary mt-1 !rounded-full">{label}<span aria-hidden className="ml-2">{/^https:/i.test(to) ? '↗' : '→'}</span></span>}
       </span>

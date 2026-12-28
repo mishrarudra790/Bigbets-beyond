@@ -27,7 +27,7 @@ export default function PassTickets() {
   return (
     <>
       <PageHead title="Ticket Management"><Link to="/admin/dashboard/tickets/other" className="btn-sm">Older tickets</Link></PageHead>
-      {!list.data.paymentsOpen && <div className="mb-4"><Alert>Paid passes cannot be booked yet: turn on Paid registration under Legal &amp; consent and set the PayU keys.</Alert></div>}
+      {!list.data.paymentsOpen && <div className="mb-4"><Alert>Paid entry is stopped: nobody can buy or upgrade to a paid pass. To start it, turn on Paid registration under Legal &amp; consent and make sure the PayU keys are set.</Alert></div>}
       <div className="mb-6 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Passes">
         {list.data.passes.map((p) => (
           <button key={p.tier} type="button" role="tab" aria-selected={p.tier === tier} onClick={() => setTier(p.tier)}

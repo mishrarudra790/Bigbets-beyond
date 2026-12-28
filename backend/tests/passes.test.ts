@@ -21,7 +21,7 @@ beforeAll(async () => {
   m = await import('../src/models');
   app = createApp();
   await connectDb(db.getUri('test'));
-  const ev = await m.getEvent(); ev.published = true; ev.paidRegistrationEnabled = true; await ev.save();
+  const ev = await m.getEvent(); ev.published = true; ev.paidEntry = true; await ev.save();
   await m.Ticket.create({ name: 'General Admission', price: 0, capacity: 10, available: 10, bookingDeadline: new Date('2028-01-01') });
   for (const role of ['superadmin', 'manager'] as const) {
     await m.Admin.create({ name: role, email: `${role}@example.com`, passwordHash: await bcrypt.hash(pw, 4), role });
@@ -201,5 +201,42 @@ describe('ticket passes', () => {
     const history = (await agents.superadmin.agent.get('/api/admin/passes/main-stage/history').expect(200)).body.data;
     expect(history.some((h: any) => h.detail?.price?.to === 4999 && h.by === 'superadmin@example.com')).toBe(true);
     await agents.manager.agent.get('/api/admin/passes/main-stage/history').expect(403);
+  });
+});
+
+describe('stopping paid entry', () => {
+  const tiers = async () => (await request(app).get('/api/passes').expect(200)).body.data.passes.map((p: any) => p.tier);
+  const paidEntry = (paidEntry: boolean) => m.EventSettings.updateOne({ key: 'main' }, { paidEntry });
+  const idOf = async (tier: string) => String((await m.Ticket.findOne({ tier }))._id);
+  // Earlier tests leave the pass closed or on offer.
+  beforeAll(() => m.Ticket.updateMany({ tier: { $in: ['free', 'main-stage'] } }, { status: 'open', opensAt: null, offer: { type: 'none' }, available: 5, bookingDeadline: new Date('2028-01-01') }));
+  it('is stopped by default, whatever the earlier setting said', async () => {
+    await m.EventSettings.collection.updateOne({ key: 'main' }, { $unset: { paidEntry: 1 }, $set: { paidRegistrationEnabled: true } });
+    expect(await tiers()).not.toContain('main-stage');
+    expect((await request(app).get('/api/passes')).body.data.paymentsOpen).toBe(false);
+  });
+  it('hides and refuses paid passes, takes no seat, and leaves free entry open', async () => {
+    const before = (await m.Ticket.findOne({ tier: 'main-stage' })).available;
+    await book('stopped-paid@example.com', await idOf('main-stage')).expect(503);
+    expect(await m.Registration.exists({ email: 'stopped-paid@example.com' })).toBeNull();
+    expect((await m.Ticket.findOne({ tier: 'main-stage' })).available).toBe(before);
+    const free = (await book('stopped-free@example.com', await idOf('free')).expect(201)).body.data;
+    expect(free.registrationStatus).toBe('approved');
+    await request(app).post('/api/passes/upgrade').set(who(free)).send({ tier: 'main-stage' }).expect(503);
+  });
+  it('starts no new payment, but still confirms one that was already under way', async () => {
+    await paidEntry(true);
+    expect(await tiers()).toContain('main-stage');
+    const reg = (await book('stopped-midway@example.com', await idOf('main-stage')).expect(201)).body.data;
+    const { fields } = (await request(app).post(`/api/payments/payu/start/${reg.registrationId}`).set('X-Access-Token', reg.accessToken).expect(200)).body.data;
+    await paidEntry(false);
+    await request(app).post(`/api/payments/payu/start/${reg.registrationId}`).set('X-Access-Token', reg.accessToken).expect(503);
+    const b: Record<string, string> = { ...fields, status: 'success', mihpayid: '77', mode: 'UPI' };
+    b.hash = crypto.createHash('sha512').update(['testsalt', b.status, '', '', '', '', '', b.udf5 ?? '', b.udf4 ?? '', b.udf3 ?? '', b.udf2 ?? '', b.udf1, b.email, b.firstname, b.productinfo, b.amount, b.txnid, 'testkey'].join('|')).digest('hex');
+    await request(app).post('/api/payments/payu/return').type('form').send(b).expect(303);
+    const done = await m.Registration.findOne({ registrationId: reg.registrationId });
+    expect([done.registrationStatus, done.payment.status]).toEqual(['approved', 'paid']);
+    // Someone who has already paid keeps the access they bought.
+    expect((await open('networking', who(reg))).allowed).toBe(true);
   });
 });

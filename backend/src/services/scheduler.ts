@@ -1,5 +1,6 @@
 import { EventSettings, Registration, getEvent } from '../models';
 import { notifyEvent, queueMail } from './email';
+import { currentState } from './eventMode';
 
 /** Emails every confirmed participant who has not declined event updates. Returns the number queued. */
 export async function broadcast(type: 'event_reminder' | 'joining_instructions') {
@@ -25,6 +26,7 @@ export async function sendDueReminder(now = new Date()) {
 export function startScheduler() {
   const tick = () => {
     sendDueReminder().catch((e) => console.error('Reminder failed', e));
+    currentState().catch((e) => console.error('Scheduled Event Mode change failed', e));
   };
   tick();
   return setInterval(tick, 60_000);

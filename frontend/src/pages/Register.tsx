@@ -4,7 +4,8 @@ import Confirmation from '../components/Confirmation';
 import { consentPayload } from '../components/Legal';
 import RegistrationCard, { SubmitPayload } from '../components/registration/RegistrationCard';
 import type { RegistrationFormConfig } from '../components/registration/types';
-import { Alert, Async } from '../components/ui';
+import PassBadge from '../components/PassBadge';
+import { Alert, Async, Fancy } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useFetch } from '../hooks/useFetch';
 import { errorMessage, post, saveBooking } from '../services/api';
@@ -74,7 +75,7 @@ export default function Register() {
   if (event && !event.published) {
     return (
       <div className="container-x max-w-2xl py-20 text-center">
-        <h1 className="h-section">Registration opens soon</h1>
+        <h1 className="h-section"><Fancy text="Registration opens soon" /></h1>
         <p className="mt-4 text-soft">Please check back shortly.</p>
         <Link to="/" className="btn-ghost mt-6">Back to home</Link>
       </div>
@@ -105,7 +106,7 @@ export default function Register() {
   if (booking) {
     return (
       <div className="container-x max-w-md py-10 sm:py-14">
-        <div className="rounded-3xl border border-line/70 bg-slate2 p-5 shadow-[var(--shadow-lift)] sm:p-7">
+        <div className="glass p-5 sm:p-8">
           <Confirmation booking={booking} />
           <div className="mt-6 flex flex-col gap-3">
             <Link className="btn-primary" to={`/booking/${booking.registrationId}`}>View my booking</Link>
@@ -118,8 +119,9 @@ export default function Register() {
 
   if (mine) {
     return (
-      <div className="container-x max-w-3xl py-10 sm:py-14">
-        <h1 className="h-section mb-6">Your summit pass</h1>
+      <div className="container-x max-w-5xl py-12 sm:py-20">
+        <p className="eyebrow">Registration</p>
+        <h1 className="h-section mb-6"><Fancy text="Your summit pass" /></h1>
         <p className="mb-5 text-soft">You are registered with <strong className="text-ice">{mine.ticket}</strong>. <Link to={`/booking/${mine.registrationId}`} className="text-neon underline">View my booking</Link></p>
         {error && <div className="mb-4"><Alert>{error}</Alert></div>}
         <Async loading={tickets.loading} error={tickets.error} retry={tickets.reload} empty={!onSale.length} emptyText="No passes are on sale right now.">
@@ -132,8 +134,9 @@ export default function Register() {
   }
 
   return (
-    <div className="aurora">
-      <div className="container-x py-8 sm:py-12">
+    <div className="container-x badge-side py-8 lg:py-0">
+      <PassBadge name={ticket?.name} />
+      <div className="w-full lg:py-12">
         <Async loading={(tickets.loading && !tickets.data) || (form.loading && !form.data)} error={tickets.error || form.error} retry={() => { tickets.reload(); form.reload(); }} empty={Boolean(tickets.data) && !onSale.length} emptyText="No passes are on sale right now.">
           {form.data && (
             <RegistrationCard config={form.data} passes={onSale} paymentsOpen={paymentsOpen} ticketId={ticket?._id ?? ''} onTicket={(id) => { setTicketId(id); setError(''); }}

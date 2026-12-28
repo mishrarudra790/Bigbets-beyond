@@ -1,14 +1,15 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
-import { Alert, Field } from '../components/ui';
+import { Alert, Fancy, Field } from '../components/ui';
 import { errorMessage, post } from '../services/api';
 
 const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <div className="aurora">
-    <div className="container-x max-w-md py-12 sm:py-20">
-      <h1 className="h-section mb-6 text-center">{title}</h1>
-      <div className="rounded-3xl border border-line/70 bg-slate2 p-5 shadow-[var(--shadow-lift)] sm:p-7">{children}</div>
+    <div className="container-x max-w-xl py-14 sm:py-24">
+      <p className="eyebrow">Your account</p>
+      <h1 className="h-section mb-8"><Fancy text={title} /></h1>
+      <div className="glass p-5 sm:p-8">{children}</div>
     </div>
   </div>
 );

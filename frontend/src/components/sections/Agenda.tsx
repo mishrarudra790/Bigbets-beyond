@@ -1,13 +1,15 @@
 import { useEffect } from 'react';
 import { useFetch } from '../../hooks/useFetch';
+import { useEvent } from '../../context/EventContext';
 import type { Session } from '../../types';
-import { shortDay, time, useZone, zoneName } from '../../utils/format';
+import { day, shortDay, time, useZone, zoneName } from '../../utils/format';
 import TimeZoneSelect from '../TimeZoneSelect';
 import { AdSlot } from '../ads/AdView';
-import { Async, Reveal, SectionHead } from '../ui';
+import { Async, SectionHead } from '../ui';
 
 export default function Agenda() {
   const { data, loading, error, reload, refresh } = useFetch<Session[]>('/agenda');
+  const { event } = useEvent();
   const zone = useZone();
   useEffect(() => {
     const id = window.setInterval(() => { if (document.visibilityState !== 'hidden') refresh(); }, 60_000);
@@ -17,27 +19,29 @@ export default function Agenda() {
   return (
     <section id="agenda" className="section">
       <div className="container-x">
-        <SectionHead eyebrow="Agenda" title="The day at a glance" />
-        <TimeZoneSelect className="mb-6" />
+        <SectionHead eyebrow={event ? day(event.startTime, zone) : 'Agenda'} title="The day at a glance" />
+        <div className="glass mb-8 flex flex-wrap items-center justify-between gap-x-10 gap-y-5 p-6 sm:p-8">
+          <div>
+            <p className="mb-2 text-xs uppercase tracking-[0.18em] text-neon">Event window</p>
+            <p className="row-title">{event ? `${shortDay(event.startTime, zone)}, ${time(event.startTime, zone)} – ${time(event.endTime, zone)} ${zoneName(event.startTime, zone)}` : 'To be announced'}</p>
+          </div>
+          <TimeZoneSelect />
+        </div>
         <AdSlot placement="agenda" className="mb-8" />
         <Async loading={loading} error={error} retry={reload} empty={!data?.length} emptyText="The agenda will be published soon.">
-          <ol className="relative border-l border-neon/30 pl-5 sm:pl-8">
+          <ol className="rows">
             {data?.map((s) => (
-              <li key={s._id} className="relative mb-5">
-                <span aria-hidden className="absolute -left-[25px] top-7 h-2.5 w-2.5 rounded-full bg-neon sm:-left-[37px]" />
-                <Reveal className="glass grid gap-3 p-5 md:grid-cols-[11rem_1fr]">
-                  <div>
-                    <p className="font-display font-semibold text-neon">{time(s.startTime, zone)} – {time(s.endTime, zone)}</p>
-                    <p className="text-xs text-soft">{shortDay(s.startTime, zone)} · {zoneName(s.startTime, zone)}</p>
-                  </div>
-                  <div>
-                    <p className="mb-1 text-xs uppercase tracking-widest text-soft">{s.category}</p>
-                    <h3 className="text-lg font-semibold">{s.title}</h3>
-                    {s.speakerId && <p className="text-sm text-soft">{s.speakerId.name} · {s.speakerId.designation}, {s.speakerId.organization}</p>}
-                    {s.description && <p className="mt-2 text-sm text-soft">{s.description}</p>}
-                    <p className="mt-2 text-xs text-neon/90">{s.roomId ? s.roomId.name : 'Main stage'}</p>
-                  </div>
-                </Reveal>
+              <li key={s._id} className="grid gap-2 border-b border-[#b8d6ff30] py-7 md:grid-cols-[28%_1fr] md:gap-8">
+                <div>
+                  <p className="row-title text-neon">{time(s.startTime, zone)} – {time(s.endTime, zone)}</p>
+                  <p className="mt-1 text-sm text-soft">{shortDay(s.startTime, zone)} · {zoneName(s.startTime, zone)}</p>
+                </div>
+                <div>
+                  <h3 className="row-title">{s.title}</h3>
+                  {s.speakerId && <p className="mt-1.5 text-ice">{s.speakerId.name} · <span className="text-soft">{s.speakerId.designation}, {s.speakerId.organization}</span></p>}
+                  {s.description && <p className="mt-2 max-w-3xl text-soft">{s.description}</p>}
+                  <p className="mt-3 text-sm text-neon">{[s.category, s.roomId ? s.roomId.name : 'Main stage'].filter(Boolean).join(' · ')}</p>
+                </div>
               </li>
             ))}
           </ol>

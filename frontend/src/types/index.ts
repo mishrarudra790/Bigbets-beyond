@@ -7,7 +7,7 @@ export interface Partner {
 }
 export interface EventDetails {
   name: string; tagline: string; startTime: string; endTime: string; timeZone?: string; serverTime?: string; organizers: string; about: string;
-  contactEmail: string; published: boolean; partners?: Partner[];
+  contactEmail: string; published: boolean; partners?: Partner[]; partnersHidden?: boolean;
 }
 export interface SessionRef { _id: string; title: string; description?: string; startTime: string; endTime: string; category?: string }
 export interface Speaker {

@@ -209,3 +209,27 @@ describe('homepage settings', () => {
     expect(p.sections).toHaveLength(13);
   });
 });
+
+describe('3D venue switch', () => {
+  const shown = async () => (await request(app).get('/api/homepage').expect(200)).body.data.venue3d;
+  it('is on until the Super Admin closes it, and leaves the rest of the homepage alone', async () => {
+    expect(await shown()).toBe(true);
+    const before = (await request(app).get('/api/homepage')).body.data;
+    const off = (await owner('put', '/api/admin/venue', { enabled: false }).expect(200)).body.data;
+    expect(off.enabled).toBe(false);
+    expect(off.changedAt).toBeTruthy();
+    expect((await request(app).get('/api/homepage')).body.data).toEqual({ ...before, venue3d: false });
+    // Saving the homepage wording does not switch it back on.
+    await owner('put', '/api/admin/homepage?publish=true', { hero: before.hero, sections: before.sections }).expect(200);
+    expect(await shown()).toBe(false);
+    await owner('put', '/api/admin/venue', { enabled: true }).expect(200);
+    expect(await shown()).toBe(true);
+  });
+  it('can be used by the Super Admin only', async () => {
+    await request(app).get('/api/admin/venue').expect(401);
+    await manager('get', '/api/admin/venue').expect(403);
+    await manager('put', '/api/admin/venue', { enabled: false }).expect(403);
+    await owner('put', '/api/admin/venue', { enabled: 'no' }).expect(422);
+    expect(await shown()).toBe(true);
+  });
+});

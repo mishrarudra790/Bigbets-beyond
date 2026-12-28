@@ -19,7 +19,7 @@ export type EmailType =
   | 'experience_invite'
   | 'pass_invite'
   | 'registration_received' | 'registration_approved' | 'registration_rejected'
-  | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'email_verification' | 'access_link' | 'contact' | 'guest_room_invitation';
+  | 'booking_confirmation' | 'room_assignment' | 'event_reminder' | 'joining_instructions' | 'password_reset' | 'email_verification' | 'access_link' | 'contact' | 'guest_room_invitation' | 'temp_event';
 
 interface Body {
   title: string;
@@ -27,20 +27,22 @@ interface Body {
   rows?: [string, string][];
   button?: { label: string; url: string };
   replyTo?: string;
+  brand?: string; // another event's name in place of the summit's
+  organizer?: string;
   attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
-function layout({ title, paragraphs, rows = [], button }: Body) {
+function layout({ title, paragraphs, rows = [], button, brand, organizer }: Body) {
   return `<!doctype html><html><body style="margin:0;background:#12151b;padding:24px;font-family:Segoe UI,Arial,sans-serif">
 <table role="presentation" width="100%" style="max-width:600px;margin:0 auto;background:#20252D;border-radius:12px;color:#fff">
-<tr><td style="padding:24px 28px;border-bottom:3px solid #C18D2D"><div style="font-size:12px;letter-spacing:2px;color:#C18D2D">ABTALKSONAI × ABTECH</div><div style="font-size:20px;font-weight:700">Virtual AI Event Summit 2027</div></td></tr>
+<tr><td style="padding:24px 28px;border-bottom:3px solid #C18D2D"><div style="font-size:12px;letter-spacing:2px;color:#C18D2D">${organizer ? e(organizer.toUpperCase()) : 'ABTALKSONAI × ABTECH'}</div><div style="font-size:20px;font-weight:700">${e(brand ?? 'Virtual AI Event Summit 2027')}</div></td></tr>
 <tr><td style="padding:28px">
 <h1 style="font-size:22px;margin:0 0 16px">${e(title)}</h1>
 ${paragraphs.map((p) => `<p style="color:#D6D6D6;line-height:1.6">${e(p)}</p>`).join('')}
 ${rows.length ? `<table width="100%" style="margin:16px 0;border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="padding:8px 0;color:#9aa0aa;border-bottom:1px solid #333a45">${e(k)}</td><td style="padding:8px 0;text-align:right;border-bottom:1px solid #333a45">${e(v)}</td></tr>`).join('')}</table>` : ''}
 ${button ? `<p style="margin:24px 0"><a href="${e(button.url)}" style="background:#C18D2D;color:#12151b;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:700">${e(button.label)}</a></p>` : ''}
 </td></tr>
-<tr><td style="padding:16px 28px;color:#7d838d;font-size:12px">Global Virtual Event · Organized by ABTalksOnAI × ABTech</td></tr>
+<tr><td style="padding:16px 28px;color:#7d838d;font-size:12px">${brand ? `Organized by ${e(organizer || 'ABTalksOnAI')}` : 'Global Virtual Event · Organized by ABTalksOnAI × ABTech'}</td></tr>
 </table></body></html>`;
 }
 

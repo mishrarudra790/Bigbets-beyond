@@ -9,6 +9,7 @@ import { getSecurity, logSecurity, tokenValid } from './security';
 import { isConfirmed } from './booking';
 import { needsAcceptance } from './legal';
 import { passAllows } from './passes';
+import { summitShows } from './eventMode';
 
 const base = { image: '', status: 'auto', opensAt: null as Date | null, closesAt: null as Date | null, visible: true };
 
@@ -121,7 +122,8 @@ async function resolveBase(key: ExperienceKey, req: Request): Promise<Access> {
   const identity = account ?? invited ?? (section.access === 'public' ? visitor(req) : null);
   const result = (reason: Access['reason']): Access => ({ section, reason, allowed: reason === 'ok', identity: reason === 'ok' ? identity : null, reg: account ? reg : null });
 
-  if (!section.visible) return result('hidden');
+  // Hidden by Event Mode. The awards have no switch of their own and follow the summit.
+  if (!section.visible || !(await (key === 'awards' ? summitShows(req) : summitShows(req, key)))) return result('hidden');
   const state = sectionState(section);
   if (state !== 'live') return result(state);
   if (invite || section.access === 'public') return result('ok');

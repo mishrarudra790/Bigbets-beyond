@@ -2,6 +2,7 @@ import ExcelJS from 'exceljs';
 import { Ad, AdStat, AdViewer, AdSettings, AuditLog, AD_PLACEMENTS, AdPlacement, Sponsor, Upload } from '../models';
 import { audit } from '../middleware';
 import { BLANK_PLACEMENTS, PLACEMENTS, adAnalytics, adState, dayOf, placementSettings, readRange } from '../services/ads';
+import { fullVisibility, siteFor } from '../services/eventMode';
 import { buildPdf } from '../services/pdf';
 import { AppError, handler, notFound, ok } from '../utils';
 
@@ -21,7 +22,10 @@ function ownerOf(a: any, sponsor?: any) {
 }
 
 /** Every advertisement showing right now, grouped by placement: saved, not paused and inside its dates. */
-export const publicAds = handler(async (_req, res) => {
+export const publicAds = handler(async (req, res) => {
+  // Event Mode: the summit's switch, or the temporary event's own.
+  const site = await siteFor(req);
+  if (!(site.mode === 'summit' ? site.visibility.ads : site.event && fullVisibility(site.event.visibility).ads)) return ok(res, { placements: {}, blank: [] });
   const now = new Date();
   const [settings, ads, sponsors] = await Promise.all([
     placementSettings(),

@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react';
 import PassTickets from './PassTickets';
 import TicketDesignAdmin from './TicketDesign';
 import ExperienceAdmin from './Experience';
@@ -13,6 +14,9 @@ import PartnersAdmin from './Partners';
 import LobbyAdmin from './Lobby';
 import MainStageAdmin from './MainStage';
 import HomepageAdmin from './Homepage';
+import VenueAdmin from './Venue';
+import EventModeAdmin from './EventMode';
+import { TempEventEditor, TempEventRegistrations } from './TempEvents';
 import AdsHub from './AdsHub';
 import SecurityAdmin from './Security';
 import RegistrationFormAdmin from './RegistrationForm';
@@ -21,6 +25,11 @@ import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
 
 export default function AdminApp() {
+  // The admin area keeps its light theme; the public site is dark.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = 'admin';
+    return () => { delete document.documentElement.dataset.theme; };
+  }, []);
   return (
     <AuthProvider>
       <Routes>
@@ -35,6 +44,10 @@ export default function AdminApp() {
           {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}
           <Route path="main-stage" element={<MainStageAdmin />} />
           <Route path="homepage" element={<HomepageAdmin />} />
+          <Route path="3d-design" element={<VenueAdmin />} />
+          <Route path="event-mode" element={<EventModeAdmin />} />
+          <Route path="event-mode/events/:id" element={<TempEventEditor />} />
+          <Route path="event-mode/events/:id/registrations" element={<TempEventRegistrations />} />
           <Route path="registration-form" element={<RegistrationFormAdmin />} />
           <Route path="ads" element={<AdsHub />} />
           {/* Older addresses open the matching tab of the same section. */}

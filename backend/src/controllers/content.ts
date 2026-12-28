@@ -2,6 +2,7 @@ import { Registration, VirtualRoom, Room, Session, Speaker, Ticket, Upload, getE
 import { env } from '../config/env';
 import { audit, readAdmin } from '../middleware';
 import { sendMail } from '../services/email';
+import { summitVisible } from '../services/eventMode';
 import { assignRoom } from '../services/booking';
 import { AppError, handler, notFound, ok, transaction } from '../utils';
 import type { Request } from 'express';
@@ -14,12 +15,15 @@ async function visibility(req: Request) {
 }
 
 // ---------- Event ----------
-export const getEventDetails = handler(async (_req, res) => {
+export const getEventDetails = handler(async (req, res) => {
   const e = await getEvent();
+  // With sponsorships hidden, only the organisers named in About are left. Administrators always get the whole list they edit.
+  const partnersHidden = !(await summitVisible(req, 'sponsorships'));
   ok(res, {
     name: e.name, tagline: e.tagline, startTime: e.startTime, endTime: e.endTime, timeZone: e.timeZone, organizers: e.organizers,
     serverTime: new Date(), // countdowns follow this, not the visitor's own clock
-    about: e.about, contactEmail: e.contactEmail, published: e.published, partners: e.partners,
+    about: e.about, contactEmail: e.contactEmail, published: e.published,
+    partners: partnersHidden ? e.partners.filter((p) => /organi[sz]er/i.test(p.category ?? '')) : e.partners, ...(partnersHidden ? { partnersHidden } : {}),
   });
 });
 

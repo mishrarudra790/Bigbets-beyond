@@ -1,11 +1,13 @@
 import bcrypt from 'bcrypt';
 import type { Request } from 'express';
-import { Registration, Room, Session, SiteConfig, getEvent } from '../models';
+import { Account, Registration, Room, Session, SiteConfig, TempRegistration, getEvent } from '../models';
 import { audit, readAdmin } from '../middleware';
 import { createRegistration, isConfirmed, setRegistrationStatus } from '../services/booking';
 import { FIELD_LABELS, applyFormRules, formView, publicForm, publishedForm } from '../services/registrationForm';
 import { profileSchema, registrationFormSchema } from '../validators';
 import { BCRYPT_ROUNDS } from './auth';
+import { livePass } from './tempEvents';
+import { NO_ACCOUNT_HASH, checkPassword, requireSamePassword } from '../services/account';
 import { sendMail } from '../services/email';
 import { assertConsent, needsAcceptance, requestMeta } from '../services/legal';
 import { AppError, bookingUrl, clientUrls, escapeRegex, handler, notFound, ok, randomToken, sha256 } from '../utils';
@@ -73,6 +75,8 @@ export const register = handler(async (req, res) => {
     await logSecurity('duplicate_registration', { req, reg: existing, email: body.email });
     throw new AppError(409, ALREADY_REGISTERED, 'ALREADY_REGISTERED');
   }
+  // Someone who signed up for a temporary event already has a password; the booking uses the same one.
+  if (await Account.exists({ email: body.email, passwordHash: { $ne: '' } })) await requireSamePassword(req, body.email, body.password);
   const reg = await createRegistration(body, requestMeta(req));
   if ((await getSecurity()).requireEmailVerification) await sendVerification(reg);
   ok(res, { ...(await publicView(reg.registrationId)), accessToken: sessionToken(reg) }, 201);
@@ -91,31 +95,11 @@ export const getRegistration = handler(async (req, res) => {
   ok(res, await publicView(id));
 });
 
-// Compared against when there is no account, so timing does not reveal which emails are registered.
-const NO_ACCOUNT_HASH = bcrypt.hashSync('no-such-participant', BCRYPT_ROUNDS);
-
-const LOCK_AFTER = 5;
-
-/** Checks the password, slowing down guessing: five wrong tries lock the account for 15 minutes, then longer. */
+/** One login for the summit and for temporary events: the booking if there is one, and the registration for the live event. */
 export const participantLogin = handler(async (req, res) => {
-  const reg = await Registration.findOne({ email: req.body.email }).sort({ active: -1, createdAt: -1 }).select('+passwordHash +failedLogins +lockedUntil');
-  if (reg?.lockedUntil && reg.lockedUntil > new Date()) {
-    const mins = Math.ceil((reg.lockedUntil.getTime() - Date.now()) / 60000);
-    throw new AppError(429, `Too many incorrect attempts. Try again in ${mins} minute${mins > 1 ? 's' : ''}, or reset your password.`, 'ACCOUNT_LOCKED');
-  }
-  const valid = await bcrypt.compare(req.body.password, reg?.passwordHash ?? NO_ACCOUNT_HASH);
-  if (!reg || !valid) {
-    await logSecurity('login_failed', { req, reg, email: req.body.email });
-    if (reg) {
-      const failed = (reg.failedLogins ?? 0) + 1;
-      const lock = failed % LOCK_AFTER === 0 ? new Date(Date.now() + Math.min(24 * 60, 15 * 2 ** (failed / LOCK_AFTER - 1)) * 60_000) : null;
-      await Registration.updateOne({ _id: reg._id }, { $set: { failedLogins: failed, ...(lock ? { lockedUntil: lock } : {}) } });
-      if (lock) await logSecurity('login_locked', { req, reg, email: req.body.email, detail: { failed } });
-    }
-    throw new AppError(401, 'Incorrect email or password', 'INVALID_CREDENTIALS');
-  }
-  await Registration.updateOne({ _id: reg._id }, { $set: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(), lastLoginIp: req.ip ?? '' } });
-  ok(res, { registrationId: reg.registrationId, accessToken: sessionToken(reg) });
+  const { reg } = await checkPassword(req, req.body.email, req.body.password);
+  const eventPass = await livePass(req, req.body.email);
+  ok(res, { ...(reg ? { registrationId: reg.registrationId, accessToken: sessionToken(reg) } : {}), ...(eventPass ? { eventPass } : {}) });
 });
 
 const GENERIC_RESET = 'If an account exists for that email, we have sent a password reset link.';
@@ -131,6 +115,14 @@ export const forgotPassword = handler(async (req, res) => {
       paragraphs: [`Hello ${reg.fullName},`, 'Use the button below to choose a new password. The link works once and expires in one hour. If you did not ask for this, you can ignore this email.'],
       button: { label: 'Choose a new password', url: `${clientUrls[0]}/reset-password#token=${token}` },
     });
+  } else if ((await Account.exists({ email: req.body.email })) || (await TempRegistration.exists({ email: req.body.email }))) {
+    const token = randomToken(32);
+    await Account.updateOne({ email: req.body.email }, { $set: { resetHash: sha256(token), resetExpires: new Date(Date.now() + 3600_000) } }, { upsert: true });
+    await sendMail(req.body.email, 'password_reset', 'Reset your BEYOND password', {
+      title: 'Reset your password',
+      paragraphs: ['Use the button below to choose a new password. The link works once and expires in one hour. If you did not ask for this, you can ignore this email.'],
+      button: { label: 'Choose a new password', url: `${clientUrls[0]}/reset-password#token=${token}` },
+    });
   }
   ok(res, { message: GENERIC_RESET });
 });
@@ -142,7 +134,19 @@ export const resetPassword = handler(async (req, res) => {
     { $set: { passwordHash: await bcrypt.hash(req.body.password, BCRYPT_ROUNDS), failedLogins: 0, lockedUntil: null }, $unset: { resetHash: 1, resetExpires: 1 }, $inc: { tokenEpoch: 1 } },
     { new: true },
   );
-  if (!reg) throw new AppError(400, 'This reset link is not valid or has expired. Please ask for a new one.', 'INVALID_RESET');
+  if (!reg) {
+    const passwordHash = await bcrypt.hash(req.body.password, BCRYPT_ROUNDS);
+    const account = await Account.findOneAndUpdate(
+      { resetHash: sha256(req.body.token), resetExpires: { $gt: new Date() } },
+      { $set: { passwordHash, failedLogins: 0, lockedUntil: null }, $unset: { resetHash: 1, resetExpires: 1 } },
+      { new: true },
+    );
+    if (!account) throw new AppError(400, 'This reset link is not valid or has expired. Please ask for a new one.', 'INVALID_RESET');
+    // A booking made since the link was sent takes the new password too.
+    await Registration.updateMany({ email: account.email }, { $set: { passwordHash }, $inc: { tokenEpoch: 1 } });
+    await logSecurity('password_reset', { req, email: account.email });
+    return ok(res, { reset: true });
+  }
   await endAll(reg, 'password-reset');
   await logSecurity('password_reset', { req, reg, email: reg.email });
   ok(res, { reset: true });

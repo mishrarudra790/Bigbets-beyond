@@ -1,5 +1,6 @@
 import type { Request } from 'express';
 import { MainStage, Speaker, getEvent } from '../models';
+import { summitVisible } from '../services/eventMode';
 import { audit } from '../middleware';
 import { resolveAccess } from '../services/access';
 import { AppError, handler, notFound, ok } from '../utils';
@@ -54,12 +55,12 @@ export function galleryBlock(g: GuestDoc, mode: StageSettings['publishMode']): '
 const publicGuest = (g: any) => ({ _id: g._id, name: g.name, designation: g.designation, organization: g.organization, image: g.image, featured: Boolean(g.stage?.featured) });
 
 /** The public Main Stage: settings and the guest gallery. The destination link is never part of this answer. */
-export const getMainStage = handler(async (_req, res) => {
+export const getMainStage = handler(async (req, res) => {
   const [settings, event] = await Promise.all([publishedStage(), getEvent()]);
   if (!settings.enabled) return ok(res, { enabled: false });
   const { url: _url, publishMode, ...shown } = settings;
   // Like the guest list elsewhere on the site, nobody is shown before the event is published.
-  const guests = event.published ? await Speaker.find().select(GUEST_FIELDS).sort(ORDER).lean() : [];
+  const guests = event.published && (await summitVisible(req, 'speakers')) ? await Speaker.find().select(GUEST_FIELDS).sort(ORDER).lean() : [];
   res.set('Cache-Control', 'no-store');
   ok(res, { ...shown, guests: guests.filter((g) => !galleryBlock(g, publishMode)).map(publicGuest) });
 });

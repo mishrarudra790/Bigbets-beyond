@@ -5,3 +5,6 @@ dist/
 .mongo-data/
 *.log
 .claude/
+
+# Database copies hold personal data.
+backups/

@@ -8,8 +8,10 @@ import EntryPass from '../components/ticket/EntryPass';
 import Confirmation from '../components/Confirmation';
 import BookingSuccess from '../components/ticket/BookingSuccess';
 import ConsentManager from '../components/ConsentManager';
-import { Alert, Spinner } from '../components/ui';
+import PassBadge from '../components/PassBadge';
+import { Alert, ArrowOut, Fancy, Spinner } from '../components/ui';
 import { payNow, rupees } from '../services/payments';
+import { useFetch } from '../hooks/useFetch';
 import { errorMessage, forgetBooking, get, saveBooking, savedBookings, tokenHeader } from '../services/api';
 import type { Booking } from '../types';
 import { timeRange, useZone } from '../utils/format';
@@ -32,6 +34,7 @@ export default function BookingPage() {
   const [joinError, setJoinError] = useState('');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
+  const sales = useFetch<{ paymentsOpen: boolean }>('/passes');
   const [returned] = useState(() => new URLSearchParams(window.location.search).get('payment'));
 
   // Keep the key out of the address bar and history once it has been read.
@@ -75,30 +78,41 @@ export default function BookingPage() {
   const ticket = Boolean(booking?.confirmed && booking.registrationStatus === 'approved');
   const canJoin = Boolean(booking?.confirmed && !booking.consent.needsAcceptance);
 
+  if (!token || error) {
+    return (
+      <div className="container-x badge-side py-8 lg:py-0">
+        <PassBadge />
+        <div className="w-full max-w-xl space-y-5 lg:py-14">
+          <p className="eyebrow">Your account</p>
+          <h1 className="h-section"><Fancy text="My booking" /></h1>
+          <Alert>{error || 'Please log in to see your booking.'}</Alert>
+          <Link className="btn-white w-full" to="/login">Log in<ArrowOut /></Link>
+          <AccessLinkForm />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`container-x py-12 ${ticket ? 'max-w-5xl' : 'max-w-2xl'}`}>
+    <div className={`container-x py-12 sm:py-16 ${ticket ? 'max-w-5xl' : 'max-w-2xl'}`}>
       <p className="eyebrow">My booking</p>
       <div className={ticket ? '' : 'glass p-5 sm:p-8'}>
-        {!token || error ? (
-          <div className="space-y-4">
-            <Alert>{error || 'Please log in to see your booking.'}</Alert>
-            <Link className="btn-primary w-full" to="/login">Log in</Link>
-            <AccessLinkForm />
-          </div>
-        ) : !booking ? (
+        {!booking ? (
           <Spinner />
         ) : (
           <div className="space-y-6">
             {returned === 'success' && !booking.confirmed && <Alert tone="info">Thank you. Your payment is being confirmed; press Refresh status in a moment.</Alert>}
             {returned === 'failed' && booking.payment?.status !== 'paid' && <Alert>The payment was not completed. You have not been charged for this attempt; you can try again below.</Alert>}
-            {booking.payment && booking.payment.status !== 'paid' && booking.registrationStatus === 'pending' && (
+            {booking.payment && booking.payment.status !== 'paid' && booking.registrationStatus === 'pending' && (sales.data && !sales.data.paymentsOpen ? (
+              <Alert tone="info">Paid entry is closed at the moment, so this booking cannot be paid for. Please contact the organisers if you need help.</Alert>
+            ) : (
               <div className="rounded-xl border border-neon/40 bg-neon/5 p-4">
                 <p className="font-semibold">Complete your payment to confirm your seat</p>
                 <p className="mt-1 text-sm text-soft">Amount due: {rupees(booking.payment.amount)}. You will pay on PayU's secure page by UPI, QR code, credit/debit card or net banking.</p>
                 {payError && <div className="mt-3"><Alert>{payError}</Alert></div>}
                 <button className="btn-primary mt-4 w-full sm:w-auto" disabled={paying} onClick={pay}>{paying ? 'Opening PayU…' : `Pay ${rupees(booking.payment.amount)}`}</button>
               </div>
-            )}
+            ))}
             {booking.passTier && <div className={ticket ? 'mx-auto max-w-2xl' : ''}><PassBand tier={booking.passTier as Tier} name={booking.ticket} /></div>}
             {ticket ? <BookingSuccess booking={booking} token={token} canJoin={canJoin} joined={Boolean(join)} onJoin={joinRoom} /> : <Confirmation booking={booking} />}
             <AdSlot placement="booking" className={ticket ? 'mx-auto max-w-2xl' : ''} />

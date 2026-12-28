@@ -159,7 +159,7 @@ function PaidRegistration({ enabled, onChanged }: { enabled: boolean; onChanged:
   return (
     <div className="glass max-w-2xl space-y-4 p-5">
       <p className="font-semibold">Paid registration is <span className="text-neon">{enabled ? 'on' : 'off'}</span></p>
-      <Alert tone="info">When this is on, any ticket with a price above 0 is paid through PayU's checkout and the seat is confirmed only after PayU reports success. Free tickets stay free. Before turning it on: publish your refund policy with payment terms (Policies tab, Cancellation & Refund), set ticket prices, and make sure the PayU key and salt are set on the server.</Alert>
+      <Alert tone="info">While this is off, paid entry is stopped: paid passes are hidden from the website and nobody can pay or upgrade. Free entry stays open, and people who have already paid keep their passes. When this is on, any ticket with a price above 0 is paid through PayU's checkout and the seat is confirmed only after PayU reports success. Free tickets stay free. Before turning it on: publish your refund policy with payment terms (Policies tab, Cancellation & Refund), set ticket prices, and make sure the PayU key and salt are set on the server.</Alert>
       {!enabled && (
         <label className="flex gap-3 text-sm">
           <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#2057A6]" checked={approved} onChange={(e) => setApproved(e.target.checked)} />

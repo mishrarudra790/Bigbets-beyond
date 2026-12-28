@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useParticipant } from '../context/ParticipantContext';
+import { useFetch } from '../hooks/useFetch';
 import { accessHeaders, errorMessage, post, savedBookings } from '../services/api';
 import PasswordInput from './PasswordInput';
 import { day, time, useZone, zoneName } from '../utils/format';
@@ -106,6 +107,13 @@ function VerifyNotice() {
   );
 }
 
+/** Upgrades are offered only while paid entry is open. */
+function UpgradeNotice({ title }: { title: string }) {
+  const { data } = useFetch<{ paymentsOpen: boolean }>('/passes');
+  if (!data?.paymentsOpen) return <p className="text-soft">Your current pass does not include {title}.{data && ' Upgrades are closed at the moment.'}</p>;
+  return <><p className="text-soft">Your current pass does not include {title}. See the passes you can upgrade to.</p><Link to="/register" className="btn-primary mt-5 w-full">Upgrade Your Pass</Link></>;
+}
+
 /** Why the visitor cannot enter, with the way forward. */
 export function AccessNotice({ decision: d, sectionKey, onRetry }: { decision: Decision; sectionKey: string; onRetry?: () => void }) {
   useZone();
@@ -127,7 +135,7 @@ export function AccessNotice({ decision: d, sectionKey, onRetry }: { decision: D
     return <><p className="text-soft">Please accept the current Terms &amp; Conditions and Privacy Policy on your booking page, then try again.</p>{booking && <Link to={booking} className="btn-primary mt-5 w-full">Open my booking</Link>}</>;
   }
   if (d.reason === 'upgrade') {
-    return <><p className="text-soft">Your current pass does not include {d.title}. See the passes you can upgrade to.</p><Link to="/register" className="btn-primary mt-5 w-full">Upgrade Your Pass</Link></>;
+    return <UpgradeNotice title={d.title} />;
   }
   if (d.reason === 'invite') {
     return <><p className="text-soft">{d.title} is open to personally invited guests. If you were invited, open the link in your invitation, or sign in with the invited account.</p><Link to={signIn} className="btn-ghost mt-5 w-full">Sign In</Link></>;

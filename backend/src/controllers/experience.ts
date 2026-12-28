@@ -2,6 +2,7 @@ import { EXPERIENCE_KEYS, ExperienceInvite, ExperienceKey, ExperienceSection, Re
 import { audit } from '../middleware';
 import { allSections, getSection, resolveAccess, sectionState, visitorPass } from '../services/access';
 import { sendMail } from '../services/email';
+import { siteFor } from '../services/eventMode';
 import { AppError, clientUrls, handler, notFound, ok, randomToken } from '../utils';
 
 const keyOf = (value: string) => {
@@ -10,9 +11,9 @@ const keyOf = (value: string) => {
 };
 
 /** The homepage cards. Destination links are deliberately not part of this answer. */
-export const listCards = handler(async (_req, res) => {
-  const event = await getEvent();
-  const sections = event.published ? await allSections() : [];
+export const listCards = handler(async (req, res) => {
+  const [event, site] = await Promise.all([getEvent(), siteFor(req)]);
+  const sections = event.published && site.mode === 'summit' ? (await allSections()).filter((s) => s.key === 'awards' || site.visibility[s.key]) : [];
   ok(res, sections.filter((s) => s.visible).map(({ url: _url, visible: _visible, status: _status, ...s }) => ({ ...s, state: sectionState({ ...s, status: _status, url: '', visible: true }) })));
 });
 

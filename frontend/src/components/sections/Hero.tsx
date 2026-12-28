@@ -1,12 +1,14 @@
 import { motion } from 'framer-motion';
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useEvent } from '../../context/EventContext';
+import { useShows } from '../../context/SiteContext';
 import { day, localZone, now, timeRange, useZone } from '../../utils/format';
 import TimeZoneSelect from '../TimeZoneSelect';
 import Globe from '../Globe';
 
-function Countdown({ to, end, label }: { to: string; end: string; label: string }) {
+/** `live` and `over` replace the summit's own words for another event. */
+export function Countdown({ to, end, label, live, over = 'The summit has concluded' }: { to: string; end: string; label: string; live?: ReactNode; over?: string }) {
   const [current, setCurrent] = useState(now);
   useEffect(() => {
     setCurrent(now());
@@ -15,7 +17,8 @@ function Countdown({ to, end, label }: { to: string; end: string; label: string 
   }, [to]);
   const left = new Date(to).getTime() - current;
   if (left <= 0) {
-    if (current >= new Date(end).getTime()) return <p className="text-center font-display text-xl text-neon">The summit has concluded</p>;
+    if (current >= new Date(end).getTime()) return <p className="text-center font-display text-xl text-neon">{over}</p>;
+    if (live) return <>{live}</>;
     return (
       <div role="status" className="glass mx-auto max-w-3xl px-4 py-8 text-center">
         <p className="font-display text-2xl font-bold uppercase text-gradient sm:text-4xl">Beyond is now live</p>
@@ -32,7 +35,7 @@ function Countdown({ to, end, label }: { to: string; end: string; label: string 
   ] as const;
   // A compact bar: the label, then the four units with thin separators.
   return (
-    <div role="timer" aria-label="Time until the summit" className="mx-auto flex max-w-4xl flex-col items-stretch overflow-hidden rounded-2xl border border-line/80 bg-slate2 shadow-[var(--shadow-soft)] sm:flex-row">
+    <div role="timer" aria-label={live ? 'Time until the event' : 'Time until the summit'} className="mx-auto flex max-w-4xl flex-col items-stretch overflow-hidden rounded-2xl border border-line/80 bg-slate2 shadow-[var(--shadow-soft)] sm:flex-row">
       <p className="flex items-center justify-center bg-ice/[0.04] px-5 py-3 text-center font-display text-xs font-bold uppercase tracking-[0.18em] text-electric sm:w-[38%] sm:justify-start sm:text-left sm:text-[13px]">{label}</p>
       <div className="grid flex-1 grid-cols-4 divide-x divide-line/70 border-t border-line/70 sm:border-l sm:border-t-0">
         {parts.map(([name, value]) => (
@@ -50,7 +53,7 @@ function Countdown({ to, end, label }: { to: string; end: string; label: string 
 const PARTICLES = [[6, 18, 0], [18, 70, 2.5], [31, 8, 4], [44, 88, 1], [62, 12, 3], [78, 80, 5], [90, 30, 1.5], [95, 62, 3.5], [12, 44, 6], [70, 48, 0.5]];
 
 /** Rotating globe with orbit rings and the lotus emblem. */
-function Visual({ animated }: { animated: boolean }) {
+export function Visual({ animated }: { animated: boolean }) {
   if (!animated) {
     return (
       <div aria-hidden className="relative mx-auto aspect-square w-full max-w-[19rem] sm:max-w-[26rem] lg:max-w-[32rem]">
@@ -87,6 +90,7 @@ export interface HeroConfig {
 
 export default function Hero({ config }: { config: HeroConfig }) {
   const { event } = useEvent();
+  const shows = useShows();
   const zone = useZone();
   // The date and time come from the event settings in the admin, never from this file.
   const start = event?.startTime ?? '';
@@ -114,13 +118,13 @@ export default function Hero({ config }: { config: HeroConfig }) {
               </>
             )}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
-              <Link to={config.registerUrl} className="btn-primary sm:px-8">{config.registerText}</Link>
+              {shows('registration') && <Link to={config.registerUrl} className="btn-primary sm:px-8">{config.registerText}</Link>}
               <Link to={config.exploreUrl} className="btn-ghost sm:px-8">{config.exploreText}</Link>
             </div>
           </motion.div>
           <Visual animated={config.animation} />
         </div>
-        {start && <div className="mt-10 lg:mt-12"><Countdown to={start} end={end} label={config.countdownLabel} /></div>}
+        {start && shows('countdown') && <div className="mt-10 lg:mt-12"><Countdown to={start} end={end} label={config.countdownLabel} /></div>}
       </div>
     </section>
   );
