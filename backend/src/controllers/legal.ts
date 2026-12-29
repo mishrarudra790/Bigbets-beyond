@@ -1,6 +1,7 @@
 import type { Request } from 'express';
 import { ConsentRecord, EventSettings, POLICY_TYPES, Policy, PolicyType, Registration, getEvent } from '../models';
 import { audit } from '../middleware';
+import { siteFor } from '../services/eventMode';
 import { assertCurrentVersions, currentPolicy, needsAcceptance, recordConsent, requestMeta } from '../services/legal';
 import { AppError, escapeRegex, handler, notFound, ok, transaction } from '../utils';
 import { verifyParticipant } from '../services/security';
@@ -15,10 +16,19 @@ const view = (p: Awaited<ReturnType<typeof currentPolicy>>, paid: boolean) => ({
   publishedAt: p.createdAt,
 });
 
-export const getLegal = handler(async (_req, res) => {
+// The stored policies are written for the summit. While another event is on the website, they are shown under that event's name.
+const forEvent = (text: string, name: string) => text.replace(/(Virtual )?AI (Event )?Summit 2027/g, () => name).replace(/\bSummit\b/g, 'Event').replace(/\bsummit\b/g, 'event');
+
+export const getLegal = handler(async (req, res) => {
+  const site = await siteFor(req);
+  const name = site.mode === 'event' ? site.event?.name : '';
   const paid = Boolean((await getEvent()).paidEntry);
   const policies = await Promise.all(POLICY_TYPES.map(currentPolicy));
-  ok(res, { paidRegistrationEnabled: paid, policies: Object.fromEntries(policies.map((p) => [p.type, view(p, paid)])) });
+  const shown = (p: (typeof policies)[number]) => {
+    const v = view(p, paid);
+    return name ? { ...v, content: forEvent(v.content ?? '', name), paymentContent: forEvent(v.paymentContent ?? '', name) } : v;
+  };
+  ok(res, { paidRegistrationEnabled: paid, policies: Object.fromEntries(policies.map((p) => [p.type, shown(p)])) });
 });
 
 /** Only the participant may give or change their own consent; admins cannot do it for them. */

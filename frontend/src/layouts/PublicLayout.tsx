@@ -1,16 +1,18 @@
 import { motion } from 'framer-motion';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { AdSlot } from '../components/ads/AdView';
 import { AdsProvider } from '../components/ads/AdsProvider';
 import EventSessionKeeper from '../components/EventSessionKeeper';
 import AccountMenu from '../components/invite/AccountMenu';
 import InviteButton from '../components/invite/InviteButton';
+import ReplyPopup from '../components/ReplyPopup';
 import InviteModal from '../components/invite/InviteModal';
 import { ArrowOut } from '../components/ui';
 import { useEvent } from '../context/EventContext';
 import { useParticipant } from '../context/ParticipantContext';
 import { EventPart, PreviewBar, Site, SiteMeta, useSite } from '../context/SiteContext';
+import { dropEventPass, eventPass, onEventPass } from '../services/api';
 
 const LINKS = [
   ['Home', 'home'], ['About', 'about'], ['Guests', 'speakers'], ['Agenda', 'agenda'],
@@ -30,7 +32,7 @@ function linksFor(site: Site) {
   const v = site.event?.visibility;
   if (site.mode !== 'event' || !v?.homepage) return keep(['home', 'about', 'contact']);
   // A temporary event's page has its own sections; "About" is about the event.
-  return [['Home', 'home'], ['About', 'event'], ...(v.nav && v.speakers ? [['Speakers', 'speakers'], ['Guests', 'guests']] : []), ...(v.nav && v.agenda ? [['Agenda', 'agenda']] : []), ['Contact', 'contact']];
+  return [['Home', 'home'], ['About', 'event'], ...(v.nav && v.speakers ? [['Speakers', 'speakers'], ...(site.event?.speakers.some((s) => s.kind === 'guest') ? [['Guests', 'guests']] : [])] : []), ...(v.nav && v.agenda ? [['Agenda', 'agenda']] : []), ['Contact', 'contact']];
 }
 
 // The full artwork is unreadable at header height, so the header pairs the emblem with live text.
@@ -52,15 +54,15 @@ const POLICIES = [['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy
 function FooterList({ title, links }: { title: string; links: string[][] }) {
   return (
     <nav aria-label={title}>
-      <p className="mb-2 text-sm font-medium text-ice">{title}</p>
-      <ul>{links.map(([to, name]) => <li key={name}><Link to={to} className="inline-flex min-h-[40px] items-center transition hover:text-neon lg:min-h-[34px]">{name}</Link></li>)}</ul>
+      <p className="mb-1 font-medium text-ice">{title}</p>
+      <ul>{links.map(([to, name]) => <li key={name}><Link to={to} className="inline-flex min-h-[32px] items-center transition hover:text-neon lg:min-h-[24px]">{name}</Link></li>)}</ul>
     </nav>
   );
 }
 
 export default function PublicLayout() {
   const [open, setOpen] = useState(false);
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, state } = useLocation();
   const { event, error } = useEvent();
   const { participant, logout } = useParticipant();
   const [invite, setInvite] = useState(false);
@@ -69,8 +71,13 @@ export default function PublicLayout() {
   const { site, pending } = useSite();
   const links = pending ? [] : linksFor(site);
   const summit = site.mode === 'summit' && !pending;
+  // Somebody registered for the temporary event on screen is signed in to it on this browser.
+  const slug = !pending && site.mode === 'event' ? site.event?.slug ?? '' : '';
+  const code = useSyncExternalStore(onEventPass, () => (slug ? eventPass(slug)?.code ?? '' : ''));
+  const mine = code ? `/events/${slug}/pass/${code}` : '';
+  const leaveEvent = () => { setOpen(false); dropEventPass(slug); logout(); navigate('/'); };
   // Where Register leads: the summit's form, the temporary event's, or nowhere.
-  const register = pending ? '' : summit ? (site.visibility?.registration === false ? '' : '/register')
+  const register = pending || mine ? '' : summit ? (site.visibility?.registration === false ? '' : '/register')
     : site.event?.registration?.state !== 'open' ? '' : site.event.visibility.homepage ? '/#register' : `/events/${site.event.slug}#register`;
   const has = (id: string) => links.some((l) => l[1] === id);
   const plain = !pending && site.mode === 'event'; // light colours and no BEYOND logo
@@ -85,10 +92,9 @@ export default function PublicLayout() {
       return;
     }
     const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    const was = icon?.href ?? '';
     root.dataset.theme = 'light';
     if (icon) icon.href = 'data:,';
-    return () => { delete root.dataset.theme; if (icon) icon.href = was; };
+    return () => { delete root.dataset.theme; if (icon) icon.href = '/favicon.png'; };
   }, [plain, pending]);
 
   // Escape closes the mobile menu.
@@ -101,6 +107,7 @@ export default function PublicLayout() {
 
   useEffect(() => {
     setOpen(false);
+    if (state?.keepScroll) return; // a pop-up was closed: stay where the reader was
     if (!hash || hash.startsWith('#token=')) {
       window.scrollTo(0, 0);
       return;
@@ -109,6 +116,9 @@ export default function PublicLayout() {
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 60);
     return () => clearTimeout(t);
   }, [pathname, hash]);
+
+  // Until the server says which event is live, nothing is drawn: a header drawn now would be the summit's.
+  if (pending) return <div className="min-h-screen" aria-busy="true" />;
 
   return (
     <AdsProvider>
@@ -124,7 +134,12 @@ export default function PublicLayout() {
             ))}
           </nav>
           <div className="flex items-center gap-2 sm:gap-5">
-            {approved ? (
+            {mine ? (
+              <>
+                <button type="button" className="hidden min-h-[44px] items-center text-sm transition hover:text-neon sm:inline-flex" onClick={leaveEvent}>Log out</button>
+                <Link to={mine} className="btn-white !min-h-[44px] whitespace-nowrap !px-4 sm:!px-5">My registration</Link>
+              </>
+            ) : approved ? (
               <>
                 {summit && register && <InviteButton onClick={() => setInvite(true)} />}
                 <AccountMenu />
@@ -146,7 +161,12 @@ export default function PublicLayout() {
               {links.map(([name, id]) => (
                 <Link key={id} to={`/#${id}`} onClick={() => setOpen(false)} className="border-b border-line/50 py-3.5 text-xl tracking-[-0.02em] text-ice hover:text-neon">{name}</Link>
               ))}
-              {approved ? (
+              {mine ? (
+                <div className="grid grid-cols-2 gap-3 py-5">
+                  <Link to={mine} onClick={() => setOpen(false)} className="btn-white">My registration</Link>
+                  <button type="button" className="btn-ghost" onClick={leaveEvent}>Log out</button>
+                </div>
+              ) : approved ? (
                 <div className="grid gap-3 py-5">
                   {summit && register && <InviteButton className="w-full" onClick={() => { setOpen(false); setInvite(true); }} />}
                   <div className="grid grid-cols-2 gap-3">
@@ -175,19 +195,21 @@ export default function PublicLayout() {
 
       <InviteModal open={invite && approved} onClose={() => setInvite(false)} />
 
-      <footer className="pb-10 text-sm text-soft">
-        <AdSlot placement="footer" className="container-x border-t border-[#b8d6ff30] py-6" />
-        <div className="container-x grid grid-cols-2 gap-x-6 gap-y-9 border-t border-[#b8d6ff30] pt-12 md:grid-cols-[1.7fr_1fr_1fr_1fr_1.2fr]">
+      <ReplyPopup />
+
+      <footer className="pb-4 text-xs text-soft">
+        <AdSlot placement="footer" className="container-x border-t border-[#b8d6ff30] py-4" />
+        <div className="container-x grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#b8d6ff30] pt-5 md:grid-cols-[1.7fr_1fr_1fr_1fr_1.2fr]">
           <div className="col-span-2 md:col-span-1">
-            {plain ? <p className="text-lg font-bold text-ice">{site.event?.name}</p> : (
+            {plain ? <p className="text-sm font-bold text-ice">{site.event?.name}</p> : (
               <Link to="/#home" className="inline-block">
-                <img src="/logo-footer.webp" alt="Beyond Virtual AI Summit" width={300} height={198} loading="lazy" decoding="async" className="h-20 w-auto" />
+                <img src="/logo-footer.webp" alt="Beyond Virtual AI Summit" width={300} height={198} loading="lazy" decoding="async" className="h-12 w-auto" />
               </Link>
             )}
-            <p className="mt-3 max-w-[16rem]">Organized by {plain ? name : event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
+            <p className="mt-1 max-w-[16rem]">Organized by {plain ? name : event?.organizers ?? 'ABTalksOnAI × ABTech'}</p>
           </div>
           <FooterList title={summit ? 'Summit' : 'Explore'} links={plain ? links.filter(([, id]) => id !== 'home' && id !== 'contact').map(([text, id]) => [`/#${id}`, text]) : [['/#about', 'About'], ...(has('speakers') ? [['/#speakers', 'Guests']] : []), ...(has('agenda') ? [['/#agenda', 'Agenda']] : [])]} />
-          <FooterList title="Attend" links={approved ? [[`/booking/${participant.id}`, 'My booking'], ...(has('rooms') ? [['/#rooms', 'Virtual rooms']] : [])] : [...(register ? [[register, 'Register']] : []), ...(has('rooms') ? [['/#rooms', 'Virtual rooms']] : []), ['/login', 'Log in']]} />
+          <FooterList title="Attend" links={mine ? [[mine, 'My registration']] : approved ? [[`/booking/${participant.id}`, 'My booking'], ...(has('rooms') ? [['/#rooms', 'Virtual rooms']] : [])] : [...(register ? [[register, 'Register']] : []), ...(has('rooms') ? [['/#rooms', 'Virtual rooms']] : []), ['/login', 'Log in']]} />
           <FooterList title="Help" links={[...(has('faqs') ? [['/#faqs', 'FAQs']] : []), ['/#contact', 'Contact']]} />
           <FooterList title="Policies" links={POLICIES} />
         </div>

@@ -92,7 +92,9 @@ export function nameLines(name: string, width: number, font: TicketFont): { line
   return { lines: best, size: Math.min(...best.map((l) => fitSize(l, width, 46, 16, font))) };
 }
 
-export interface TicketContent { tier: Tier; name: string; ticketId: string; qrUrl: string; dateText: string }
+/** The words of a temporary event's ticket, in place of the summit's. */
+export interface TicketWords { brand: string; title: string; subtitle: string; label: string; footer: string; stub: string; scan: string }
+export interface TicketContent { tier: Tier; name: string; ticketId: string; qrUrl: string; dateText: string; words?: TicketWords }
 
 export function ticketLayout(settings: TicketSettings, c: TicketContent): Op[] {
   const s = settings.tiers[c.tier];
@@ -114,27 +116,28 @@ export function ticketLayout(settings: TicketSettings, c: TicketContent): Op[] {
     ops.push({ t: 'rect', x: 34, y: 34, w: MAIN - 68, h: TICKET_H - 68, stroke: '#BAA064', lw: 1 });
   }
 
-  if (settings.logo) ops.push({ t: 'image', x: 72, y: 56, w: 420, h: 84, src: settings.logo });
-  else text(72, 120, 'BigBets.AI', 56);
-  text(72, 236, 'BEYOND 2027', 92, { spacing: 4 });
-  text(72, 280, 'VIRTUAL GLOBAL AI SUMMIT', 30, { spacing: 7 });
+  const w = c.words;
+  if (!w && settings.logo) ops.push({ t: 'image', x: 72, y: 56, w: 420, h: 84, src: settings.logo });
+  else text(72, 120, w ? w.brand : 'BigBets.AI', 56, { max: 600 });
+  text(72, 236, w ? w.title : 'BEYOND 2027', 92, { spacing: 4 });
+  text(72, 280, w ? w.subtitle : 'VIRTUAL GLOBAL AI SUMMIT', 30, { spacing: 7 });
   text(MAIN - 72, 120, c.dateText, 40, { spacing: 4, align: 'right', max: 600 });
 
   const { lines, size } = nameLines(c.name, MAIN - 144, font);
   if (lines.length === 1) ops.push({ t: 'text', x: 72, y: 400, text: lines[0], size, color: '#FFFFFF', font, spacing: 0, max: MAIN - 144 });
   else lines.forEach((l, i) => ops.push({ t: 'text', x: 72, y: 366 + i * Math.round(size * 1.15), text: l, size, color: '#FFFFFF', font, spacing: 0, max: MAIN - 144 }));
-  text(72, 480, s.label, 40, { color: s.labelColor, spacing: 3 });
+  text(72, 480, w ? w.label : s.label, 40, { color: s.labelColor, spacing: 3 });
 
   ops.push({ t: 'line', x1: 72, y1: 515, x2: MAIN - 72, y2: 515, stroke: '#FFFFFF', lw: 1 });
-  text(72, 558, settings.website, 26, { max: 700 });
-  if (settings.supportPhone) text(MAIN - 72, 558, `SUPPORT ${settings.supportPhone}`, 24, { align: 'right', max: 500 });
+  text(72, 558, w ? w.footer : settings.website, 26, { max: 700 });
+  if (!w && settings.supportPhone) text(MAIN - 72, 558, `SUPPORT ${settings.supportPhone}`, 24, { align: 'right', max: 500 });
 
   // The QR section: black, with a thin white border.
   ops.push({ t: 'rect', x: MAIN, y: 0, w: TICKET_W - MAIN, h: TICKET_H, fill: '#000000' });
   ops.push({ t: 'rect', x: MAIN + 16, y: 16, w: TICKET_W - MAIN - 32, h: TICKET_H - 32, stroke: '#FFFFFF', lw: 2 });
   ops.push({ t: 'line', x1: MAIN, y1: 20, x2: MAIN, y2: TICKET_H - 20, stroke: '#FFFFFF', lw: 4, dash: [16, 12] });
   const mid = MAIN + (TICKET_W - MAIN) / 2;
-  text(mid, 72, 'BEYOND 2027', 34, { align: 'center', spacing: 3, max: 380 });
+  text(mid, 72, w ? w.stub : 'BEYOND 2027', 34, { align: 'center', spacing: 3, max: 380 });
 
   const qr = QRCode.create(c.qrUrl, { errorCorrectionLevel: 'M' });
   const modules = qr.modules.size;
@@ -144,7 +147,7 @@ export function ticketLayout(settings: TicketSettings, c: TicketContent): Op[] {
   ops.push({ t: 'rect', x: mid - box / 2, y: 98, w: box, h: box, fill: '#FFFFFF' });
   ops.push({ t: 'qr', x: mid - box / 2 + inset, y: 98 + inset, cell, size: modules, bits: Array.from(qr.modules.data as ArrayLike<number>, (b) => (b ? '1' : '0')).join('') });
 
-  text(mid, 458, 'SCAN TO VERIFY', 24, { align: 'center', spacing: 3, max: 380 });
+  text(mid, 458, w ? w.scan : 'SCAN TO VERIFY', 24, { align: 'center', spacing: 3, max: 380 });
   text(mid, 504, 'UNIQUE TICKET ID', 17, { align: 'center', spacing: 3, max: 380, color: '#B8C0CC' });
   text(mid, 544, c.ticketId, 28, { align: 'center', spacing: 1, max: 390 });
   return ops;
@@ -158,6 +161,27 @@ export async function ticketDate(settings: TicketSettings) {
 }
 
 export const scanUrl = (token: string) => `${clientUrls[0]}/scan?t=${encodeURIComponent(token)}`;
+
+/** A temporary event registration's ticket: the free pass design with that event's words. */
+export async function eventTicket(event: { slug: string; name: string; organizer?: string | null; platform?: string | null; startTime: Date; timeZone?: string | null }, reg: { code: string; fullName: string }) {
+  const settings = await ticketSettings();
+  const zone = event.timeZone || 'Asia/Kolkata';
+  const format = (o: Intl.DateTimeFormatOptions, locale = 'en-GB') => new Intl.DateTimeFormat(locale, { ...o, timeZone: zone }).format(event.startTime).toUpperCase();
+  // The last word of the name goes on the small line under the large one.
+  const name = event.name.trim().toUpperCase().split(/\s+/);
+  const last = name.length > 2 ? name.pop()! : '';
+  const words: TicketWords = {
+    brand: event.organizer || name[0],
+    title: name.join(' '),
+    subtitle: [last, event.platform?.toUpperCase()].filter(Boolean).join(' · '),
+    label: 'FREE ENTRY PASS',
+    footer: `${format({ day: 'numeric', month: 'long', year: 'numeric' })} · ${format({ hour: 'numeric', minute: '2-digit', hour12: true, timeZoneName: 'short' }, 'en-IN')}`, // en-IN writes IST where en-GB writes GMT+5:30
+    stub: name[name.length - 1],
+    scan: 'SCAN FOR EVENT',
+  };
+  const content: TicketContent = { tier: 'free', name: reg.fullName, ticketId: reg.code, qrUrl: `${clientUrls[0]}/events/${event.slug}`, dateText: format({ day: 'numeric', month: 'long' }), words };
+  return { width: TICKET_W, height: TICKET_H, ops: ticketLayout(settings, content) };
+}
 
 /** A confirmed booking's own ticket. Returns null until the booking is confirmed. Asking again never changes the ticket ID. */
 export async function ticketFor(reg: any) {

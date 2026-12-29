@@ -21,8 +21,17 @@
     <meta name="theme-color" content="#040916" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="description" content="Virtual AI Event Summit 2027 — 23 January 2027. A global virtual summit organized by ABTalksOnAI × ABTech." />
-    <title>Virtual AI Event Summit 2027</title>
     <link rel="icon" href="/favicon.png" type="image/png" />
+    <script>
+      // A temporary event was live on the last visit: the browser tab must not show the summit's name and icon while loading.
+      try {
+        if (location.pathname.indexOf('/admin') !== 0 && localStorage.getItem('site-light')) {
+          document.title = localStorage.getItem('site-title') || ' ';
+          document.querySelector('link[rel="icon"]').href = 'data:,';
+        }
+      } catch (e) {}
+    </script>
+    <title>Virtual AI Event Summit 2027</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- The fonts load without blocking the first paint; text shows in a system font until they arrive. -->
@@ -38,7 +47,7 @@
     <div id="root"></div>
     <script>
       if (window.__home) window.__home.then(function (home) {
-        if (!home.venue3d || window.__started) return; // closed by the Super Admin, or the page is already running
+        if (!home.venue3d || (home.site && home.site.mode !== 'summit') || window.__started) return; // closed, another event is live, or the page is already running
         document.getElementById('root').innerHTML = '<div class="venue-first" aria-hidden="true"><img src="' + (matchMedia('(max-aspect-ratio: 1/1)').matches ? '/venue/skyline-tall.webp' : '/venue/skyline.webp') + '" alt="" fetchpriority="high"><div class="venue-shade"></div><div class="venue-panel" data-on="true"><p class="eyebrow venue-kicker">Virtual Global AI Summit</p><p class="venue-title">BEYOND <em>2027</em></p><p class="venue-text">&nbsp;</p><p class="venue-date">&nbsp;</p><div class="venue-actions"><span class="venue-btn" style="visibility:hidden">Enter</span></div></div></div>';
       }, function () {});
     </script>

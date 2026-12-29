@@ -3,7 +3,7 @@ import ExcelJS from 'exceljs';
 import { Admin, AuditLog, ConsentRecord, ContactMessage, EmailLog, Registration, Room, Ticket } from '../models';
 import { audit } from '../middleware';
 import { broadcast } from '../services/scheduler';
-import { AppError, handler, ok } from '../utils';
+import { AppError, handler, notFound, ok } from '../utils';
 import { BCRYPT_ROUNDS } from './auth';
 
 const countBy = (field: string, match: object = {}) =>
@@ -104,6 +104,14 @@ export const activity = handler(async (_req, res) => {
     ContactMessage.find().sort({ createdAt: -1 }).limit(100),
   ]);
   ok(res, { audits, emails, messages });
+});
+
+/** Saves the answer the asker sees on the website. Sending it again replaces the earlier answer. */
+export const replyToMessage = handler(async (req, res) => {
+  const msg = await ContactMessage.findByIdAndUpdate(req.params.id, { reply: req.body.reply, repliedAt: new Date() }, { new: true });
+  if (!msg) throw notFound('Message');
+  await audit(req, 'contact.reply', msg.id);
+  ok(res, msg);
 });
 
 export const sendBroadcast = handler(async (req, res) => {

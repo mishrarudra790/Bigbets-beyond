@@ -192,8 +192,8 @@ export function publicEvent(e: TempEventDoc) {
   return {
     slug: e.slug, name: e.name, title: e.title, subtitle: e.subtitle, description: e.description, organizer: e.organizer, audience: e.audience,
     startTime: e.startTime, endTime: e.endTime, timeZone: e.timeZone, format: e.format, platform: e.platform, venue: e.venue, formatNote: e.formatNote,
-    banner: show.hero ? e.banner : '', thumbnail: e.thumbnail, completed: e.status === 'completed',
-    speakers: show.speakers ? e.speakers : [], agenda: show.agenda ? e.agenda : [], sponsors: show.sponsorships ? e.sponsors : [], ticker: show.ticker ? e.ticker : [],
+    banner: show.hero ? e.banner : '', thumbnail: e.thumbnail, screenImage: e.screenImage, completed: e.status === 'completed',
+    speakers: show.speakers ? e.speakers.filter((s) => s.published !== false) : [], guestsHeading: e.guestsHeading, guestsLimit: e.guestsLimit, agenda: show.agenda ? e.agenda : [], agendaPdf: show.agenda ? e.agendaPdf : '', sponsors: show.sponsorships ? e.sponsors : [], ticker: show.ticker ? e.ticker : [],
     features: TEMP_FEATURES.filter((k) => show[k] && (features[k]?.title || features[k]?.text)).map((k) => ({ key: k, title: '', text: '', buttonText: '', url: '', ...features[k] })),
     registration: show.registration ? { state: registrationState(e), opensAt: e.registrationOpensAt, closesAt: e.registrationClosesAt, fields: e.fields, categories: e.categories, questions: e.questions, approval: e.meetingAccess === 'approved' } : null,
     ctaText: e.ctaText, ctaUrl: e.ctaUrl, visibility: show,

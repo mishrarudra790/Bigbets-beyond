@@ -1,10 +1,10 @@
 import { FormEvent, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
 import { Alert, ArrowOut, Fancy, Field } from '../components/ui';
 import PassBadge from '../components/PassBadge';
 import { useSite } from '../context/SiteContext';
-import { errorMessage, keepEventPass, post, saveBooking } from '../services/api';
+import { errorMessage, eventPass, keepEventPass, post, saveBooking } from '../services/api';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -14,7 +14,10 @@ export default function Login() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [signedIn, setSignedIn] = useState(false);
-  const event = useSite().site.mode === 'event';
+  const { site } = useSite();
+  const event = site.mode === 'event';
+  // Already signed in to the event on screen: there is nothing to type.
+  const pass = event && site.event ? eventPass(site.event.slug) : null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -41,6 +44,8 @@ export default function Login() {
       setBusy(false);
     }
   }
+
+  if (pass && !busy) return <Navigate to={`/events/${site.event!.slug}/pass/${pass.code}`} replace />;
 
   return (
     <div className={event ? 'container-x flex justify-center py-8' : 'container-x badge-side py-8 lg:py-0'}>

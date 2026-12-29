@@ -2,12 +2,19 @@ import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Alert, Fancy, Spinner } from '../components/ui';
 import TimeZoneSelect from '../components/TimeZoneSelect';
+import TicketCanvas, { Drawing, drawTicket } from '../components/ticket/ticketCanvas';
+import { canvasToBlob, download, pdfFromCanvas, ticketFileName } from '../components/ticket/ticketFiles';
 import { usePoll } from '../components/virtual/shared';
 import { EventHidden, NoIndex, TempEvent } from '../context/SiteContext';
 import { errorMessage, eventPass, get, keepEventPass, post, tokenHeader } from '../services/api';
 import { day, time, timeRange, useZone, zoneName } from '../utils/format';
 
-interface Mine { code: string; fullName: string; email: string; status: string; ticket: boolean; door: string; opensAt: string; event: TempEvent }
+interface Mine { code: string; fullName: string; email: string; status: string; ticket: boolean; door: string; opensAt: string; event: TempEvent; drawing: Drawing | null }
+
+async function save(drawing: Drawing, code: string, ext: 'png' | 'pdf') {
+  const canvas = await drawTicket(drawing);
+  download(ext === 'png' ? await canvasToBlob(canvas, 'image/png') : await pdfFromCanvas(canvas), ticketFileName(code, ext, 'Event'));
+}
 
 /** One person's registration for a temporary event. The meeting link is asked for only when they press Join, and the server decides. */
 export default function EventPass() {
@@ -62,6 +69,16 @@ export default function EventPass() {
       <NoIndex />
       <p className="eyebrow">{data.status === 'confirmed' ? 'You are registered' : data.status === 'pending' ? 'Registration received' : 'Registration cancelled'}</p>
       <h1 className="h-section break-words"><Fancy text={e.title} /></h1>
+      {data.drawing && (
+        <section aria-label="Your ticket" className="mt-8">
+          <TicketCanvas drawing={data.drawing} label={`Ticket of ${data.fullName}, ID ${data.code}`} />
+          <div className="mt-4 grid gap-3 sm:flex">
+            {(['png', 'pdf'] as const).map((ext) => (
+              <button key={ext} type="button" className="btn-primary" onClick={() => save(data.drawing!, data.code, ext).catch(() => setError('The ticket could not be downloaded. Please try again.'))}>Download {ext.toUpperCase()}</button>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="glass mt-8 p-6 sm:p-9">
         <dl className="grid gap-4 sm:grid-cols-2">
           {[['Name', data.fullName], ['Email', data.email], ['Date', day(e.startTime, zone)], ['Time', timeRange(e.startTime, e.endTime, zone)], ...(data.ticket ? [['Ticket number', data.code]] : [])].map(([k, v]) => (

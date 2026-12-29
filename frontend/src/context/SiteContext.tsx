@@ -1,6 +1,7 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useEvent } from './EventContext';
+import type { Guest } from '../components/guests/GuestCard';
 import { Spinner } from '../components/ui';
 import { usePoll } from '../components/virtual/shared';
 import { get, previewing, stopPreview } from '../services/api';
@@ -11,8 +12,9 @@ export interface Feature { key: string; title: string; text: string; buttonText:
 export interface TempEvent {
   slug: string; name: string; title: string; subtitle: string; description: string; organizer: string; audience: string;
   startTime: string; endTime: string; timeZone: string; format: 'virtual' | 'in-person' | 'hybrid'; platform: string; venue: string; formatNote: string;
-  banner: string; thumbnail: string; completed: boolean;
-  speakers: { kind?: 'speaker' | 'guest'; name: string; role: string; organization: string; biography: string; image: string; linkedin: string }[];
+  banner: string; thumbnail: string; completed: boolean; agendaPdf?: string; screenImage?: string;
+  speakers: Guest[];
+  guestsHeading?: string; guestsLimit?: number;
   agenda: { startTime: string; endTime: string; title: string; description: string; speaker: string }[];
   sponsors: { name: string; category: string; logo: string; website: string }[];
   ticker: { text: string; url: string }[];
@@ -64,8 +66,8 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     window.addEventListener('event-mode:check', now);
     return () => window.removeEventListener('event-mode:check', now);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Only somebody who last saw another event waits for the answer; otherwise the site opens as it always has.
-  const pending = !site && !failed && (previewing() !== '' || !['summit', null].includes(lastMode()));
+  // Only somebody who last saw the summit sees it at once. Everybody else, first visitors included, waits for the answer, so the summit never flashes up.
+  const pending = !site && !failed && (previewing() !== '' || lastMode() !== 'summit');
   const value = useMemo(() => ({ site: site ?? SUMMIT, pending, accept }), [site, pending, accept]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -89,21 +91,24 @@ export function SummitOnly({ parts = [], any = false, children }: { parts?: Even
   return <><NoIndex /><Navigate to={parts.includes('registration') && site.event?.registration ? '/#register' : '/'} replace /></>;
 }
 
+const SUMMIT_TITLE = 'Virtual AI Event Summit 2027'; // as written in index.html
 /** The page title and description of whichever event is shown. The summit keeps the ones in index.html. */
 export function SiteMeta() {
   const { site } = useSite();
   const { reload } = useEvent();
   const { pathname } = useLocation();
   useEffect(() => { if (site.mode === 'summit') reload(); }, [site.mode]); // eslint-disable-line react-hooks/exhaustive-deps
-  const title = pathname !== '/' ? '' : site.mode === 'event' ? site.event?.title : site.mode === 'normal' ? site.normalPage.title : '';
+  // A temporary event names every page; the regular website names its homepage only.
+  const title = site.mode === 'event' ? site.event?.title : site.mode === 'normal' && pathname === '/' ? site.normalPage.title : '';
   const text = site.mode === 'event' ? site.event?.subtitle || site.event?.description : site.normalPage.text;
   useEffect(() => {
     if (!title) return;
     const meta = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    const before = [document.title, meta?.content ?? ''];
+    const before = meta?.content ?? '';
     document.title = title;
+    try { if (site.mode === 'event') localStorage.setItem('site-title', title); } catch { /* storage blocked */ }
     if (meta && text) meta.content = text.slice(0, 160);
-    return () => { document.title = before[0]; if (meta) meta.content = before[1]; };
+    return () => { document.title = SUMMIT_TITLE; if (meta) meta.content = before; };
   }, [title, text]);
   return null;
 }

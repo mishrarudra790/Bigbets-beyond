@@ -1,6 +1,6 @@
 // The ticket's downloadable files and the calendar entry. No dependencies.
 
-export const ticketFileName = (id: string, ext: string) => `BEYOND-Ticket-${id.replace(/[^A-Za-z0-9-]/g, '')}.${ext}`;
+export const ticketFileName = (id: string, ext: string, brand = 'BEYOND') => `${brand}-Ticket-${id.replace(/[^A-Za-z0-9-]/g, '')}.${ext}`;
 
 // ---------------------------------------------------------------------------------- files
 

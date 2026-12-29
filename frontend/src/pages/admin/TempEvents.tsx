@@ -1,10 +1,10 @@
-import { FormEvent, ReactNode, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { DataTable, PageHead } from '../../components/admin';
 import { Alert, Badge, Field, Spinner } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { useFetch } from '../../hooks/useFetch';
-import { api, errorMessage } from '../../services/api';
+import { api, errorMessage, assetUrl } from '../../services/api';
 import { allZones, fromZoneInput, IST, toZoneInput } from '../../utils/format';
 import { ImageField, PARTS, PartToggles, preview, Visibility } from './eventModeShared';
 
@@ -14,7 +14,7 @@ const blankFeature = { title: '', text: '', buttonText: '', url: '' };
 type Values = Record<string, any>;
 const ON = new Set(['homepage', 'hero', 'speakers', 'agenda', 'registration', 'ticketing', 'ticker', 'countdown', 'nav']);
 const NEW: Values = {
-  name: '', title: '', subtitle: '', description: '', organizer: 'ABTalksOnAI', audience: '', startTime: '', endTime: '', timeZone: IST, format: 'virtual', platform: '', venue: '', formatNote: '', banner: '', thumbnail: '',
+  name: '', title: '', subtitle: '', description: '', organizer: 'ABTalksOnAI', audience: '', startTime: '', endTime: '', timeZone: IST, format: 'virtual', platform: '', venue: '', formatNote: '', banner: '', thumbnail: '', agendaPdf: '', screenImage: '',
   speakers: [], agenda: [], sponsors: [], ticker: [], features: {}, fields: Object.fromEntries(FIELDS.map(([k]) => [k, k === 'category' ? 'hidden' : 'optional'])), categories: [], questions: [],
   registrationOpensAt: null, registrationClosesAt: null, capacity: 0, meetingUrl: '', meetingAccess: 'registered', joinOpensMinutes: 30, ctaText: 'Register now', ctaUrl: '',
   visibility: Object.fromEntries(PARTS.map(([k]) => [k, ON.has(k)])),
@@ -37,7 +37,7 @@ function Existing({ id }: { id: string }) {
 }
 
 const Group = ({ title, text, children }: { title: string; text?: string; children: ReactNode }) => (
-  <fieldset className="glass mb-5 min-w-0 p-5"><legend className="sr-only">{title}</legend><h2 className="font-semibold">{title}</h2>{text && <p className="mt-1 max-w-3xl text-sm text-soft">{text}</p>}<div className="mt-4 space-y-4">{children}</div></fieldset>
+  <fieldset id={title.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '')} className="glass mb-5 min-w-0 scroll-mt-20 p-5 lg:scroll-mt-4"><legend className="sr-only">{title}</legend><h2 className="font-semibold">{title}</h2>{text && <p className="mt-1 max-w-3xl text-sm text-soft">{text}</p>}<div className="mt-4 space-y-4">{children}</div></fieldset>
 );
 
 /** A list whose entries can be added, removed and moved. */
@@ -75,8 +75,22 @@ function EventForm({ source, onSaved }: { source: Values; onSaved?: () => Promis
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
+  // The menu links to a part of this form, which is there only once the event has loaded.
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    else window.scrollTo(0, 0);
+  }, [hash]);
   const set = (k: string, x: unknown) => { setSaved(false); setV((o) => ({ ...o, [k]: x })); };
   const zoneList = allZones();
+  async function uploadPdf(file?: File) {
+    if (!file) return;
+    setError('');
+    const body = new FormData();
+    body.append('file', file);
+    try { set('agendaPdf', (await api.post('/admin/event-mode/pdf', body)).data.data.url); }
+    catch (err) { setError(errorMessage(err)); }
+  }
   const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
   // Plain functions, not components: the box being typed in must stay the same element.
   const box = (k: string, label: string, props: Values = {}, hint?: string) => <Field key={k} label={label} hint={hint}><input className="input" value={v[k]} onChange={(e) => set(k, e.target.value)} {...props} /></Field>;
@@ -176,12 +190,25 @@ function EventForm({ source, onSaved }: { source: Values; onSaved?: () => Promis
       </Group>
 
       <Group title="Agenda">
+        <Field label="Agenda PDF (visitors can view or download it)" hint="PDF up to 5 MB. Choosing a new file replaces the old one once you save the event.">
+          <input type="file" accept="application/pdf" className="block w-full text-sm" onChange={(e) => { uploadPdf(e.target.files?.[0]); e.target.value = ''; }} />
+        </Field>
+        {v.agendaPdf && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <a className="btn-sm" href={assetUrl(v.agendaPdf)} target="_blank" rel="noopener noreferrer">View current PDF</a>
+            <button type="button" className="btn-sm" onClick={() => set('agendaPdf', '')}>Remove PDF</button>
+          </div>
+        )}
         <Rows name="Agenda item" items={v.agenda} onChange={(x) => set('agenda', x)} blank={() => { const from = v.agenda.length ? v.agenda[v.agenda.length - 1].endTime : v.startTime; return { startTime: from, endTime: '', title: '', description: '', speaker: '' }; }}>
           {(a, change) => <>
             {cell(a, change, 'startTime', 'Starts', { type: 'datetime-local', required: true })}{cell(a, change, 'endTime', 'Ends', { type: 'datetime-local', required: true })}
             {cell(a, change, 'title', 'Title', { required: true, maxLength: 200 })}{cell(a, change, 'speaker', 'Speaker', { maxLength: 200 })}{cell(a, change, 'description', 'Description', { maxLength: 1000 })}
           </>}
         </Rows>
+      </Group>
+
+      <Group title="Stage screen" text="The big screen under the agenda. Clicking it takes a registered visitor to the meeting link you added under “Meeting or livestream link”.">
+        <ImageField label="Screen picture (wide, 16:9)" hint="JPG, PNG or WebP up to 5 MB. Without one, the screen shows the event’s name." value={v.screenImage} onChange={(x) => set('screenImage', x)} />
       </Group>
 
       <Group title="Sponsors">
@@ -218,8 +245,9 @@ function EventForm({ source, onSaved }: { source: Values; onSaved?: () => Promis
 }
 
 interface Row { _id: string; code: string; fullName: string; email: string; mobile: string; country: string; organization: string; designation: string; category: string; status: string; createdAt: string; joinedAt: string | null; answers: { label: string; value: string }[] }
-export function TempEventRegistrations() {
-  const { id = '' } = useParams();
+export function TempEventRegistrations({ eventId }: { eventId?: string }) {
+  const params = useParams();
+  const id = eventId ?? params.id;
   const { user } = useAuth();
   const event = useFetch<Values>(`/admin/temp-events/${id}`);
   const list = useFetch<{ total: number; seats: number; capacity: number; stats: { views: number; joins: number }; rows: Row[] }>(`/admin/temp-events/${id}/registrations`);

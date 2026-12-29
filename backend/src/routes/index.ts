@@ -62,6 +62,7 @@ api.put('/event', manager, validate(v.eventSchema), content.updateEvent);
 api.put('/admin/event-time', owner, validate(v.eventTimeSchema), content.updateEventTime);
 api.put('/partners', manager, validate(v.partnersSchema), content.updatePartners);
 api.post('/contact', limiter(5), validate(v.contactSchema), content.contact);
+api.post('/contact/replies', limiter(300), validate(v.contactRepliesSchema), content.contactReplies);
 
 api.get('/registration-form', limiter(600), summitPart('registration'), booking.registrationForm);
 api.get('/admin/registration-form', owner, booking.adminRegistrationForm);
@@ -155,9 +156,11 @@ api.put('/admin/event-mode/normal-page', owner, validate(v.normalPageSchema), mo
 api.post('/admin/event-mode/schedules', owner, validate(v.scheduleSchema), mode.adminSchedule);
 api.delete('/admin/event-mode/schedules/:id', owner, id, mode.adminCancelSchedule);
 api.post('/admin/event-mode/image', owner, uploadBanner.single('image'), content.uploadImage);
+api.post('/admin/event-mode/pdf', owner, uploadBanner.single('file'), content.uploadPdf);
 api.post('/admin/temp-events', owner, validate(v.tempEventSchema), mode.createTempEvent);
 api.get('/admin/temp-events/:id', owner, id, mode.getTempEvent);
 api.put('/admin/temp-events/:id', owner, id, validate(v.tempEventSchema), mode.updateTempEvent);
+api.put('/admin/temp-events/:id/guests', owner, id, validate(v.tempGuestsSchema), mode.updateTempGuests);
 api.post('/admin/temp-events/:id/status', owner, id, validate(v.tempStatusSchema), mode.setTempStatus);
 api.get('/admin/temp-events/:id/registrations', owner, id, mode.listTempRegistrations);
 api.patch('/admin/temp-registrations/:id', owner, id, validate(v.tempRegistrationStatusSchema), small.setTempRegistration);
@@ -252,6 +255,7 @@ api.delete('/tickets/:id', manager, id, content.deleteTicket);
 api.get('/admin/dashboard', anyAdmin, admin.dashboard);
 api.get('/admin/reports', anyAdmin, admin.reports);
 api.get('/admin/activity', anyAdmin, admin.activity);
+api.post('/admin/messages/:id/reply', manager, id, validate(v.contactReplySchema), admin.replyToMessage);
 api.post('/admin/broadcast', manager, validate(v.broadcastSchema), admin.sendBroadcast);
 api.post('/admin/users', owner, validate(v.adminUserSchema), admin.createAdmin);
 

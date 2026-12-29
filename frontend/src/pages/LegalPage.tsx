@@ -2,6 +2,7 @@ import { Link, NavLink } from 'react-router-dom';
 import { PolicyBody } from '../components/Legal';
 import { Async } from '../components/ui';
 import { useEvent } from '../context/EventContext';
+import { useSite } from '../context/SiteContext';
 import { useFetch } from '../hooks/useFetch';
 import type { Legal, PolicyType } from '../types';
 
@@ -9,12 +10,13 @@ const PAGES = [['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'],
 
 export default function LegalPage({ type }: { type: PolicyType }) {
   const { event } = useEvent();
+  const heading = useSite().site.mode === 'event' ? 'Event policies' : 'Summit policies';
   const { data, loading, error, reload } = useFetch<Legal>('/legal');
   return (
     <div className="container-x grid gap-8 py-12 sm:py-20 lg:grid-cols-[1fr_2.3fr] lg:gap-14">
       <aside>
-        <nav aria-label="Summit policies" className="lg:sticky lg:top-[calc(var(--header)+3rem)]">
-          <p className="eyebrow">Summit policies</p>
+        <nav aria-label={heading} className="lg:sticky lg:top-[calc(var(--header)+3rem)]">
+          <p className="eyebrow">{heading}</p>
           <ul className="flex flex-wrap gap-x-6 lg:block">
             {PAGES.map(([to, name]) => <li key={to}><NavLink to={to} className={({ isActive }) => `inline-flex min-h-[44px] items-center transition hover:text-neon ${isActive ? 'text-neon' : 'text-ice'}`}>{name}</NavLink></li>)}
           </ul>

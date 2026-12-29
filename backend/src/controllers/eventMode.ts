@@ -12,7 +12,7 @@ const ROUNDTABLE = {
   name: 'AI Leaders’ Roundtable Discussion', title: 'AI Leaders’ Roundtable Discussion', subtitle: 'Expert discussions, then your questions',
   description: 'A two-hour online roundtable on artificial intelligence. Experts share their views first, followed by questions from the audience.',
   organizer: 'ABTalksOnAI', audience: 'Students, IT professionals, technology leaders, founders, startups and investors',
-  startTime: new Date('2027-01-30T19:00:00+05:30'), endTime: new Date('2027-01-30T21:00:00+05:30'), timeZone: 'Asia/Kolkata',
+  startTime: new Date('2027-01-30T19:30:00+05:30'), endTime: new Date('2027-01-30T21:30:00+05:30'), timeZone: 'Asia/Kolkata',
   format: 'virtual', platform: 'Zoom', formatNote: 'Expert discussions followed by audience questions through the Zoom chat box.',
   features: { qa: { title: 'Ask the experts', text: 'After the discussion, send your questions through the Zoom chat box.', buttonText: '', url: '' } },
   fields: { mobile: 'optional', country: 'optional', organization: 'optional', designation: 'optional', category: 'required' },
@@ -145,6 +145,22 @@ export const updateTempEvent = handler(async (req, res) => {
   const saved = await TempEvent.findOneAndUpdate({ _id: event._id, ...(updatedAt ? { 'updatedAt': updatedAt } : {}) }, { $set: data }, { new: true }).select('+meetingUrl');
   if (!saved) throw new AppError(409, 'This event was changed after you opened it. Reload it so that nothing is overwritten.', 'EVENT_CHANGED');
   await audit(req, 'tempevent.update', saved.name, { id: saved.id });
+  ok(res, await view(saved));
+});
+
+/** Guest Management: replaces the event's guests and leaves its speakers and everything else as they are. */
+export const updateTempGuests = handler(async (req, res) => {
+  const { updatedAt, guests, guestsHeading, guestsLimit } = req.body;
+  const event = await TempEvent.findById(req.params.id);
+  if (!event) throw notFound('Temporary event');
+  const speakers = event.toObject().speakers.filter((s) => s.kind !== 'guest');
+  const saved = await TempEvent.findOneAndUpdate(
+    { _id: event._id, updatedAt: new Date(updatedAt) },
+    { $set: { speakers: [...speakers, ...guests.map((g: object) => ({ ...g, kind: 'guest' }))], guestsHeading, guestsLimit } },
+    { new: true },
+  ).select('+meetingUrl');
+  if (!saved) throw new AppError(409, 'The guests were changed after you opened this page. Refresh and try again.', 'EVENT_CHANGED');
+  await audit(req, 'tempevent.guests', saved.name, { id: saved.id, guests: guests.length });
   ok(res, await view(saved));
 });
 

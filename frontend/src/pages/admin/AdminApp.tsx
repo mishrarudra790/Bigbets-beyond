@@ -21,8 +21,17 @@ import AdsHub from './AdsHub';
 import SecurityAdmin from './Security';
 import RegistrationFormAdmin from './RegistrationForm';
 import Overview from './Overview';
+import Messages from './Messages';
+import GuestsAdmin from './Guests';
+import { useAdminSite } from './adminSite';
 import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
+
+/** One Registrations page: it lists the people of whichever website is live. */
+function LiveRegistrations() {
+  const { key } = useAdminSite();
+  return key === 'summit' || key === 'normal' ? <Registrations /> : <TempEventRegistrations eventId={key} />;
+}
 
 export default function AdminApp() {
   // The admin area keeps its light theme; the public site is dark.
@@ -38,7 +47,9 @@ export default function AdminApp() {
         <Route path="reset-password" element={<ResetPassword />} />
         <Route path="dashboard" element={<AdminLayout />}>
           <Route index element={<Overview />} />
-          <Route path="registrations" element={<Registrations />} />
+          <Route path="registrations" element={<LiveRegistrations />} />
+          <Route path="messages" element={<Messages />} />
+          <Route path="guests" element={<GuestsAdmin />} />
           <Route path="speakers" element={<SpeakersAdmin />} />
           <Route path="partners" element={<PartnersAdmin />} />
           {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}

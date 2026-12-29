@@ -6,6 +6,7 @@ import { summitVisible } from '../services/eventMode';
 import { assignRoom } from '../services/booking';
 import { AppError, handler, notFound, ok, transaction } from '../utils';
 import type { Request } from 'express';
+import { createHash, randomBytes } from 'crypto';
 
 /** Content is hidden from the public until the event is published. */
 async function visibility(req: Request) {
@@ -142,10 +143,21 @@ export const uploadImage = handler(async (req, res) => {
   ok(res, { url }, 201);
 });
 
+/** A PDF for visitors to read or save, checked by its first bytes. */
+export const uploadPdf = handler(async (req, res) => {
+  if (!req.file) throw new AppError(400, 'Choose a PDF to upload', 'NO_FILE');
+  if (req.file.buffer.subarray(0, 5).toString() !== '%PDF-') throw new AppError(400, 'Only PDF files are allowed', 'INVALID_FILE');
+  const name = req.file.originalname.replace(/\.pdf$/i, '').replace(/[^A-Za-z0-9 _-]/g, '').trim().slice(0, 80) || 'Agenda';
+  const upload = await Upload.create({ data: req.file.buffer, contentType: 'application/pdf', name: `${name}.pdf` });
+  await audit(req, 'upload.create', upload.id);
+  ok(res, { url: `/api/uploads/${upload.id}` }, 201);
+});
+
 export const getUpload = handler(async (req, res) => {
   const upload = await Upload.findById(req.params.id);
   if (!upload?.data) throw notFound('File');
   res.set({ 'Content-Type': upload.contentType!, 'Cache-Control': 'public, max-age=31536000, immutable', 'Cross-Origin-Resource-Policy': 'cross-origin' });
+  if (req.query.download && upload.name) res.attachment(upload.name);
   res.send(upload.data);
 });
 
@@ -278,8 +290,18 @@ export const deleteTicket = handler(async (req, res) => {
 });
 
 // ---------- Contact ----------
+const hashKey = (key: string) => createHash('sha256').update(key).digest('hex');
+
+/** The asker's own questions with any replies. An id is answered only together with its secret key. */
+export const contactReplies = handler(async (req, res) => {
+  const items: { id: string; key: string }[] = req.body.items;
+  const found = await ContactMessage.find({ _id: { $in: items.map((i) => i.id) } }).select('+replyKey').sort({ createdAt: -1 });
+  const mine = found.filter((m) => items.some((i) => i.id === m.id && hashKey(i.key) === m.replyKey));
+  ok(res, mine.map((m) => ({ id: m.id, subject: m.subject, message: m.message, createdAt: m.get('createdAt'), reply: m.reply, repliedAt: m.repliedAt })));
+});
 export const contact = handler(async (req, res) => {
-  const msg = await ContactMessage.create(req.body);
+  const key = randomBytes(32).toString('hex');
+  const msg = await ContactMessage.create({ ...req.body, replyKey: hashKey(key) });
   const event = await getEvent();
   const to = event.contactEmail || env.CONTACT_EMAIL;
   if (to) {
@@ -290,5 +312,5 @@ export const contact = handler(async (req, res) => {
       replyTo: req.body.email,
     });
   }
-  ok(res, { id: msg.id }, 201);
+  ok(res, { id: msg.id, key }, 201);
 });

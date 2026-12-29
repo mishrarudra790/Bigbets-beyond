@@ -284,8 +284,13 @@ const auditSchema = new Schema(
   { timestamps: true },
 );
 const emailLogSchema = new Schema({ to: String, subject: String, type: String, status: String, error: String }, { timestamps: true });
-const uploadSchema = new Schema({ data: Buffer, contentType: String }, { timestamps: true });
-const messageSchema = new Schema({ name: String, email: String, subject: String, message: String }, { timestamps: true });
+const uploadSchema = new Schema({ data: Buffer, contentType: String, name: String }, { timestamps: true });
+const messageSchema = new Schema({
+  name: String, email: String, subject: String, message: String,
+  replyKey: { type: String, select: false }, // hash of the secret kept in the asker's browser; only its holder can read the reply
+  reply: { type: String, default: '' },
+  repliedAt: { type: Date, default: null },
+}, { timestamps: true });
 
 export const Admin = model('Admin', adminSchema);
 export const Registration = model('Registration', registrationSchema);
@@ -767,8 +772,17 @@ const tempEventSchema = new Schema(
     formatNote: { type: String, default: '' },
     banner: { type: String, default: '' },
     thumbnail: { type: String, default: '' },
-    speakers: [{ _id: false, kind: { type: String, default: 'speaker' }, name: String, role: String, organization: String, biography: String, image: String, linkedin: String }],
+    speakers: [{
+      _id: false, kind: { type: String, default: 'speaker' }, name: String, role: String, organization: String, biography: String, image: String, linkedin: String,
+      // Guest Management. Entries saved before these existed stay published.
+      location: { type: String, default: '' }, website: { type: String, default: '' }, category: { type: String, default: '' },
+      published: { type: Boolean, default: true }, featured: { type: Boolean, default: false },
+    }],
+    guestsHeading: { type: String, default: 'Distinguished Guests & AI Leaders' },
+    guestsLimit: { type: Number, default: 6 }, // how many guest cards show before "View All Guests",
     agenda: [{ _id: false, startTime: Date, endTime: Date, title: String, description: String, speaker: String }],
+    agendaPdf: { type: String, default: '' }, // the printable agenda, offered to view or download
+    screenImage: { type: String, default: '' }, // shown on the stage screen, which takes registered visitors into the meeting
     sponsors: [{ _id: false, name: String, category: String, logo: String, website: String }],
     ticker: [{ _id: false, text: String, url: String }],
     features: { type: Schema.Types.Mixed, default: () => ({}) }, // Main Stage, Q&A, ... : title, text and link

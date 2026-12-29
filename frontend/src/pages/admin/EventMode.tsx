@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useFetch } from '../../hooks/useFetch';
 import { api, errorMessage } from '../../services/api';
 import { allZones, fromZoneInput, IST } from '../../utils/format';
+import { siteChanged } from './adminSite';
 import { at, Confirm, EventRow, Mode, Overview, PartToggles, preview, Schedule, Status, Target } from './eventModeShared';
 
 const MODES: [Mode, string, string][] = [
@@ -29,13 +30,14 @@ export default function EventModeAdmin() {
   if (!data) return <Spinner />;
 
   const close = () => setAsk(null);
-  const send = async (url: string, body: object) => { try { await api.post(url, { ...body, version: data.version, confirm: true }); } finally { await reload(); } };
+  const send = async (url: string, body: object) => { try { await api.post(url, { ...body, version: data.version, confirm: true }); } finally { await reload(); siteChanged(); } };
   const activate = (t: Target, name: string) => setAsk(<Confirm title={`Activate ${name}?`} action="Activate" onClose={close} onConfirm={() => send('/admin/event-mode/switch', t)}><p className="text-sm text-soft">Now showing: <b>{data.name}</b>. After this: <b>{name}</b>.</p></Confirm>);
   const restore = () => data.previous && setAsk(<Confirm title={`Restore ${data.previous.name}?`} action="Restore" onClose={close} onConfirm={() => send('/admin/event-mode/restore', {})} />);
   async function status(e: EventRow, to: Status) {
     setFailed('');
     try { await api.post(`/admin/temp-events/${e._id}/status`, { status: to }); } catch (err) { setFailed(errorMessage(err)); }
     await reload();
+    siteChanged();
   }
   async function cancel(s: Schedule) {
     setFailed('');
@@ -113,7 +115,7 @@ export default function EventModeAdmin() {
 }
 const WHAT: Record<string, string> = {
   'eventmode.switch': 'Activated', 'eventmode.restore': 'Restored', 'eventmode.visibility': 'Changed what is shown for', 'eventmode.normalpage': 'Changed the text of', 'eventmode.schedule': 'Scheduled', 'eventmode.schedule.cancel': 'Cancelled the schedule for',
-  'eventmode.schedule.applied': 'Schedule applied', 'eventmode.schedule.skipped': 'Schedule skipped', 'tempevent.create': 'Created', 'tempevent.update': 'Edited', 'tempevent.status': 'Changed status of', 'tempevent.archive': 'Archived', 'tempevent.export': 'Exported registrations of', 'tempevent.registration': 'Changed registration',
+  'eventmode.schedule.applied': 'Schedule applied', 'eventmode.schedule.skipped': 'Schedule skipped', 'tempevent.create': 'Created', 'tempevent.update': 'Edited', 'tempevent.guests': 'Changed the guests of', 'tempevent.status': 'Changed status of', 'tempevent.archive': 'Archived', 'tempevent.export': 'Exported registrations of', 'tempevent.registration': 'Changed registration',
 };
 const note = (d?: any) => !d ? '' : [d.from && (d.to ? `${d.from} → ${d.to}` : `Before: ${d.from}`), d.changed?.join(', '), d.action && d.at && `${d.action} at ${at(d.at, d.timeZone ?? IST)}`, d.then && `then ${d.then}`, d.note].filter(Boolean).join(' · ');
 

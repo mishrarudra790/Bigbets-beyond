@@ -37,7 +37,12 @@ api.interceptors.response.use(undefined, (err) => {
 const PASSES = 'event-passes';
 export interface EventPassKey { code: string; token: string }
 export const eventPass = (slug: string): EventPassKey | null => stored<Record<string, EventPassKey>>(PASSES, {})[slug] ?? null;
-export const keepEventPass = (slug: string, pass: EventPassKey) => store(PASSES, { ...stored<Record<string, EventPassKey>>(PASSES, {}), [slug]: { code: pass.code, token: pass.token } });
+// The header shows whether somebody is signed in, so it is told when that changes. Later, because a page may keep a pass while it is being drawn.
+const passesChanged = () => queueMicrotask(() => window.dispatchEvent(new Event('event-pass')));
+export const onEventPass = (changed: () => void) => { window.addEventListener('event-pass', changed); return () => window.removeEventListener('event-pass', changed); };
+export const keepEventPass = (slug: string, pass: EventPassKey) => { store(PASSES, { ...stored<Record<string, EventPassKey>>(PASSES, {}), [slug]: { code: pass.code, token: pass.token } }); passesChanged(); };
+/** Log out of a temporary event: this browser forgets the personal key. The registration itself stays. */
+export const dropEventPass = (slug: string) => { const { [slug]: _, ...rest } = stored<Record<string, EventPassKey>>(PASSES, {}); store(PASSES, rest); passesChanged(); };
 
 // ---------- Summit experience access ----------
 const INVITES = 'invite-tokens';

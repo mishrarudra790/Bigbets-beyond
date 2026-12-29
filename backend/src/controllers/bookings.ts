@@ -1,3 +1,4 @@
+import { siteFor } from '../services/eventMode';
 import bcrypt from 'bcrypt';
 import type { Request } from 'express';
 import { Account, Registration, Room, Session, SiteConfig, TempRegistration, getEvent } from '../models';
@@ -106,11 +107,16 @@ const GENERIC_RESET = 'If an account exists for that email, we have sent a passw
 
 /** Sends a single-use link that expires in one hour. The answer is the same whether or not the account exists. */
 export const forgotPassword = handler(async (req, res) => {
+  // Somebody registered for the event on the website gets the email under that event's name, not the summit's.
+  const site = await siteFor(req);
+  const event = site.mode === 'event' && site.event && (await TempRegistration.exists({ eventId: site.event._id, email: req.body.email })) ? site.event : null;
+  const brand = event ? { brand: event.name, organizer: event.organizer || undefined } : {};
   const reg = await Registration.findOne({ email: req.body.email }).sort({ active: -1, createdAt: -1 });
   if (reg) {
     const token = randomToken(32);
     await Registration.updateOne({ _id: reg._id }, { $set: { resetHash: sha256(token), resetExpires: new Date(Date.now() + 3600_000) } });
-    await sendMail(reg.email, 'password_reset', 'Reset your BEYOND 2027 password', {
+    await sendMail(reg.email, 'password_reset', `Reset your ${event?.name ?? 'BEYOND 2027'} password`, {
+      ...brand,
       title: 'Reset your password',
       paragraphs: [`Hello ${reg.fullName},`, 'Use the button below to choose a new password. The link works once and expires in one hour. If you did not ask for this, you can ignore this email.'],
       button: { label: 'Choose a new password', url: `${clientUrls[0]}/reset-password#token=${token}` },
@@ -118,7 +124,8 @@ export const forgotPassword = handler(async (req, res) => {
   } else if ((await Account.exists({ email: req.body.email })) || (await TempRegistration.exists({ email: req.body.email }))) {
     const token = randomToken(32);
     await Account.updateOne({ email: req.body.email }, { $set: { resetHash: sha256(token), resetExpires: new Date(Date.now() + 3600_000) } }, { upsert: true });
-    await sendMail(req.body.email, 'password_reset', 'Reset your BEYOND password', {
+    await sendMail(req.body.email, 'password_reset', `Reset your ${event?.name ?? 'BEYOND'} password`, {
+      ...brand,
       title: 'Reset your password',
       paragraphs: ['Use the button below to choose a new password. The link works once and expires in one hour. If you did not ask for this, you can ignore this email.'],
       button: { label: 'Choose a new password', url: `${clientUrls[0]}/reset-password#token=${token}` },

@@ -223,6 +223,8 @@ export const policySchema = z.object({
 });
 export const paidRegistrationSchema = z.object({ enabled: z.boolean(), gatewayApproved: z.boolean().default(false) });
 export const contactSchema = z.object({ name: text(100, 2), email, subject: text(150), message: text(3000, 10) });
+export const contactRepliesSchema = z.object({ items: z.array(z.object({ id: z.string().regex(/^[a-f0-9]{24}$/i), key: z.string().regex(/^[a-f0-9]{64}$/) })).max(20) });
+export const contactReplySchema = z.object({ reply: text(3000) });
 export const adminUserSchema = z.object({ name: text(100), email, password, role: z.enum(['superadmin', 'manager', 'viewer']) });
 export const broadcastSchema = z.object({ type: z.enum(['event_reminder', 'joining_instructions']) });
 
@@ -602,12 +604,25 @@ const emptyOrDate = z.union([z.literal(''), z.null(), date]).transform((v) => v 
 const optionalLink = z.union([homepageLink, z.literal('')]).default('');
 const feature = z.object({ title: optionalText(100), text: optionalText(500), buttonText: optionalText(40), url: optionalLink });
 const byKey = <K extends string, T extends z.ZodTypeAny>(keys: readonly K[], schema: T) => z.object(Object.fromEntries(keys.map((k) => [k, schema])) as Record<K, T>);
+export const GUEST_CATEGORIES = ['AI Leader', 'Investor', 'Founder / Co-Founder', 'Industry Expert', 'Government Official', 'Academic Leader', 'Special Guest', 'Moderator / Host', 'Other'] as const;
+// A LinkedIn username on its own is turned into the profile's address.
+const linkedinProfile = z.preprocess((v) => (typeof v === 'string' && /^@?[\w%-]{3,100}$/.test(v.trim()) ? `https://www.linkedin.com/in/${v.trim().replace(/^@/, '')}/` : v), linkedin);
+/** One speaker or guest of a temporary event. */
+const eventPerson = z.object({
+  kind: z.enum(['speaker', 'guest']).default('speaker'), name: text(100), role: optionalText(120), organization: optionalText(120), biography: optionalText(1500), image: uploadedImage, linkedin: linkedinProfile,
+  location: optionalText(120), website: z.union([safeHttps, z.literal('')]).default(''), category: z.union([z.enum(GUEST_CATEGORIES), z.literal('')]).default(''),
+  published: z.boolean().default(true), featured: z.boolean().default(false),
+});
+export const tempGuestsSchema = z.object({
+  guests: z.array(eventPerson).max(160), // the form asks for designation and company; entries from before may lack them
+  guestsHeading: text(120), guestsLimit: z.number().int().min(1).max(60), updatedAt: z.string().max(40),
+});
 export const tempEventSchema = z.object({
   name: text(120), title: text(120), subtitle: optionalText(200), description: optionalText(5000), organizer: optionalText(120), audience: optionalText(300),
   startTime: date, endTime: date, timeZone: z.string().trim().max(60).refine(isTimeZone, 'Choose a valid time zone'),
   format: z.enum(['virtual', 'in-person', 'hybrid']), platform: optionalText(60), venue: optionalText(300), formatNote: optionalText(500),
-  banner: uploadedImage, thumbnail: uploadedImage,
-  speakers: z.array(z.object({ kind: z.enum(['speaker', 'guest']).default('speaker'), name: text(100), role: optionalText(120), organization: optionalText(120), biography: optionalText(1500), image: uploadedImage, linkedin })).max(40),
+  banner: uploadedImage, thumbnail: uploadedImage, agendaPdf: uploadedImage, screenImage: uploadedImage,
+  speakers: z.array(eventPerson).max(200),
   agenda: z.array(z.object({ startTime: date, endTime: date, title: text(200), description: optionalText(1000), speaker: optionalText(200) }).refine((a) => a.endTime > a.startTime, { message: 'End must be after start', path: ['endTime'] })).max(60),
   sponsors: z.array(z.object({ name: text(100), category: optionalText(80), logo: uploadedImage, website: z.union([safeHttps, z.literal('')]).default('') })).max(40),
   ticker: z.array(z.object({ text: text(200), url: optionalLink })).max(20),

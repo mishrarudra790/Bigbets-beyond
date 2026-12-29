@@ -1,17 +1,19 @@
-import { FormEvent, ReactNode, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AdSlot } from '../components/ads/AdView';
 import { SmartLink } from '../components/lobby/SectionCard';
 import Ticker from '../components/lobby/Ticker';
 import { consentPayload } from '../components/Legal';
 import PasswordInput from '../components/PasswordInput';
 import PhoneInput, { isValidMobile } from '../components/PhoneInput';
+import GuestSection from '../components/guests/GuestSection';
+import GlobalAIRoundtableGlobe from '../components/globe/GlobalAIRoundtableGlobe';
 import { Countdown } from '../components/sections/Hero';
 import TimeZoneSelect from '../components/TimeZoneSelect';
 import { Alert, ArrowOut, Avatar, Fancy, Field, SectionHead, Spinner } from '../components/ui';
 import { TempEvent, useSite } from '../context/SiteContext';
 import { useFetch } from '../hooks/useFetch';
-import { assetUrl, errorMessage, eventPass, keepEventPass, post } from '../services/api';
+import { assetUrl, errorMessage, eventPass, keepEventPass, post, tokenHeader } from '../services/api';
 import type { Legal } from '../types';
 import { day, shortDay, time, timeRange, useZone, zoneName } from '../utils/format';
 
@@ -29,6 +31,8 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
   const { site } = useSite();
   const show = e.visibility;
   const pass = eventPass(e.slug);
+  const { pathname, search, hash } = useLocation();
+  const navigate = useNavigate();
 
   useEffect(() => {
     const key = `event-view-${e.slug}`;
@@ -50,11 +54,23 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
     ...(e.formatNote ? [['How it works', e.formatNote]] : []),
   ];
 
-  // Speakers and the guest list are one list in the admin, split by how each person is listed there.
-  const people = [
-    { id: 'speakers', eyebrow: 'On stage', title: 'Speakers', list: e.speakers.filter((s) => s.kind !== 'guest') },
-    { id: 'guests', eyebrow: 'Joining us', title: 'Guest list', list: e.speakers.filter((s) => s.kind === 'guest') },
-  ];
+  // The Roundtable's own opening: the globe beside the details, the countdown centred below both. An uploaded banner takes its place.
+  const table = e.slug === 'ai-leaders-roundtable' && !e.banner;
+  const countdown = show.countdown && (
+    <div className={table ? 'lg:order-last lg:col-span-2' : 'mt-10 lg:mt-12'}>
+      {e.completed ? <p className="text-center font-display text-xl text-neon">This event has ended</p> : (
+        <Countdown to={e.startTime} end={e.endTime} label={`Starts in`} over="This event has ended" live={
+          <div role="status" className="glass mx-auto max-w-3xl px-4 py-8 text-center">
+            <p className="font-display text-2xl font-bold sm:text-4xl">The event is live now</p>
+            {pass && <Link to={`/events/${e.slug}/pass/${pass.code}`} className="btn-primary mt-5 sm:px-10">Join the event</Link>}
+          </div>} />
+      )}
+    </div>
+  );
+
+  // Speakers and guests are one list in the event, split by how each person is listed there.
+  const speakers = e.speakers.filter((s) => s.kind !== 'guest');
+
   // With no announcements written yet, the strip says what is already known.
   const updates = e.ticker.length ? e.ticker : [
     { text: `${e.name}: ${day(e.startTime, zone)}, ${time(e.startTime, zone)} ${zoneName(e.startTime, zone)}`, url: '' },
@@ -66,8 +82,8 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
       {show.hero && (
         <section id="home" className="aurora relative overflow-hidden">
           <div className="container-x py-10 sm:py-14 lg:py-16">
-            <div className={e.banner ? 'grid items-center gap-10 lg:grid-cols-[1.1fr_1fr]' : ''}>
-              <div>
+            <div className={e.banner || table ? 'grid items-center gap-10 lg:grid-cols-2 xl:gap-16' : ''}>
+              <div className="min-w-0">
                 {e.organizer && <p className="eyebrow">Organized by {e.organizer}</p>}
                 <h1 className="h-display break-words"><Fancy text={e.title} /></h1>
                 {e.subtitle && <p className="mt-6 max-w-xl text-lg leading-relaxed text-soft sm:text-xl">{e.subtitle}</p>}
@@ -76,19 +92,11 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
                 <TimeZoneSelect className="mt-3" />
                 {action && <div className="mt-8"><SmartLink to={action.to} className="btn-white">{action.text}<ArrowOut /></SmartLink></div>}
               </div>
-              {e.banner ? <img src={assetUrl(e.banner)} alt="" width={1280} height={720} {...{ fetchpriority: 'high' }} decoding="async" className="aspect-video w-full rounded-3xl border border-line/70 object-cover" /> : null}
+              {/* Third in the grid: before the globe on phones, on its own centred row on wider screens. */}
+              {table && countdown}
+              {e.banner ? <img src={assetUrl(e.banner)} alt="" width={1280} height={720} {...{ fetchpriority: 'high' }} decoding="async" className="aspect-video w-full rounded-3xl border border-line/70 object-cover" /> : table ? <GlobalAIRoundtableGlobe /> : null}
             </div>
-            {show.countdown && (
-              <div className="mt-10 lg:mt-12">
-                {e.completed ? <p className="text-center font-display text-xl text-neon">This event has ended</p> : (
-                  <Countdown to={e.startTime} end={e.endTime} label={`Starts in`} over="This event has ended" live={
-                    <div role="status" className="glass mx-auto max-w-3xl px-4 py-8 text-center">
-                      <p className="font-display text-2xl font-bold sm:text-4xl">The event is live now</p>
-                      {pass && <Link to={`/events/${e.slug}/pass/${pass.code}`} className="btn-primary mt-5 sm:px-10">Join the event</Link>}
-                    </div>} />
-                )}
-              </div>
-            )}
+            {!table && countdown}
           </div>
         </section>
       )}
@@ -107,13 +115,13 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
         </div>
       </section>
 
-      {show.speakers && people.map(({ id, eyebrow, title, list }) => (
-        <section key={id} id={id} className={`section ${id === 'speakers' ? 'section-alt' : ''}`}>
+      {show.speakers && (
+        <section id="speakers" className="section section-alt">
           <div className="container-x">
-            <SectionHead eyebrow={eyebrow} title={title} />
-            {!list.length ? <p className="glass px-5 py-8 text-center text-soft">{title} will be announced soon.</p> : (
+            <SectionHead eyebrow="On stage" title="Speakers" />
+            {!speakers.length ? <p className="glass px-5 py-8 text-center text-soft">Speakers will be announced soon.</p> : (
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {list.map((s, i) => (
+              {speakers.map((s, i) => (
                 <li key={`${s.name}-${i}`} className="glass flex flex-col overflow-hidden">
                   <Avatar name={s.name} image={s.image} className="aspect-[4/3] w-full" />
                   <div className="flex flex-1 flex-col p-5">
@@ -129,12 +137,14 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
             )}
           </div>
         </section>
-      ))}
+      )}
+      {show.speakers && <GuestSection guests={e.speakers.filter((s) => s.kind === 'guest')} heading={e.guestsHeading ?? 'Distinguished Guests & AI Leaders'} limit={e.guestsLimit ?? 6} eyebrow="Joining us" />}
 
       {show.agenda && (
         <section id="agenda" className="section">
           <div className="container-x">
             <SectionHead eyebrow={day(e.startTime, zone)} title="Agenda" />
+            {e.agendaPdf && <AgendaPdf url={assetUrl(e.agendaPdf)} />}
             {!e.agenda.length && <p className="glass px-5 py-8 text-center text-soft">The agenda will be published soon.</p>}
             <ol className={e.agenda.length ? 'rows' : ''}>
               {e.agenda.map((a, i) => (
@@ -146,6 +156,10 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
             </ol>
           </div>
         </section>
+      )}
+
+      {!e.completed && (
+        <StageScreen event={e} register={show.registration && e.registration ? () => navigate({ pathname, search, hash: 'register' }, { state: { keepScroll: true } }) : null} />
       )}
 
       {e.features.length > 0 && (
@@ -179,21 +193,96 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
         </section>
       )}
 
-      {show.registration && e.registration && (
-        <section id="register" className="section section-alt">
-          <div className="container-x">
-            {pass ? (
-              <div className="glass mx-auto max-w-xl p-7 text-center sm:p-9"><h2 className="row-title">You have registered</h2><p className="mt-2 text-soft">Your personal page has the joining details.</p><Link to={`/events/${e.slug}/pass/${pass.code}`} className="btn-primary mt-6">Open my registration</Link></div>
-            ) : open ? <EventForm event={e} preview={site.preview} /> : (
-              <div className="glass mx-auto max-w-xl p-7 text-center sm:p-9">
-                <h2 className="row-title">{e.registration.state === 'soon' ? 'Registration opens soon' : e.registration.state === 'full' ? 'This event is full' : 'Registration is closed'}</h2>
-                {e.registration.state === 'soon' && e.registration.opensAt && <p className="mt-2 text-soft">It opens on {day(e.registration.opensAt, zone)} at {time(e.registration.opensAt, zone)} {zoneName(e.registration.opensAt, zone)}.</p>}
-              </div>
-            )}
-          </div>
-        </section>
+      {/* The form is not part of the page: every Register button links to #register, which opens it here. */}
+      {show.registration && e.registration && hash === '#register' && (
+        <RegisterDialog label={`Register for ${e.name}`} onClose={() => navigate({ pathname, search }, { replace: true, state: { keepScroll: true } })}>
+          {pass ? (
+            <div className="py-6 text-center"><h2 className="row-title">You have registered</h2><p className="mt-2 text-soft">Your personal page has the joining details.</p><Link to={`/events/${e.slug}/pass/${pass.code}`} className="btn-primary mt-6">Open my registration</Link></div>
+          ) : open ? <EventForm event={e} preview={site.preview} /> : (
+            <div className="py-6 text-center">
+              <h2 className="row-title">{e.registration.state === 'soon' ? 'Registration opens soon' : e.registration.state === 'full' ? 'This event is full' : 'Registration is closed'}</h2>
+              {e.registration.state === 'soon' && e.registration.opensAt && <p className="mt-2 text-soft">It opens on {day(e.registration.opensAt, zone)} at {time(e.registration.opensAt, zone)} {zoneName(e.registration.opensAt, zone)}.</p>}
+            </div>
+          )}
+        </RegisterDialog>
       )}
     </>
+  );
+}
+
+/** A modal window over the page. Closed with its button or Escape only, so a stray tap cannot lose a half-filled form. */
+function RegisterDialog({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    box.current?.showModal();
+    document.documentElement.style.overflow = 'hidden';
+    return () => { document.documentElement.style.overflow = ''; };
+  }, []);
+  return (
+    <dialog ref={box} aria-label={label} onCancel={(ev) => { ev.preventDefault(); onClose(); }} className="m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] max-w-xl overflow-y-auto overscroll-contain rounded-3xl border border-line bg-slate2 p-0 text-ice shadow-[var(--shadow-lift)] backdrop:bg-black/50">
+      <div className="sticky top-0 z-50 flex h-0 justify-end"><button type="button" onClick={onClose} aria-label="Close" className="mr-3 mt-3 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-slate2 text-2xl leading-none">×</button></div>
+      <div className="px-5 py-8 sm:px-8">{children}</div>
+    </dialog>
+  );
+}
+
+/** The stage's big screen. It is the way into the meeting; the server hands the link only to somebody who is registered. */
+function StageScreen({ event: e, register }: { event: TempEvent; register: (() => void) | null }) {
+  const pass = eventPass(e.slug);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+
+  async function join() {
+    setMessage('');
+    if (!pass) return register ? register() : setMessage('Please open the link in your confirmation email to join.');
+    setBusy(true);
+    try {
+      window.location.assign((await post<{ url: string }>(`/events/${e.slug}/registrations/${pass.code}/join`, {}, tokenHeader(pass.token))).url);
+    } catch (err) {
+      setMessage(errorMessage(err));
+    }
+    setBusy(false);
+  }
+
+  const hint = pass ? 'Click on the screen to join the meeting.' : register ? 'Click on the screen to register and join the meeting.' : 'Click on the screen to join the meeting.';
+  return (
+    <section id="screen" className="section section-alt" aria-label="Stage screen">
+      <div className="container-x">
+        <div className="mx-auto max-w-4xl">
+          <button type="button" onClick={join} disabled={busy} aria-label={hint} className="group block w-full rounded-2xl bg-[#0a1635] p-2 shadow-[0_24px_60px_rgb(10_22_53/0.3)] transition-shadow hover:shadow-[0_24px_70px_rgb(36_92_182/0.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neon sm:rounded-3xl sm:p-3">
+            <span className="relative block aspect-video overflow-hidden rounded-xl bg-gradient-to-br from-[#0a1635] via-[#245cb6] to-[#7c3aed] sm:rounded-2xl">
+              {e.screenImage
+                ? <img src={assetUrl(e.screenImage)} alt="" loading="lazy" className="h-full w-full object-contain" />
+                : <span className="flex h-full items-center justify-center p-6 text-center font-display text-xl font-semibold text-white sm:text-4xl">{e.title}</span>}
+              <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-[#0a1635]/0 transition-colors group-hover:bg-[#0a1635]/45 group-focus-visible:bg-[#0a1635]/45">
+                <span className="rounded-full bg-white px-5 py-2 text-sm font-semibold text-[#0a1635] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{busy ? 'Opening…' : 'Join the meeting'}</span>
+              </span>
+            </span>
+          </button>
+          {/* the screen's stand */}
+          <div aria-hidden className="mx-auto h-5 w-16 bg-[#0a1635] sm:h-7 sm:w-24" />
+          <div aria-hidden className="mx-auto h-2 w-44 rounded-full bg-[#0a1635] sm:w-72" />
+          <p className="mt-4 text-center text-sm text-soft">{hint}</p>
+          {message && <p role="status" className="mt-2 text-center text-sm font-semibold text-neon">{message}</p>}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The printable agenda: one button, which opens the two things that can be done with it. */
+function AgendaPdf({ url }: { url: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-3">
+      <button type="button" className="btn-primary" aria-expanded={open} onClick={() => setOpen(!open)}>Agenda PDF</button>
+      {open && (
+        <>
+          <a href={url} target="_blank" rel="noopener noreferrer" className="btn-ghost">View</a>
+          <a href={`${url}?download=1`} download className="btn-ghost">Download</a>
+        </>
+      )}
+    </div>
   );
 }
 

@@ -61,13 +61,12 @@ export function Reports() {
 interface Activity {
   audits: { _id: string; adminEmail: string; action: string; target: string; createdAt: string }[];
   emails: { _id: string; to: string; type: string; status: string; createdAt: string }[];
-  messages: { _id: string; name: string; email: string; subject: string; message: string; createdAt: string }[];
 }
 
 export function ActivityAdmin() {
   const { can } = useAuth();
   const { data, loading, error, reload } = useFetch<Activity>('/admin/activity');
-  const [tab, setTab] = useState<'emails' | 'messages' | 'audits'>('emails');
+  const [tab, setTab] = useState<'emails' | 'audits'>('emails');
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [addingAdmin, setAddingAdmin] = useState(false);
 
@@ -90,7 +89,7 @@ export function ActivityAdmin() {
 
   return (
     <>
-      <PageHead title="Activity & Email">
+      <PageHead title="Emails & activity">
         {can('manager') && <button className="btn-sm" onClick={() => broadcast('joining_instructions', 'joining instructions')}>Send joining instructions</button>}
         {can('manager') && <button className="btn-sm" onClick={() => broadcast('event_reminder', 'the event reminder')}>Send reminder</button>}
         {can('superadmin') && <button className="btn-sm" onClick={() => setAddingAdmin(true)}>Add admin user</button>}
@@ -98,13 +97,12 @@ export function ActivityAdmin() {
       </PageHead>
       {notice && <div className="mb-4"><Alert tone={notice.tone}>{notice.text}</Alert></div>}
       <div className="mb-4 flex flex-wrap gap-2">
-        {([['emails', 'Email log'], ['messages', 'Contact messages'], ['audits', 'Audit log']] as const).map(([key, name]) => (
+        {([['emails', 'Email log'], ['audits', 'Audit log']] as const).map(([key, name]) => (
           <button key={key} className={`btn-sm ${tab === key ? '!border-neon !text-neon' : ''}`} onClick={() => setTab(key)}>{name}</button>
         ))}
       </div>
       <Async loading={loading} error={error} retry={reload} empty={data ? false : undefined}>
         {tab === 'emails' && <DataTable columns={['When', 'Recipient', 'Type', 'Status']} rows={(data?.emails ?? []).map((m) => ({ key: m._id, cells: [dateTime(m.createdAt), <span className="break-all">{m.to}</span>, m.type.replace(/_/g, ' '), <Badge value={m.status} />] }))} />}
-        {tab === 'messages' && <DataTable columns={['When', 'From', 'Subject', 'Message']} rows={(data?.messages ?? []).map((m) => ({ key: m._id, cells: [dateTime(m.createdAt), <span>{m.name}<a className="block break-all text-xs text-neon" href={`mailto:${m.email}`}>{m.email}</a></span>, m.subject, <span className="whitespace-pre-line">{m.message}</span>] }))} />}
         {tab === 'audits' && <DataTable columns={['When', 'Admin', 'Action', 'Target']} rows={(data?.audits ?? []).map((a) => ({ key: a._id, cells: [dateTime(a.createdAt), <span className="break-all">{a.adminEmail}</span>, a.action, <span className="break-all text-xs">{a.target}</span>] }))} />}
       </Async>
       {addingAdmin && (

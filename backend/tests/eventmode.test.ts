@@ -87,7 +87,7 @@ describe('before anyone uses it', () => {
   });
   it('offers an editable Roundtable draft with the details asked for, created once', async () => {
     const e = await load((await roundtable())._id);
-    expect(e).toMatchObject({ status: 'draft', organizer: 'ABTalksOnAI', platform: 'Zoom', format: 'virtual', timeZone: 'Asia/Kolkata', startTime: '2027-01-30T13:30:00.000Z', endTime: '2027-01-30T15:30:00.000Z', live: false });
+    expect(e).toMatchObject({ status: 'draft', organizer: 'ABTalksOnAI', platform: 'Zoom', format: 'virtual', timeZone: 'Asia/Kolkata', startTime: '2027-01-30T14:00:00.000Z', endTime: '2027-01-30T16:00:00.000Z', live: false });
     await Promise.all([state(), state(), state()]);
     expect(await TempEvent.countDocuments()).toBe(1);
   });
@@ -442,5 +442,61 @@ describe('one login for the summit and temporary events', () => {
 
   it('keeps administrator accounts separate', async () => {
     await login('root@example.com', 'guess-guess-1').expect(401);
+  });
+});
+
+describe('Guest Management', () => {
+  const guest = (name: string, over: object = {}) => ({ name, role: 'VP', organization: 'Acme', biography: '', image: '', linkedin: '', location: '', website: '', category: 'Investor', published: true, featured: false, ...over });
+  const save = async (call: Call, id: string, guests: object[], over: object = {}) => call('put', `/api/admin/temp-events/${id}/guests`, { guests, guestsHeading: 'Our guests', guestsLimit: 3, updatedAt: (await load(id)).updatedAt, ...over });
+
+  it('saves guests for one event, shows only the published ones and keeps the speakers', async () => {
+    const id = (await roundtable())._id;
+    await status(id, 'published').expect(200);
+    await go('event', id).then((r: any) => expect(r.status).toBe(200));
+    const speakers = (await load(id)).speakers.filter((s: any) => s.kind !== 'guest');
+    expect((await save(manager, id, [guest('A')])).status).toBe(403);
+    expect((await save(owner, id, [guest('A', { linkedin: 'asha-rao' }), guest('Hidden One', { published: false })])).status).toBe(200);
+    const shown = (await site()).event;
+    const guests = shown.speakers.filter((s: any) => s.kind === 'guest');
+    expect(guests.map((g: any) => g.name)).toEqual(['A']);
+    expect(guests[0].linkedin).toBe('https://www.linkedin.com/in/asha-rao/');
+    expect([shown.guestsHeading, shown.guestsLimit]).toEqual(['Our guests', 3]);
+    expect((await load(id)).speakers.filter((s: any) => s.kind !== 'guest')).toEqual(speakers);
+  });
+
+  it('refuses unsafe links and a stale page', async () => {
+    const id = (await roundtable())._id;
+    expect((await save(owner, id, [guest('A', { linkedin: 'https://example.com/in/a' })])).status).toBe(422);
+    expect((await save(owner, id, [guest('A', { website: 'javascript:alert(1)' })])).status).toBe(422);
+    expect((await save(owner, id, [], { updatedAt: '2000-01-01T00:00:00.000Z' })).status).toBe(409);
+  });
+});
+
+describe('Stage screen', () => {
+  it('saves the screen picture and never puts the meeting link on the public page', async () => {
+    const id = (await roundtable())._id;
+    await status(id, 'published').expect(200);
+    await go('event', id).then((r: any) => expect(r.status).toBe(200));
+    const picture = `/api/uploads/${'a'.repeat(24)}`;
+    expect((await edit(id, { screenImage: picture, meetingUrl: 'https://zoom.us/j/123456789' })).status).toBe(200);
+    expect((await site()).event.screenImage).toBe(picture);
+    expect(JSON.stringify(await site())).not.toContain('zoom.us/j/123456789');
+    expect((await edit(id, { screenImage: 'https://example.com/x.png' })).status).toBe(422);
+  });
+});
+
+describe('policies and reset email under the event’s name', () => {
+  it('shows the event’s name in the policies while it is on, and the summit’s otherwise', async () => {
+    const id = (await roundtable())._id;
+    await status(id, 'published').expect(200);
+    const text = async () => JSON.stringify((await anon('/api/legal').expect(200)).body.data.policies);
+    const summit = await text();
+    expect(summit).toContain('Summit');
+    await go('event', id).then((r: any) => expect(r.status).toBe(200));
+    const shown = await text();
+    expect(shown).toContain((await roundtable()).name);
+    expect(shown).not.toMatch(/summit/i);
+    await go('summit');
+    expect(await text()).toBe(summit);
   });
 });

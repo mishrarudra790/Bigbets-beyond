@@ -5,6 +5,7 @@ import type { Request } from 'express';
 import { env } from '../config/env';
 import { Account, TEMP_FIELDS, TempEvent, TempRegistration } from '../models';
 import { findAccount, requireSamePassword } from '../services/account';
+import { eventTicket } from '../services/ticketDesign';
 import { BCRYPT_ROUNDS } from './auth';
 import { audit } from '../middleware';
 import { inZone, queueMail, sendMail } from '../services/email';
@@ -136,8 +137,9 @@ const withLink = async (e: TempEventDoc) => (await TempEvent.findById(e._id).sel
 export const myRegistration = handler(async (req, res) => {
   const { event } = await liveEvent(req);
   const reg = await mine(req, event);
+  const ticket = fullVisibility(event.visibility).ticketing && reg.status === 'confirmed';
   ok(res, {
-    code: reg.code, fullName: reg.fullName, email: reg.email, status: reg.status, ticket: fullVisibility(event.visibility).ticketing && reg.status === 'confirmed',
+    code: reg.code, fullName: reg.fullName, email: reg.email, status: reg.status, ticket, drawing: ticket ? await eventTicket(event, reg) : null,
     door: door(event, reg, Boolean(await withLink(event))), opensAt: new Date(event.startTime.getTime() - event.joinOpensMinutes * 60_000),
     event: publicEvent(event), serverTime: new Date(),
   });
