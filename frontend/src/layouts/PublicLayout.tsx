@@ -47,7 +47,35 @@ const Logo = () => (
 );
 
 /** A temporary event goes under its organiser's name, without the BEYOND artwork. */
-const NameOnly = ({ name }: { name: string }) => <Link to="/#home" className="min-w-0 truncate text-lg font-bold text-ice">{name}</Link>;
+// ABTalks events carry its logo (taken from abtalks.in, in this site's colours); any other organiser is named in words.
+const isAbTalks = (name: string) => /abtalks/i.test(name);
+const AbTalksLogo = ({ name, className }: { name: string; className: string }) => <img src="/abtalks-logo.png" alt={name} width={543} height={112} decoding="async" className={`w-auto ${className}`} />;
+const NameOnly = ({ name }: { name: string }) => (
+  <Link to="/#home" className="flex min-h-[44px] min-w-0 shrink-0 items-center truncate text-lg font-bold text-ice">
+    {isAbTalks(name) ? <AbTalksLogo name={name} className="h-7 sm:h-8" /> : name}
+  </Link>
+);
+
+/** Which part of the page is being read, so the menu can mark it: the last listed section whose top has passed under the header. */
+function useCurrentSection(ids: string, on: boolean) {
+  const [current, setCurrent] = useState('');
+  useEffect(() => {
+    if (!on) return;
+    const look = () => {
+      const found = ids.split(' ').map((id) => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const passed = found.filter((el) => el.getBoundingClientRect().top <= 160);
+      setCurrent((atEnd && window.scrollY ? found[found.length - 1] : passed[passed.length - 1] ?? found[0])?.id ?? '');
+    };
+    look();
+    // The sections arrive with the event, after the header.
+    const watch = new ResizeObserver(look);
+    watch.observe(document.body);
+    window.addEventListener('scroll', look, { passive: true });
+    return () => { watch.disconnect(); window.removeEventListener('scroll', look); };
+  }, [ids, on]);
+  return on ? current : '';
+}
 
 const POLICIES = [['/terms', 'Terms & Conditions'], ['/privacy', 'Privacy Policy'], ['/refund-policy', 'Cancellation & Refunds'], ['/disclaimer', 'Disclaimer']];
 
@@ -82,6 +110,9 @@ export default function PublicLayout() {
   const has = (id: string) => links.some((l) => l[1] === id);
   const plain = !pending && site.mode === 'event'; // light colours and no BEYOND logo
   const name = site.event?.organizer || site.event?.name || 'Event';
+  const spy = plain && pathname === '/';
+  const section = useCurrentSection(links.map((l) => l[1]).join(' '), spy);
+  const marked = (id: string) => (pathname === '/' && (spy && section ? section === id : hash === `#${id}`) ? ('location' as const) : undefined);
 
   useLayoutEffect(() => {
     if (pending) return;
@@ -130,7 +161,7 @@ export default function PublicLayout() {
           {plain ? <NameOnly name={name} /> : <Logo />}
           <nav aria-label="Main" className="site-nav hidden items-center gap-5 text-sm text-ice lg:flex xl:gap-8">
             {links.map(([name, id]) => (
-              <Link key={id} to={`/#${id}`} aria-current={pathname === '/' && hash === `#${id}` ? 'location' : undefined}>{name}</Link>
+              <Link key={id} to={`/#${id}`} aria-current={marked(id)}>{name}</Link>
             ))}
           </nav>
           <div className="flex items-center gap-2 sm:gap-5">
@@ -159,7 +190,7 @@ export default function PublicLayout() {
           <nav aria-label="Mobile" className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--header))] overflow-y-auto border-b border-line bg-navy lg:hidden">
             <div className="container-x flex flex-col py-4">
               {links.map(([name, id]) => (
-                <Link key={id} to={`/#${id}`} onClick={() => setOpen(false)} className="border-b border-line/50 py-3.5 text-xl tracking-[-0.02em] text-ice hover:text-neon">{name}</Link>
+                <Link key={id} to={`/#${id}`} aria-current={marked(id)} onClick={() => setOpen(false)} className="border-b border-line/50 py-3.5 text-xl tracking-[-0.02em] text-ice hover:text-neon">{name}</Link>
               ))}
               {mine ? (
                 <div className="grid grid-cols-2 gap-3 py-5">
@@ -201,7 +232,7 @@ export default function PublicLayout() {
         <AdSlot placement="footer" className="container-x border-t border-[#b8d6ff30] py-4" />
         <div className="container-x grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#b8d6ff30] pt-5 md:grid-cols-[1.7fr_1fr_1fr_1fr_1.2fr]">
           <div className="col-span-2 md:col-span-1">
-            {plain ? <p className="text-sm font-bold text-ice">{site.event?.name}</p> : (
+            {plain ? (isAbTalks(name) ? <AbTalksLogo name={name} className="h-8" /> : <p className="text-sm font-bold text-ice">{site.event?.name}</p>) : (
               <Link to="/#home" className="inline-block">
                 <img src="/logo-footer.webp" alt="Beyond Virtual AI Summit" width={300} height={198} loading="lazy" decoding="async" className="h-12 w-auto" />
               </Link>

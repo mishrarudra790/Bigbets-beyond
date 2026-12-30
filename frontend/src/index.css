@@ -374,7 +374,19 @@ html[data-venue] .site-header:not([data-open]) { background: transparent; -webki
 html[data-theme='light'] {
   & body { background: rgb(var(--c-bg)); }
   & .site-header { background: rgb(var(--c-card) / 0.94); border-bottom-color: rgb(var(--c-line)); }
-  & .site-nav a::after { background: rgb(var(--c-accent)); box-shadow: none; }
+  --header: 64px;
+  /* Inter, the typeface of abtalks.in. */
+  --font: Inter, 'Segoe UI', system-ui, sans-serif;
+  --font-display: Inter, 'Segoe UI', system-ui, sans-serif;
+  /* The menu marks where you are with a filled pill. */
+  & .site-nav { gap: 0.25rem; }
+  & .site-nav a { padding: 0.4rem 0.85rem; border-radius: 999px; transition: color 0.2s, background-color 0.2s; }
+  & .site-nav a::after { content: none; }
+  & .site-nav a:hover { background: rgb(var(--c-accent) / 0.1); }
+  & .site-nav a[aria-current] { background: rgb(var(--c-primary)); color: #fff; }
+  & nav[aria-label='Mobile'] a:not(.btn-white, .btn-ghost) { padding-block: 0.7rem; font-size: 1rem; }
+  & nav[aria-label='Mobile'] a[aria-current]:not(.btn-white, .btn-ghost) { border-radius: 0.6rem; padding-inline: 0.75rem; background: rgb(var(--c-primary)); color: #fff; }
+  & .site-header .btn-white { min-height: 40px !important; padding-inline: 1rem !important; font-size: 0.875rem; }
   & .glass, & .feature-card { border: 1px solid rgb(var(--c-line)); background: rgb(var(--c-card)); box-shadow: var(--shadow-soft); }
   & .btn-white { background: rgb(var(--c-primary)); color: #fff; }
   & .btn-white:hover:not(:disabled) { background: rgb(var(--c-primary-hover)); }
@@ -391,4 +403,18 @@ html[data-theme='light'] {
   & .section-alt { background: rgb(var(--c-card)); }
   & .rows, & .row, & [class*='border-[#b8d6ff30]'] { border-color: rgb(var(--c-line)); }
   & .ticker { background: rgb(var(--c-ink)); border-color: transparent; }
+  /* Calmer headings than the summit's: smaller, one typeface, less air around them. */
+  /* One type scale, taken from the "What to expect" section: headings 36px, introductions 16px, details 14px. */
+  & .h-display { font-size: clamp(1.75rem, 2.8vw, 2.5rem); font-weight: 700 !important; line-height: 1.12; letter-spacing: -0.03em !important; }
+  & .h-section { font-size: clamp(1.625rem, 2.4vw, 2.25rem); font-weight: 700 !important; line-height: 1.2; letter-spacing: -0.025em !important; }
+  & :is(.h-section, .h-display) em { font-family: inherit; font-style: normal; font-weight: inherit; padding-right: 0; }
+  & .row-title { font-size: 1rem; font-weight: 600; }
+  & #home p:is(.text-lg) { font-size: 1rem; }
+  & #home [class~='font-display'] { font-size: 1.5rem; }
+  & #agenda ol p:not(.row-title) { font-size: 0.875rem; }
+  & #screen span[class~='font-display'] { font-size: clamp(1.125rem, 2.2vw, 1.75rem); }
+  & :is(main, dialog) :is(.btn-primary, .btn-ghost, .btn-white) { font-size: 0.875rem; }
+  & .eyebrow { margin-bottom: 0.75rem; }
+  & .section { padding-block: clamp(3rem, 5vw, 4.5rem); }
+  & .section .mb-10 { margin-bottom: 1.75rem; }
 }

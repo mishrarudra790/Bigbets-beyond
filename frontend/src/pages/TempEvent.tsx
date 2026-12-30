@@ -107,9 +107,9 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
       <section id="event" className="section">
         <div className="container-x">
           <SectionHead eyebrow={e.name === e.title ? 'About this event' : e.name} title={show.hero ? 'What to expect' : e.title} text={e.description || undefined} />
-          <dl className="rows">
+          <dl className="glass max-w-4xl divide-y divide-line/70 px-4 text-sm sm:px-6">
             {details.map(([k, v]) => (
-              <div key={k} className="grid gap-1 border-b border-[#b8d6ff30] py-5 md:grid-cols-[28%_1fr] md:gap-8"><dt className="text-soft">{k}</dt><dd className="break-words text-lg text-ice">{v}</dd></div>
+              <div key={k} className="grid gap-0.5 py-3 sm:grid-cols-[10rem_1fr] sm:gap-6"><dt className="text-soft">{k}</dt><dd className="break-words font-medium text-ice">{v}</dd></div>
             ))}
           </dl>
         </div>
