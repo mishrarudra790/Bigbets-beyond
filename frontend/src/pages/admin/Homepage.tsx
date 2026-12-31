@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../components/admin';
@@ -93,7 +94,7 @@ export default function HomepageAdmin() {
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-ghost" disabled={busy} onClick={() => save(false)}>Save draft</button>
           <button type="button" className="btn-primary" disabled={busy} onClick={() => save(true)}>Publish</button>
-          <a className="btn-sm" href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+          <a className="btn-sm" href={`${BASE}/`} target="_blank" rel="noopener noreferrer">View website ↗</a>
         </div>
       </div>
     </div>

@@ -27,7 +27,7 @@ export const TICKET_DEFAULTS: TicketSettings = {
   logo: '',
   dateText: '',
   supportPhone: '',
-  website: 'beyond.bigbets.ai',
+  website: 'abtalks.in/event',
   tiers: {
     free: style('FREE ENTRY PASS', ['#101820', '#536878', '#A7BAC7']),
     'main-stage': style('MAIN STAGE PASS', ['#141F38', '#174A89', '#168DBD'], '#F3CB6B'),
@@ -163,8 +163,8 @@ export async function ticketDate(settings: TicketSettings) {
 export const scanUrl = (token: string) => `${clientUrls[0]}/scan?t=${encodeURIComponent(token)}`;
 
 /** A temporary event registration's ticket: the free pass design with that event's words. */
-export async function eventTicket(event: { slug: string; name: string; organizer?: string | null; platform?: string | null; startTime: Date; timeZone?: string | null }, reg: { code: string; fullName: string }) {
-  const settings = await ticketSettings();
+/** What a temporary event's ticket says, apart from the holder. The website, the PDF and the email all use this. */
+export function eventTicketWords(event: { name: string; organizer?: string | null; platform?: string | null; startTime: Date; timeZone?: string | null }) {
   const zone = event.timeZone || 'Asia/Kolkata';
   const format = (o: Intl.DateTimeFormatOptions, locale = 'en-GB') => new Intl.DateTimeFormat(locale, { ...o, timeZone: zone }).format(event.startTime).toUpperCase();
   // The last word of the name goes on the small line under the large one.
@@ -179,9 +179,17 @@ export async function eventTicket(event: { slug: string; name: string; organizer
     stub: name[name.length - 1],
     scan: 'SCAN FOR EVENT',
   };
-  const content: TicketContent = { tier: 'free', name: reg.fullName, ticketId: reg.code, qrUrl: `${clientUrls[0]}/events/${event.slug}`, dateText: format({ day: 'numeric', month: 'long' }), words };
+  return { words, dateText: format({ day: 'numeric', month: 'long' }) };
+}
+
+export async function eventTicket(event: { slug: string; name: string; organizer?: string | null; platform?: string | null; startTime: Date; timeZone?: string | null }, reg: { code: string; fullName: string }) {
+  const settings = await ticketSettings();
+  const content: TicketContent = { tier: 'free', name: reg.fullName, ticketId: reg.code, qrUrl: eventUrl(event.slug), ...eventTicketWords(event) };
   return { width: TICKET_W, height: TICKET_H, ops: ticketLayout(settings, content) };
 }
+
+/** Where the code on a temporary event's ticket leads. */
+export const eventUrl = (slug: string) => `${clientUrls[0]}/events/${slug}`;
 
 /** A confirmed booking's own ticket. Returns null until the booking is confirmed. Asking again never changes the ticket ID. */
 export async function ticketFor(reg: any) {

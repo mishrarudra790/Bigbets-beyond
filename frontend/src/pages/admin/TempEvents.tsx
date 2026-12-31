@@ -1,4 +1,5 @@
 import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import GuestPhoto from './GuestPhoto';
 import { Link, useNavigate, useParams, useLocation } from 'react-router-dom';
 import { DataTable, PageHead } from '../../components/admin';
 import { Alert, Badge, Field, Spinner } from '../../components/ui';
@@ -184,7 +185,7 @@ function EventForm({ source, onSaved }: { source: Values; onSaved?: () => Promis
             <Field label="Listed under"><select className="input" value={s.kind ?? 'speaker'} onChange={(e) => change('kind', e.target.value)}><option value="speaker">Speakers</option><option value="guest">Guest list</option></select></Field>
             {cell(s, change, 'name', 'Name', { required: true, maxLength: 100 })}{cell(s, change, 'role', 'Role', { maxLength: 120 })}{cell(s, change, 'organization', 'Organization', { maxLength: 120 })}{cell(s, change, 'linkedin', 'LinkedIn', { type: 'url' })}
             <Field label="Biography"><textarea className="input" rows={3} maxLength={1500} value={s.biography} onChange={(e) => change('biography', e.target.value)} /></Field>
-            <ImageField label="Photo" value={s.image} onChange={(x) => change('image', x)} />
+            <GuestPhoto key={s.image} label="Photo" value={s.image} name={s.name} role={s.role} organization={s.organization} onChange={(x) => change('image', x)} />
           </>}
         </Rows>
       </Group>

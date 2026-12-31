@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHead } from '../../components/admin';
@@ -107,7 +108,7 @@ export default function RegistrationFormAdmin() {
             <div className="flex flex-wrap gap-2">
               <button type="button" className="btn-ghost" disabled={busy} onClick={() => save(false)}>Save draft</button>
               <button type="button" className="btn-primary" disabled={busy} onClick={() => save(true)}>Publish</button>
-              <a className="btn-sm" href="/register" target="_blank" rel="noopener noreferrer">View live form ↗</a>
+              <a className="btn-sm" href={`${BASE}/register`} target="_blank" rel="noopener noreferrer">View live form ↗</a>
             </div>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { FormEvent, useEffect, useState } from 'react';
 import { Alert } from '../ui';
 import { api, errorMessage } from '../../services/api';
@@ -25,7 +26,7 @@ export default function EntryPass({ booking, token, onResend }: { booking: Booki
     let live = true;
     // The library is loaded only here, so it never slows down the rest of the site. It is a CommonJS package, so its functions may sit under `default`.
     import('qrcode')
-      .then((m: any) => (m.default ?? m).toDataURL(`${window.location.origin}/scan?t=${encodeURIComponent(pass.qr)}`, { margin: 1, width: 240, errorCorrectionLevel: 'M', color: { dark: '#16325C', light: '#FFFFFF' } }))
+      .then((m: any) => (m.default ?? m).toDataURL(`${window.location.origin}${BASE}/scan?t=${encodeURIComponent(pass.qr)}`, { margin: 1, width: 240, errorCorrectionLevel: 'M', color: { dark: '#16325C', light: '#FFFFFF' } }))
       .then((u: string) => live && setQr(u), () => live && setQrFailed(true));
     return () => { live = false; };
   }, [pass?.qr]);

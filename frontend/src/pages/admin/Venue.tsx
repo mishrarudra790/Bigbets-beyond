@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { useState } from 'react';
 import { PageHead } from '../../components/admin';
 import { Alert, Spinner } from '../../components/ui';
@@ -53,7 +54,7 @@ export default function VenueAdmin() {
           </button>
         </div>
       </section>
-      <a href="/" target="_blank" rel="noreferrer" className="btn-ghost mt-5">Open the website</a>
+      <a href={`${BASE}/`} target="_blank" rel="noreferrer" className="btn-ghost mt-5">Open the website</a>
     </>
   );
 }

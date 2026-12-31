@@ -9,7 +9,7 @@ import { profileSchema, registrationFormSchema } from '../validators';
 import { BCRYPT_ROUNDS } from './auth';
 import { livePass } from './tempEvents';
 import { NO_ACCOUNT_HASH, checkPassword, requireSamePassword } from '../services/account';
-import { sendMail } from '../services/email';
+import { queueMail, sendMail } from '../services/email';
 import { assertConsent, needsAcceptance, requestMeta } from '../services/legal';
 import { AppError, bookingUrl, clientUrls, escapeRegex, handler, notFound, ok, randomToken, sha256 } from '../utils';
 import { endAll } from '../services/eventSession';
@@ -103,35 +103,55 @@ export const participantLogin = handler(async (req, res) => {
   ok(res, { ...(reg ? { registrationId: reg.registrationId, accessToken: sessionToken(reg) } : {}), ...(eventPass ? { eventPass } : {}) });
 });
 
-const GENERIC_RESET = 'If an account exists for that email, we have sent a password reset link.';
+const GENERIC_RESET = 'If an account exists with this email address, you will receive a password reset link shortly. Please check your inbox and spam folder.';
+const RESET_MINUTES = 30;
+const INVALID_RESET = 'This password reset link is invalid or has expired. Please request a new link.';
 
-/** Sends a single-use link that expires in one hour. The answer is the same whether or not the account exists. */
+/** Matches a record that has no link from the last minute, so one mailbox cannot be flooded with them. */
+const noRecentLink = () => ({ $or: [{ resetExpires: null }, { resetExpires: { $lt: new Date(Date.now() + (RESET_MINUTES - 1) * 60_000) } }] });
+
+function sendResetLink(to: string, name: string, token: string) {
+  // Sent after the answer, so the time taken does not say whether the address is registered.
+  queueMail(() => sendMail(to, 'password_reset', 'Reset Your ABTalksOnAI Password', {
+    account: true,
+    title: 'Reset your password',
+    paragraphs: [`Dear ${name},`, 'We received a request to reset your ABTalksOnAI account password.', 'Click the button below to securely create a new password.'],
+    button: { label: 'Reset My Password', url: `${clientUrls[0]}/reset-password#token=${token}` },
+    closing: [`This link will expire in ${RESET_MINUTES} minutes and can only be used once.`, 'If you did not request a password reset, you can safely ignore this email.', 'Warm regards,\nTeam ABTalksOnAI'],
+  }));
+}
+
+function sendChangedNotice(to: string, name: string) {
+  queueMail(() => sendMail(to, 'password_reset', 'Your ABTalksOnAI password was changed', {
+    account: true,
+    title: 'Your password was changed',
+    paragraphs: [`Dear ${name},`, 'The password of your ABTalksOnAI account has just been changed.'],
+    button: { label: 'Back to Login', url: `${clientUrls[0]}/login` },
+    closing: ['If you did not do this, reset your password straight away and contact the organisers.', 'Warm regards,\nTeam ABTalksOnAI'],
+  }));
+}
+
+const nameFor = async (email: string) => (await TempRegistration.findOne({ email }).sort({ createdAt: -1 }).select('fullName').lean())?.fullName ?? 'Participant';
+
+/** Sends a single-use link to the registered address. The answer is the same whether or not the account exists. */
 export const forgotPassword = handler(async (req, res) => {
-  // Somebody registered for the event on the website gets the email under that event's name, not the summit's.
-  const site = await siteFor(req);
-  const event = site.mode === 'event' && site.event && (await TempRegistration.exists({ eventId: site.event._id, email: req.body.email })) ? site.event : null;
-  const brand = event ? { brand: event.name, organizer: event.organizer || undefined } : {};
-  const reg = await Registration.findOne({ email: req.body.email }).sort({ active: -1, createdAt: -1 });
-  if (reg) {
-    const token = randomToken(32);
-    await Registration.updateOne({ _id: reg._id }, { $set: { resetHash: sha256(token), resetExpires: new Date(Date.now() + 3600_000) } });
-    await sendMail(reg.email, 'password_reset', `Reset your ${event?.name ?? 'BEYOND 2027'} password`, {
-      ...brand,
-      title: 'Reset your password',
-      paragraphs: [`Hello ${reg.fullName},`, 'Use the button below to choose a new password. The link works once and expires in one hour. If you did not ask for this, you can ignore this email.'],
-      button: { label: 'Choose a new password', url: `${clientUrls[0]}/reset-password#token=${token}` },
-    });
-  } else if ((await Account.exists({ email: req.body.email })) || (await TempRegistration.exists({ email: req.body.email }))) {
-    const token = randomToken(32);
-    await Account.updateOne({ email: req.body.email }, { $set: { resetHash: sha256(token), resetExpires: new Date(Date.now() + 3600_000) } }, { upsert: true });
-    await sendMail(req.body.email, 'password_reset', `Reset your ${event?.name ?? 'BEYOND'} password`, {
-      ...brand,
-      title: 'Reset your password',
-      paragraphs: ['Use the button below to choose a new password. The link works once and expires in one hour. If you did not ask for this, you can ignore this email.'],
-      button: { label: 'Choose a new password', url: `${clientUrls[0]}/reset-password#token=${token}` },
-    });
+  const { email } = req.body;
+  const reg = await Registration.findOne({ email }).sort({ active: -1, createdAt: -1 });
+  const known = reg || (await Account.exists({ email })) || (await TempRegistration.exists({ email }));
+  if (known) {
+    const token = randomToken(32); // only its hash is kept
+    const set = { $set: { resetHash: sha256(token), resetExpires: new Date(Date.now() + RESET_MINUTES * 60_000) } };
+    if (!reg) await Account.updateOne({ email }, { $setOnInsert: { email } }, { upsert: true });
+    const issued = reg ? await Registration.updateOne({ _id: reg._id, ...noRecentLink() }, set) : await Account.updateOne({ email, ...noRecentLink() }, set);
+    if (issued.modifiedCount) sendResetLink(reg?.email ?? email, reg?.fullName ?? (await nameFor(email)), token);
   }
   ok(res, { message: GENERIC_RESET });
+});
+
+/** Lets the page say at once that a link is used up or too old, before anything is typed. */
+export const checkResetLink = handler(async (req, res) => {
+  const link = { resetHash: sha256(req.body.token), resetExpires: { $gt: new Date() } };
+  ok(res, { valid: Boolean((await Registration.exists(link)) || (await Account.exists(link))) });
 });
 
 /** One use only: the update is atomic, so a second attempt with the same link finds nothing. Signing in again is then required everywhere. */
@@ -148,13 +168,18 @@ export const resetPassword = handler(async (req, res) => {
       { $set: { passwordHash, failedLogins: 0, lockedUntil: null }, $unset: { resetHash: 1, resetExpires: 1 } },
       { new: true },
     );
-    if (!account) throw new AppError(400, 'This reset link is not valid or has expired. Please ask for a new one.', 'INVALID_RESET');
+    if (!account) throw new AppError(400, INVALID_RESET, 'INVALID_RESET');
     // A booking made since the link was sent takes the new password too.
     await Registration.updateMany({ email: account.email }, { $set: { passwordHash }, $inc: { tokenEpoch: 1 } });
     await logSecurity('password_reset', { req, email: account.email });
+    sendChangedNotice(account.email, await nameFor(account.email));
     return ok(res, { reset: true });
   }
   await endAll(reg, 'password-reset');
+  // Any other link or sign-in for the same address ends too.
+  await Account.updateOne({ email: reg.email }, { $unset: { resetHash: 1, resetExpires: 1 } });
+  await Registration.updateMany({ email: reg.email, _id: { $ne: reg._id } }, { $unset: { resetHash: 1, resetExpires: 1 }, $inc: { tokenEpoch: 1 } });
+  sendChangedNotice(reg.email, reg.fullName);
   await logSecurity('password_reset', { req, reg, email: reg.email });
   ok(res, { reset: true });
 });

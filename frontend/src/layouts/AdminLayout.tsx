@@ -53,7 +53,7 @@ function eventMenu(id: string): { daily: Item[]; groups: Group[] } {
   const base = `event-mode/events/${id}`;
   const part = (hash: string, name: string, words = ''): Item => ({ path: base, hash, name, words });
   return {
-    daily: [{ path: '', name: 'Home' }, { path: 'registrations', name: 'Registrations', words: 'people attendees' }, { path: 'guests', name: 'Guest Management', words: 'guests leaders photos' }, { path: 'messages', name: 'Messages', words: 'contact questions reply' }],
+    daily: [{ path: '', name: 'Home' }, { path: 'registrations', name: 'Registrations', words: 'people attendees' }, { path: 'guests', name: 'Guest Management', words: 'guests leaders photos' }, { path: 'startups', name: 'AI Startup Management', words: 'startups showcase pitch likes analytics', only: 'superadmin' }, { path: 'messages', name: 'Messages', words: 'contact questions reply' }],
     groups: [
       { title: 'This event', open: true, items: [
         part('event', 'Name & description', 'title'), part('date-time-and-place', 'Date, time & place'), part('meeting-or-livestream-link', 'Meeting link', 'zoom'),

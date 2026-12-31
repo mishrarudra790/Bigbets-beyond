@@ -32,7 +32,7 @@ function linksFor(site: Site) {
   const v = site.event?.visibility;
   if (site.mode !== 'event' || !v?.homepage) return keep(['home', 'about', 'contact']);
   // A temporary event's page has its own sections; "About" is about the event.
-  return [['Home', 'home'], ['About', 'event'], ...(v.nav && v.speakers ? [['Speakers', 'speakers'], ...(site.event?.speakers.some((s) => s.kind === 'guest') ? [['Guests', 'guests']] : [])] : []), ...(v.nav && v.agenda ? [['Agenda', 'agenda']] : []), ['Contact', 'contact']];
+  return [['Home', 'home'], ['About', 'event'], ...(v.nav && v.speakers ? [['Speakers', 'speakers'], ...(site.event?.speakers.some((s) => s.kind === 'guest') ? [['Guests', 'guests']] : [])] : []), ...(v.nav && v.agenda ? [['Agenda', 'agenda']] : []), ...(v.nav && site.event?.showcase ? [['AI Startups', 'startups']] : []), ['Contact', 'contact']];
 }
 
 // The full artwork is unreadable at header height, so the header pairs the emblem with live text.

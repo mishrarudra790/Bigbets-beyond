@@ -7,6 +7,8 @@ import { consentPayload } from '../components/Legal';
 import PasswordInput from '../components/PasswordInput';
 import PhoneInput, { isValidMobile } from '../components/PhoneInput';
 import GuestSection from '../components/guests/GuestSection';
+import StartupShowcase from '../components/startups/StartupShowcase';
+import { comeBack } from '../components/startups/comeBack';
 import GlobalAIRoundtableGlobe from '../components/globe/GlobalAIRoundtableGlobe';
 import { Countdown } from '../components/sections/Hero';
 import TimeZoneSelect from '../components/TimeZoneSelect';
@@ -90,7 +92,12 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
                 <p className="mt-6 text-lg font-medium text-ice">{day(e.startTime, zone)}</p>
                 <p className="mt-1 text-soft">{timeRange(e.startTime, e.endTime, zone)} · {[FORMAT[e.format], e.platform].filter(Boolean).join(', ')}</p>
                 <TimeZoneSelect className="mt-3" />
-                {action && <div className="mt-8"><SmartLink to={action.to} className="btn-white">{action.text}<ArrowOut /></SmartLink></div>}
+                {(action || e.showcase) && (
+                  <div className="mt-8 flex flex-wrap gap-3">
+                    {action && <SmartLink to={action.to} className="btn-white">{action.text}<ArrowOut /></SmartLink>}
+                    {e.showcase && <button type="button" className="btn-ghost" onClick={() => document.getElementById('startups')?.scrollIntoView({ behavior: 'smooth' })}>Visit AI Startups</button>}
+                  </div>
+                )}
               </div>
               {/* Third in the grid: before the globe on phones, on its own centred row on wider screens. */}
               {table && countdown}
@@ -161,6 +168,8 @@ export default function TempEventPage({ event: e }: { event: TempEvent }) {
       {!e.completed && (
         <StageScreen event={e} register={show.registration && e.registration ? () => navigate({ pathname, search, hash: 'register' }, { state: { keepScroll: true } }) : null} />
       )}
+
+      <StartupShowcase slug={e.slug} registerOpen={show.registration && open} />
 
       {e.features.length > 0 && (
         <section id="features" className="section">
@@ -322,7 +331,7 @@ function EventForm({ event: e, preview }: { event: TempEvent; preview: boolean }
       const sent = Object.fromEntries(['fullName', 'email', ...Object.keys(fields).filter(asked)].map((k) => [k, val(k)]));
       const r = await post<{ code: string; token: string }>(`/events/${e.slug}/registrations`, { ...sent, password: values.password, answers, ...consentPayload({ acceptTerms: true, acceptPrivacy: true, communicationConsent: updates, recordingConsent: false }, legal.data) });
       keepEventPass(e.slug, r);
-      navigate(`/events/${e.slug}/pass/${r.code}`);
+      navigate(comeBack() || `/events/${e.slug}/pass/${r.code}`);
     } catch (err: any) {
       if (err?.response?.data?.error?.code === 'POLICY_UPDATED') legal.reload();
       setError(errorMessage(err));

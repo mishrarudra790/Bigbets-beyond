@@ -648,4 +648,21 @@ export const tempRegistrationSchema = z.object({
   password: z.string().min(8, 'Use at least 8 characters').max(72),
   ...acceptance,
 });
+// Somebody with a booking takes their place with one click, so the form is not asked again. Without the acceptance it only looks up.
+export const fromBookingSchema = z.object({ registrationId: z.string().max(40), ...z.object(acceptance).partial().shape });
 export const tempRegistrationStatusSchema = z.object({ status: z.enum(['confirmed', 'cancelled']) });
+
+// ---------- AI Startup Showcase ----------
+const startupFields = {
+  name: text(100, 2), founder: text(100, 2), logo: z.union([uploadPath, z.literal('')]), banner: uploadPath, website: httpUrl,
+  videoUrl: z.string().trim().max(500).url().regex(approvedVideoHost, 'Use a YouTube or Vimeo video link'),
+  category: text(60, 2), description: text(600, 10), duration: z.string().trim().max(20), priority: z.number().int().min(0).max(9999),
+  status: z.enum(['draft', 'published']), active: z.boolean(), archived: z.boolean(),
+};
+export const startupSchema = z.object({ ...startupFields, logo: startupFields.logo.default(''), duration: startupFields.duration.default(''), priority: startupFields.priority.default(0), status: startupFields.status.default('draft'), active: startupFields.active.default(true), archived: startupFields.archived.default(false) });
+export const startupPatchSchema = z.object(startupFields).partial();
+export const startupOrderSchema = z.object({ ids: z.array(objectId).max(500) });
+export const showcaseSettingsSchema = z.object({ enabled: z.boolean(), heading: text(80, 2), description: z.string().trim().max(300), showLikes: z.boolean(), likesEnabled: z.boolean(), hiddenEvents: z.array(objectId).max(200) });
+const signedInAs = { code: z.string().max(40).optional(), registrationId: z.string().max(40).optional() };
+export const startupLikeSchema = z.object({ liked: z.boolean(), ...signedInAs });
+export const startupClickSchema = z.object({ kind: z.enum(['video', 'website']) });

@@ -9,6 +9,8 @@ import Confirmation from '../components/Confirmation';
 import BookingSuccess from '../components/ticket/BookingSuccess';
 import ConsentManager from '../components/ConsentManager';
 import PassBadge from '../components/PassBadge';
+import EventTicket from '../components/ticket/EventTicket';
+import { useSite } from '../context/SiteContext';
 import { Alert, ArrowOut, Fancy, Spinner } from '../components/ui';
 import { payNow, rupees } from '../services/payments';
 import { useFetch } from '../hooks/useFetch';
@@ -21,7 +23,14 @@ interface Join { room: string; meetingUrl: string; qaInfo: string; schedule: { _
 // Pulls in the phone-number library, so it loads only when the booking page is opened.
 const ProfileCard = lazy(() => import('../components/registration/ProfileCard'));
 
+/** While another event is on the website, a booking shows that event's ticket, not the summit's. The booking itself is left as it is. */
 export default function BookingPage() {
+  const { site, pending } = useSite();
+  if (pending) return <Spinner />;
+  return site.mode === 'event' && site.event ? <EventTicket slug={site.event.slug} name={site.event.name} /> : <SummitBooking />;
+}
+
+function SummitBooking() {
   useZone();
   const { id = '' } = useParams();
   const { hash, pathname } = useLocation();

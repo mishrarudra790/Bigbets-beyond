@@ -2,9 +2,10 @@ import { waitUntil } from '@vercel/functions';
 import nodemailer from 'nodemailer';
 import { env } from '../config/env';
 import { EmailLog, Registration, getEvent } from '../models';
+import { sendViaAbt, undeliverable, viaAbt } from './abtMailer';
 import { ticketFor } from './ticketDesign';
 import { printable, ticketPdfFile } from './ticketPdf';
-import { bookingUrl, escapeHtml as e } from '../utils';
+import { bookingUrl, clientUrls, escapeHtml as e } from '../utils';
 
 const transport = env.SMTP_HOST
   ? nodemailer.createTransport({
@@ -30,6 +31,44 @@ interface Body {
   brand?: string; // another event's name in place of the summit's
   organizer?: string;
   attachments?: { filename: string; content: Buffer; contentType: string }[];
+  account?: boolean; // about the person's sign-in: drawn in the ABTalksOnAI style
+  closing?: string[]; // lines under the button
+  ticket?: { brand: string; date: string; title: string; subtitle: string; name: string; label: string; footer: string; scan: string; id: string; qr: string };
+}
+
+/** The ticket drawn with tables, so it shows in every mail app without an attachment. The code is below, so it fits a phone. */
+function ticketCard(t: NonNullable<Body['ticket']>) {
+  const cell = 'color:#ffffff;font-family:Arial,sans-serif';
+  return `<table role="presentation" width="100%" style="margin:8px 0 6px;border-collapse:separate;border-spacing:0">
+<tr><td bgcolor="#2b3a4b" style="${cell};padding:20px;border-radius:14px 14px 0 0;background:linear-gradient(120deg,#151c24,#5b7186)">
+<table role="presentation" width="100%"><tr><td style="${cell};font-size:15px;font-weight:700">${e(t.brand)}</td><td align="right" style="${cell};font-size:12px;font-weight:700;letter-spacing:1px">${e(t.date)}</td></tr></table>
+<div style="font-size:22px;font-weight:700;letter-spacing:1px;margin-top:14px">${e(t.title)}</div>
+<div style="font-size:11px;letter-spacing:3px;margin-top:4px">${e(t.subtitle)}</div>
+<div style="font-size:21px;font-weight:700;margin-top:20px;text-transform:uppercase;word-break:break-word">${e(t.name)}</div>
+<div style="font-size:12px;letter-spacing:2px;margin-top:6px">${e(t.label)}</div>
+<div style="font-size:11px;margin-top:14px;padding-top:10px;border-top:1px solid #9fb0c0">${e(t.footer)}</div>
+</td></tr>
+<tr><td bgcolor="#000000" align="center" style="${cell};padding:18px;border-radius:0 0 14px 14px;border-top:2px dashed #ffffff">
+<img src="${e(t.qr)}" width="140" height="140" alt="QR code for the event page" style="display:block;background:#ffffff;padding:8px;border-radius:6px">
+<div style="font-size:11px;letter-spacing:3px;margin-top:10px">${e(t.scan)}</div>
+<div style="font-size:14px;font-weight:700;margin-top:6px">${e(t.id)}</div>
+</td></tr></table>`;
+}
+
+/** Light, like the ABTalksOnAI website, and one column that shrinks to fit a phone. */
+function accountLayout({ title, paragraphs, button, closing = [], ticket }: Body) {
+  const line = (p: string) => `<p style="margin:0 0 14px;line-height:1.6;white-space:pre-line">${e(p)}</p>`;
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#F2E9DF;padding:16px;font-family:Inter,Segoe UI,Arial,sans-serif;color:#16325C">
+<table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#FAF7F2;border:1px solid #E0CDBA;border-radius:16px">
+<tr><td style="padding:20px 24px;border-bottom:3px solid #215AC5"><img src="${e(clientUrls[0])}/abtalks-logo.png" width="180" alt="ABTalksOnAI" style="display:block;max-width:70%;height:auto"></td></tr>
+<tr><td style="padding:24px">
+<h1 style="font-size:22px;margin:0 0 16px">${e(title)}</h1>
+${paragraphs.map(line).join('')}
+${ticket ? ticketCard(ticket) : ''}
+${button ? `<p style="margin:22px 0"><a href="${e(button.url)}" style="display:inline-block;background:#2057A6;color:#ffffff;padding:14px 26px;border-radius:999px;text-decoration:none;font-weight:700">${e(button.label)}</a></p>` : ''}
+${closing.map(line).join('')}
+</td></tr>
+</table></body></html>`;
 }
 
 function layout({ title, paragraphs, rows = [], button, brand, organizer }: Body) {
@@ -47,13 +86,20 @@ ${button ? `<p style="margin:24px 0"><a href="${e(button.url)}" style="backgroun
 }
 
 export async function sendMail(to: string, type: EmailType, subject: string, body: Body): Promise<'sent' | 'not_configured' | 'failed'> {
-  let status = env.SMTP_HOST ? 'sent' : 'not_configured';
+  const abt = viaAbt(type) && !undeliverable(to);
+  const configured = abt || Boolean(env.SMTP_HOST);
+  let status = configured ? 'sent' : 'not_configured';
   let error: string | undefined;
   try {
-    const text = [body.title, ...body.paragraphs, ...(body.rows ?? []).map(([k, v]) => `${k}: ${v}`), body.button ? `${body.button.label}: ${body.button.url}` : ''].join('\n\n');
-    await transport.sendMail({ from: env.MAIL_FROM, to, subject, text, replyTo: body.replyTo, html: layout(body), attachments: body.attachments });
+    // ABT-Mailer carries no files: a ticket is then opened from its link instead.
+    if (abt && body.attachments?.length) body = { ...body, attachments: undefined, paragraphs: body.paragraphs.map((p) => (p === TICKET_ATTACHED ? 'Your personal ticket is on your booking page: use the button below.' : p)) };
+    const text = [body.title, ...body.paragraphs, ...(body.rows ?? []).map(([k, v]) => `${k}: ${v}`), body.button ? `${body.button.label}: ${body.button.url}` : '', ...(body.closing ?? []), body.ticket ? `Ticket ${body.ticket.id} · ${body.ticket.name} · ${body.ticket.footer}` : ''].join('\n\n');
+    const html = body.account ? accountLayout(body) : layout(body);
+    const sensitive = type === 'password_reset' || Boolean(body.button?.url.includes('#token='));
+    if (abt) await sendViaAbt({ kind: type, to, subject, html, text, replyTo: body.replyTo, essential: type !== 'event_reminder', sensitive });
+    else await transport.sendMail({ from: env.MAIL_FROM, to, subject, text, replyTo: body.replyTo, html, attachments: body.attachments });
     // Without SMTP, developers still need the links; this never runs in production.
-    if (!env.SMTP_HOST && env.NODE_ENV === 'development') console.log(`[email:not-sent] ${type} -> ${to}\n${text}\n`);
+    if (!configured && env.NODE_ENV === 'development') console.log(`[email:not-sent] ${type} -> ${to}\n${text}\n`);
   } catch (err) {
     status = 'failed';
     error = (err as Error).message;
@@ -64,6 +110,8 @@ export async function sendMail(to: string, type: EmailType, subject: string, bod
 }
 
 type Reg = { registrationId: string; fullName: string; email: string; registrationStatus: string };
+
+const TICKET_ATTACHED = 'Your personal ticket is attached.';
 
 const COPY = {
   registration_received: { subject: 'Registration received', title: 'We have your registration', text: 'Thank you for registering. Use your private link below to follow its status.' },
@@ -91,7 +139,7 @@ export async function notifyRegistration(type: keyof typeof COPY, reg: Reg) {
   const attachments = type === 'booking_confirmation' ? await ticketAttachment(reg.registrationId) : [];
   await sendMail(reg.email, type, `${c.subject} – ${reg.registrationId}`, {
     title: c.title,
-    paragraphs: [`Hello ${reg.fullName},`, c.text, ...(attachments.length ? ['Your personal ticket is attached.'] : [])],
+    paragraphs: [`Hello ${reg.fullName},`, c.text, ...(attachments.length ? [TICKET_ATTACHED] : [])],
     attachments,
     rows: [
       ['Registration ID', reg.registrationId],

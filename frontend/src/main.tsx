@@ -1,3 +1,4 @@
+import { BASE } from './services/base';
 import { MotionConfig } from 'framer-motion';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -50,7 +51,7 @@ function EventPage() {
 window.__started = true; // see index.html
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={BASE || '/'}>
       <MotionConfig reducedMotion="user">
         <EventProvider>
          <ParticipantProvider>

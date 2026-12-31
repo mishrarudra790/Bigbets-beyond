@@ -139,7 +139,7 @@ describe('personal tickets', () => {
     const r = await register('design@example.com');
     const a = await ticket(r);
     expect(a).toMatchObject({ width: 1800, height: 600, ticketId: r.ticketPass.id, category: 'FREE ENTRY PASS', status: 'active' });
-    expect(texts(a)).toEqual(expect.arrayContaining(['BigBets.AI', 'BEYOND 2027', 'VIRTUAL GLOBAL AI SUMMIT', 'TEST PERSON', 'SCAN TO VERIFY', 'UNIQUE TICKET ID', r.ticketPass.id, 'beyond.bigbets.ai']));
+    expect(texts(a)).toEqual(expect.arrayContaining(['BigBets.AI', 'BEYOND 2027', 'VIRTUAL GLOBAL AI SUMMIT', 'TEST PERSON', 'SCAN TO VERIFY', 'UNIQUE TICKET ID', r.ticketPass.id, 'abtalks.in/event']));
     expect(a.ops.filter((o: any) => o.t === 'qr')).toHaveLength(1);
     expect((await ticket(r)).ticketId).toBe(a.ticketId);
   });

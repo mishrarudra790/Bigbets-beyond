@@ -23,6 +23,7 @@ import RegistrationFormAdmin from './RegistrationForm';
 import Overview from './Overview';
 import Messages from './Messages';
 import GuestsAdmin from './Guests';
+import StartupsAdmin from './Startups';
 import { useAdminSite } from './adminSite';
 import Registrations from './Registrations';
 import VirtualAdmin from './Virtual';
@@ -50,6 +51,7 @@ export default function AdminApp() {
           <Route path="registrations" element={<LiveRegistrations />} />
           <Route path="messages" element={<Messages />} />
           <Route path="guests" element={<GuestsAdmin />} />
+          <Route path="startups" element={<StartupsAdmin />} />
           <Route path="speakers" element={<SpeakersAdmin />} />
           <Route path="partners" element={<PartnersAdmin />} />
           {(['stage', 'rooms', 'startup', 'price', 'news'] as const).map((s) => <Route key={s} path={`lobby-${s}`} element={<LobbyAdmin key={s} section={s} />} />)}

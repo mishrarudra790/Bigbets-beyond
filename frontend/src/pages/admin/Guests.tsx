@@ -193,7 +193,7 @@ function GuestForm({ event, guest, order: at, total, onClose, onSave, onPreview 
   return (
     <Modal title={guest.name ? `Edit ${guest.name}` : 'Add New Guest'} onClose={onClose}>
       <form noValidate className="space-y-3" onSubmit={(e: FormEvent) => { e.preventDefault(); submit(true); }}>
-        <GuestPhoto value={g.image} onChange={(image) => set({ image })} />
+        <GuestPhoto value={g.image} name={g.name} role={g.role} organization={g.organization} onChange={(image) => set({ image })} />
         {text('name', 'Guest full name *', 'Anil Bajpai', 100)}
         {text('role', 'Designation / job title *', 'Vice President', 120)}
         {text('organization', 'Company / organization *', 'EXL', 120)}

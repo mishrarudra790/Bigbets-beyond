@@ -1,7 +1,7 @@
 // Sharing links and the invitation text. Nothing here ever includes a personal detail.
 
 /** The public address of the event site. Set VITE_PUBLIC_URL to change it; it is never taken from the visitor's address bar. */
-export const DEFAULT_PUBLIC_URL = 'https://beyond.bigbets.ai';
+export const DEFAULT_PUBLIC_URL = 'https://www.abtalks.in/event';
 
 export function publicSiteUrl(): string {
   const configured = String(import.meta.env.VITE_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');

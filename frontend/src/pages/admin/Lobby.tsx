@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { DataTable, FieldDef, FormModal, PageHead } from '../../components/admin';
 import SectionCard from '../../components/lobby/SectionCard';
@@ -232,7 +233,7 @@ export default function LobbyAdmin({ section }: { section: LobbyKey | 'news' }) 
   if (user?.role !== 'superadmin') return <Alert>Only the Super Admin can manage the event lobby.</Alert>;
   return (
     <>
-      <PageHead title={TITLES[section]}><a className="btn-sm" href="/#lobby" target="_blank" rel="noopener noreferrer">View the lobby ↗</a></PageHead>
+      <PageHead title={TITLES[section]}><a className="btn-sm" href={`${BASE}/#lobby`} target="_blank" rel="noopener noreferrer">View the lobby ↗</a></PageHead>
       {section === 'news' ? <NewsEditor /> : <SectionEditor kind={section} />}
       {section === 'rooms' && <RoomsManager />}
     </>

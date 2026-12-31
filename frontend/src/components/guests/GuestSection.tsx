@@ -18,7 +18,7 @@ function Slider({ guests }: { guests: Guest[] }) {
   const track = useRef<HTMLUListElement>(null);
   const held = useRef(0); // until when the visitor is using it
   const [moves, setMoves] = useState(false); // only when they do not all fit
-  const [stopped, setStopped] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [calm] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches); // no automatic movement for those who ask for none
   const [over, setOver] = useState(false);
   const count = guests.length;
   const step = () => (track.current?.firstElementChild as HTMLElement).offsetWidth + GAP;
@@ -32,7 +32,7 @@ function Slider({ guests }: { guests: Guest[] }) {
   }, [count]);
 
   useEffect(() => {
-    if (!moves || stopped || over) return;
+    if (!moves || calm || over) return;
     const timer = setInterval(() => {
       const el = track.current!;
       const box = el.getBoundingClientRect();
@@ -42,12 +42,11 @@ function Slider({ guests }: { guests: Guest[] }) {
       el.scrollBy({ left: step(), behavior: 'smooth' });
     }, 2000);
     return () => clearInterval(timer);
-  }, [moves, stopped, over, count]);
+  }, [moves, calm, over, count]);
 
   const touched = () => { held.current = Date.now() + 5000; };
   return (
-    <>
-      <ul
+    <ul
         ref={track} className={`${styles.track} ${moves ? '' : styles.still}`}
         onPointerEnter={(e) => e.pointerType === 'mouse' && setOver(true)} onPointerLeave={() => setOver(false)}
         onFocus={() => setOver(true)} onBlur={() => setOver(false)} onTouchStart={touched} onTouchEnd={touched} onWheel={touched}
@@ -55,9 +54,7 @@ function Slider({ guests }: { guests: Guest[] }) {
         {(moves ? [...guests, ...guests] : guests).map((g, i) => (
           <li key={`${g.name}-${i}`} className={styles.slide} aria-hidden={i >= count || undefined}><GuestCard guest={g} copy={i >= count} /></li>
         ))}
-      </ul>
-      {moves && <div className="mt-3 text-center"><button type="button" className="btn-sm" onClick={() => setStopped(!stopped)}>{stopped ? 'Play' : 'Pause'}</button></div>}
-    </>
+    </ul>
   );
 }
 

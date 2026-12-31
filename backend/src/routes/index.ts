@@ -18,6 +18,7 @@ import * as design from '../controllers/ticketDesign';
 import * as homepage from '../controllers/homepage';
 import * as mode from '../controllers/eventMode';
 import * as small from '../controllers/tempEvents';
+import * as startups from '../controllers/startups';
 import { currentState, freeOnlyWhenHidden, roomPart, summitPart } from '../services/eventMode';
 import * as virtual from '../controllers/virtual';
 import * as vadmin from '../controllers/virtualAdmin';
@@ -72,6 +73,7 @@ api.put('/registrations/:id/profile', limiter(60), booking.updateProfile);
 api.post('/registrations/login', limiter(10), validate(v.participantLoginSchema), booking.participantLogin);
 api.post('/registrations/forgot-password', limiter(5), validate(v.accessLinkSchema), booking.forgotPassword);
 api.post('/registrations/reset-password', limiter(10), validate(v.participantResetSchema), booking.resetPassword);
+api.post('/registrations/reset-password/check', limiter(30), validate(v.verifyEmailSchema), booking.checkResetLink);
 api.post('/registrations/verify-email', limiter(20), validate(v.verifyEmailSchema), booking.verifyEmail);
 api.post('/registrations/:id/verify-email/send', limiter(5), booking.resendVerification);
 
@@ -145,7 +147,18 @@ api.put('/admin/venue', owner, validate(v.venueSchema), homepage.adminSaveVenue)
 api.get('/event-mode', limiter(900), mode.getEventMode);
 api.get('/events/:slug', limiter(600), small.getTempEventPublic);
 api.post('/events/:slug/view', limiter(60), small.countView);
+api.get('/events/:slug/ticket-qr.png', limiter(600), small.ticketQr);
+// AI Startup Showcase
+api.get('/events/:slug/startups', limiter(600), startups.listPublic);
+api.put('/events/:slug/startups/:id/like', limiter(120), id, validate(v.startupLikeSchema), startups.like);
+api.post('/events/:slug/startups/:id/click', limiter(120), id, validate(v.startupClickSchema), startups.click);
+api.get('/admin/startups', owner, startups.adminList);
+api.post('/admin/startups', owner, validate(v.startupSchema), startups.create);
+api.put('/admin/startups/order', owner, validate(v.startupOrderSchema), startups.reorder);
+api.put('/admin/startups/settings', owner, validate(v.showcaseSettingsSchema), startups.saveSettings);
+api.patch('/admin/startups/:id', owner, id, validate(v.startupPatchSchema), startups.update);
 api.post('/events/:slug/registrations', limiter(20), validate(v.tempRegistrationSchema), small.registerForEvent);
+api.post('/events/:slug/from-booking', limiter(30), validate(v.fromBookingSchema), small.registerFromBooking);
 api.get('/events/:slug/registrations/:code', limiter(300), small.myRegistration);
 api.post('/events/:slug/registrations/:code/join', limiter(60), small.joinMeeting);
 api.get('/admin/event-mode', owner, mode.adminOverview);

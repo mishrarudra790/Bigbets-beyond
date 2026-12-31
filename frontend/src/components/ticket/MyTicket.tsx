@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { errorMessage, get, tokenHeader } from '../../services/api';
@@ -46,13 +47,13 @@ export default function MyTicket({ booking, token, start, end, eventName, canJoi
   const png = () => run('png', async () => { download(await picture(), ticketFileName(ticket.ticketId, 'png')); return 'Your ticket image has been downloaded.'; });
   const pdf = () => run('pdf', async () => { download(await pdfFromCanvas(await drawTicket(drawing!)), ticketFileName(ticket.ticketId, 'pdf')); return 'Your ticket PDF has been downloaded.'; });
   const calendar = () => run('calendar', async () => {
-    download(calendarFile({ eventName, start, end, registrationId: booking.registrationId, origin: window.location.origin }), 'BEYOND-Virtual-AI-Summit-2027.ics');
+    download(calendarFile({ eventName, start, end, registrationId: booking.registrationId, origin: `${window.location.origin}${BASE}` }), 'BEYOND-Virtual-AI-Summit-2027.ics');
     return 'The calendar file has been downloaded. Open it to add the event.';
   });
   // Shares the ticket picture where the device can; its QR code only shows your name and an invitation.
   const share = () => run('share', async () => {
     const text = `I'm attending ${eventName} on ${day(start)}. Join me!`;
-    const url = `${window.location.origin}/`;
+    const url = `${window.location.origin}${BASE}/`;
     const file = new File([await picture()], ticketFileName(ticket.ticketId, 'png'), { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: eventName, text: `${text} ${url}` }); return; }
     if (navigator.share) { await navigator.share({ title: eventName, text, url }); return; }

@@ -20,6 +20,12 @@ const schema = z.object({
   SMTP_USER: z.string().default(''),
   SMTP_PASS: z.string().default(''),
   MAIL_FROM: z.string().default('Virtual AI Event Summit <no-reply@example.com>'),
+  // ABT-Mailer (Amazon SES). EMAIL_VIA_ABT_KINDS is * or a comma list of email types; anything else uses SMTP.
+  ABT_MAILER_URL: z.string().default(''),
+  ABT_MAILER_HMAC_SECRET: z.string().default(''),
+  EMAIL_VIA_ABT_KINDS: z.string().default(''),
+  MAIL_FROM_EMAIL: z.string().default('team@abtalks.in'),
+  MAIL_FROM_NAME: z.string().default('ABTalksOnAI'),
   CONTACT_EMAIL: z.string().default(''),
   CRON_SECRET: z.string().default(''),
   // Video for the small rooms. Without JITSI_DOMAIN the rooms say so instead of faking a meeting.

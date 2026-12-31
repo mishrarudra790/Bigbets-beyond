@@ -1,3 +1,4 @@
+import { BASE } from '../services/base';
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useEvent } from './EventContext';
@@ -12,7 +13,7 @@ export interface Feature { key: string; title: string; text: string; buttonText:
 export interface TempEvent {
   slug: string; name: string; title: string; subtitle: string; description: string; organizer: string; audience: string;
   startTime: string; endTime: string; timeZone: string; format: 'virtual' | 'in-person' | 'hybrid'; platform: string; venue: string; formatNote: string;
-  banner: string; thumbnail: string; completed: boolean; agendaPdf?: string; screenImage?: string;
+  banner: string; thumbnail: string; completed: boolean; agendaPdf?: string; screenImage?: string; showcase?: boolean;
   speakers: Guest[];
   guestsHeading?: string; guestsLimit?: number;
   agenda: { startTime: string; endTime: string; title: string; description: string; speaker: string }[];
@@ -120,7 +121,7 @@ export function PreviewBar() {
   return (
     <div role="status" className="fixed inset-x-0 bottom-0 z-40 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 border-t border-line bg-navy px-4 py-2 text-sm text-ice">
       <span><b>Preview:</b> {site.mode === 'event' ? site.event?.name : site.mode === 'normal' ? 'Normal Website' : 'BEYOND – Global AI Summit'}. Only you can see this.</span>
-      <button type="button" className="min-h-[44px] font-semibold text-neon underline" onClick={() => { stopPreview(); window.location.assign('/admin/dashboard/event-mode'); }}>Exit preview</button>
+      <button type="button" className="min-h-[44px] font-semibold text-neon underline" onClick={() => { stopPreview(); window.location.assign(`${BASE}/admin/dashboard/event-mode`); }}>Exit preview</button>
     </div>
   );
 }

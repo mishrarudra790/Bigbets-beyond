@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import PasswordInput from '../components/PasswordInput';
 import { Alert, ArrowOut, Fancy, Field } from '../components/ui';
 import PassBadge from '../components/PassBadge';
+import { comeBack } from '../components/startups/comeBack';
 import { useSite } from '../context/SiteContext';
 import { errorMessage, eventPass, keepEventPass, post, saveBooking } from '../services/api';
 
@@ -26,6 +27,11 @@ export default function Login() {
     try {
       const { registrationId, accessToken, eventPass } = await post<{ registrationId?: string; accessToken?: string; eventPass?: { slug: string; code: string; token: string } }>('/registrations/login', { email, password });
       if (registrationId && accessToken) saveBooking(registrationId, accessToken);
+      const back = comeBack();
+      if (back && (eventPass || registrationId)) {
+        if (eventPass) keepEventPass(eventPass.slug, eventPass);
+        return navigate(back);
+      }
       if (eventPass) {
         keepEventPass(eventPass.slug, eventPass);
         // While that event is on, logging in leads to it.
@@ -61,13 +67,11 @@ export default function Login() {
           <Field label="Password">
             <PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
+          <p className="!mt-1 text-right text-sm"><Link className="inline-block py-2.5 text-neon underline underline-offset-4" to="/forgot-password">Forgot Password?</Link></p>
           {error && <Alert>{error}</Alert>}
           {signedIn && <Alert tone="success">Your email and password are correct. You have no registration for what is open right now.</Alert>}
           <button className="btn-white w-full" disabled={busy}>{busy ? 'Logging in…' : <>Log in<ArrowOut /></>}</button>
-          <div className="flex flex-wrap justify-between gap-x-6 text-sm text-soft">
-            <p>Not registered yet? <Link className="inline-block py-2.5 text-neon underline underline-offset-4" to="/register">Register</Link></p>
-            <Link className="inline-block py-2.5 text-neon underline underline-offset-4" to="/forgot-password">Forgot your password?</Link>
-          </div>
+          <p className="text-sm text-soft">Not registered yet? <Link className="inline-block py-2.5 text-neon underline underline-offset-4" to="/register">Register</Link></p>
         </form>
       </div>
     </div>

@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from 'express';
 import { readAdmin } from '../middleware';
 import { AuditLog, EVENT_PARTS, EventMode, EventPart, SiteMode, TEMP_FEATURES, TempEvent, Ticket, VirtualRoom, Visibility } from '../models';
 import { AppError, handler } from '../utils';
+import { showcaseOn } from './startups';
 
 /**
  * Event Mode: which event the public website shows. An extra layer on top of the summit, which stays exactly as it is.
@@ -207,6 +208,6 @@ export async function siteView(req: Request) {
     preview: site.preview,
     visibility: site.mode === 'summit' ? site.visibility : null,
     normalPage: site.normalPage,
-    event: site.event ? publicEvent(site.event) : null,
+    event: site.event ? { ...publicEvent(site.event), showcase: await showcaseOn(site.event._id) } : null,
   };
 }

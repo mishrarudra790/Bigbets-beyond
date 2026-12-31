@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { ReactNode, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DataTable, PageHead } from '../../components/admin';
@@ -59,7 +60,7 @@ export default function EventModeAdmin() {
           <p className="mt-1 text-xs text-soft">{data.changedAt ? `Since ${new Date(data.changedAt).toLocaleString()} · ${data.changedBy}` : 'The website has not been switched yet.'}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <a href="/" target="_blank" rel="noreferrer" className="btn-ghost">Open the website</a>
+          <a href={`${BASE}/`} target="_blank" rel="noreferrer" className="btn-ghost">Open the website</a>
           {data.previous && <button type="button" className="btn-ghost" disabled={Boolean(data.previous.blocked)} title={data.previous.blocked ?? undefined} onClick={restore}>Restore previous mode: {data.previous.name}</button>}
           {data.mode === 'event' && <button type="button" className="btn-primary" onClick={() => setAsk(<Deactivate data={data} onClose={close} onSend={(t) => send('/admin/event-mode/switch', t)} />)}>Deactivate event</button>}
         </div>

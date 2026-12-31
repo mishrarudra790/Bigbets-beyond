@@ -500,3 +500,48 @@ describe('policies and reset email under the event’s name', () => {
     expect(await text()).toBe(summit);
   });
 });
+
+describe('a summit booking while another event is on', () => {
+  it('gets that event’s ticket once, only for its own holder, and leaves the booking alone', async () => {
+    const id = (await roundtable())._id;
+    await status(id, 'published').expect(200);
+    await go('event', id).then((r: any) => expect(r.status).toBe(200));
+    const { slug } = await roundtable();
+    const url = `/api/events/${slug}/from-booking`;
+    const legal = (await anon('/api/legal').expect(200)).body.data.policies;
+    const accept = { acceptTerms: true, acceptPrivacy: true, termsVersion: legal.terms.version, privacyVersion: legal.privacy.version };
+    const booking = await Registration.findOne({ email: 'asha@example.com' }).lean();
+    const ask = (token: string, body: object = {}) => request(app).post(url).set('X-Access-Token', token).send({ registrationId: booking!.registrationId, ...body });
+    expect((await ask('wrong', accept)).status).toBe(401);
+    const login = (await request(app).post('/api/registrations/login').send({ email: 'asha@example.com', password: 'Summit-pass-1' }).expect(200)).body.data;
+    const had = await TempRegistration.countDocuments({ eventId: id, email: 'asha@example.com' });
+    if (!had) expect((await ask(login.accessToken)).body.data.code).toBe(''); // looking does not register
+    const first = (await ask(login.accessToken, accept)).body.data;
+    expect(first.code).toMatch(/^EVT-/);
+    expect((await ask(login.accessToken, accept)).body.data.code).toBe(first.code);
+    expect(await TempRegistration.countDocuments({ eventId: id, email: 'asha@example.com' })).toBe(1);
+    expect(await Registration.findOne({ email: 'asha@example.com' }).lean()).toMatchObject({ registrationStatus: booking!.registrationStatus, registrationId: booking!.registrationId });
+    await flushMail();
+  });
+});
+
+describe('the ticket email', () => {
+  it('is sent on registering, under a ticket subject, with a code picture that loads', async () => {
+    const id = (await roundtable())._id;
+    await status(id, 'published');
+    await go('event', id);
+    const { slug } = await roundtable();
+    await edit(id, { meetingAccess: 'approved' }).then((r: any) => expect(r.status).toBe(200));
+    await request(app).post(`/api/events/${slug}/registrations`).send(person('ticket.wait@example.com')).expect(201);
+    await flushMail();
+    expect((await EmailLog.findOne({ to: 'ticket.wait@example.com' }).lean())?.subject).toMatch(/^Registration received/);
+    await edit(id, { meetingAccess: 'registered' }).then((r: any) => expect(r.status).toBe(200));
+    await request(app).post(`/api/events/${slug}/registrations`).send(person('ticket.mail@example.com')).expect(201);
+    await flushMail();
+    const mail = await EmailLog.findOne({ to: 'ticket.mail@example.com' }).lean();
+    expect(mail?.subject).toMatch(/^Your ticket – /);
+    const qr = await request(app).get(`/api/events/${slug}/ticket-qr.png`).expect(200);
+    expect(qr.headers['content-type']).toBe('image/png');
+    await request(app).get('/api/events/nothing-here/ticket-qr.png').expect(404);
+  });
+});

@@ -1,7 +1,8 @@
+import { BASE } from './base';
 import axios from 'axios';
 
 // Leave VITE_API_URL empty to use same-origin /api (Vite proxy locally, Vercel rewrite in production).
-export const API_ORIGIN = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+export const API_ORIGIN = (import.meta.env.VITE_API_URL || BASE).replace(/\/$/, '');
 export const api = axios.create({ baseURL: `${API_ORIGIN}/api`, withCredentials: true, timeout: 30_000 });
 
 let csrfToken = '';
@@ -14,11 +15,11 @@ api.interceptors.request.use((config) => {
 // ---------- Event Mode preview ----------
 // The Super Admin opens the site with ?preview=normal, summit or event:<id>. It lasts for this tab; the server ignores it from anybody else.
 const PREVIEW = 'event-preview';
-export const previewing = () => { try { return location.pathname.startsWith('/admin') ? '' : sessionStorage.getItem(PREVIEW) ?? ''; } catch { return ''; } };
+export const previewing = () => { try { return location.pathname.startsWith(`${BASE}/admin`) ? '' : sessionStorage.getItem(PREVIEW) ?? ''; } catch { return ''; } };
 export const stopPreview = () => { try { sessionStorage.removeItem(PREVIEW); } catch { /* nothing stored */ } };
 try {
   const asked = new URLSearchParams(location.search).get('preview');
-  if (asked && !location.pathname.startsWith('/admin') && /^(normal|summit|event:[a-f0-9]{24})$/.test(asked)) sessionStorage.setItem(PREVIEW, asked);
+  if (asked && !location.pathname.startsWith(`${BASE}/admin`) && /^(normal|summit|event:[a-f0-9]{24})$/.test(asked)) sessionStorage.setItem(PREVIEW, asked);
 } catch { /* storage blocked: no preview */ }
 api.interceptors.request.use((config) => {
   const p = previewing();

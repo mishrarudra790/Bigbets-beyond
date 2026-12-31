@@ -6,7 +6,7 @@
     <!-- The homepage's settings are asked for before the scripts, so the venue's first picture can appear early; the page itself then takes its place. -->
     <script>
       // The admin area has its own light theme (see src/index.css).
-      if (location.pathname.indexOf('/admin') === 0) document.documentElement.dataset.theme = 'admin';
+      if (location.pathname.replace(/^\/event(?=\/|$)/, '').indexOf('/admin') === 0) document.documentElement.dataset.theme = 'admin';
       // While a temporary event was live on the last visit, start in its light colours.
       else try { if (localStorage.getItem('site-light')) document.documentElement.dataset.theme = 'light'; } catch (e) {}
       // A Super Admin's preview of another event asks for itself, later.
@@ -25,7 +25,7 @@
     <script>
       // A temporary event was live on the last visit: the browser tab must not show the summit's name and icon while loading.
       try {
-        if (location.pathname.indexOf('/admin') !== 0 && localStorage.getItem('site-light')) {
+        if (location.pathname.replace(/^\/event(?=\/|$)/, '').indexOf('/admin') !== 0 && localStorage.getItem('site-light')) {
           document.title = localStorage.getItem('site-title') || ' ';
           document.querySelector('link[rel="icon"]').href = 'data:,';
         }

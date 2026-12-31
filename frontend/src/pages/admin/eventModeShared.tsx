@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { ReactNode, useState } from 'react';
 import { Alert, Field, Modal } from '../../components/ui';
 import type { EventPart } from '../../context/SiteContext';
@@ -50,7 +51,7 @@ export function PartToggles({ value, onChange, summit }: { value: Visibility; on
 }
 
 export const at = (iso: string, zone: string) => `${day(iso, zone)}, ${time(iso, zone)} ${zoneName(iso, zone)}`;
-export const preview = (t: string) => window.open(`/?preview=${t}`, '_blank', 'noopener');
+export const preview = (t: string) => window.open(`${BASE}/?preview=${t}`, '_blank', 'noopener');
 
 export const NOTICE = 'Switching the event mode will change the publicly visible event. All existing event data, registrations and settings will remain preserved.';
 /** Every change of the public event is confirmed here first. */

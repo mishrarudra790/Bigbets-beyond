@@ -844,3 +844,50 @@ export const Account = model('Account', new Schema(
   },
   { timestamps: true },
 ));
+
+// ---------- AI Startup Showcase ----------
+// New collections only: nothing above is changed by them.
+export const Startup = model('Startup', new Schema(
+  {
+    name: { type: String, required: true },
+    founder: { type: String, required: true },
+    logo: { type: String, default: '' },
+    banner: { type: String, required: true },
+    website: { type: String, required: true },
+    videoUrl: { type: String, required: true },
+    category: { type: String, required: true },
+    description: { type: String, required: true },
+    duration: { type: String, default: '' },
+    priority: { type: Number, default: 0 },
+    status: { type: String, enum: ['draft', 'published'], default: 'draft' },
+    active: { type: Boolean, default: true },
+    archived: { type: Boolean, default: false },
+  },
+  { timestamps: true },
+));
+const startupLikeSchema = new Schema(
+  {
+    startupId: { type: Schema.Types.ObjectId, ref: 'Startup', required: true },
+    userKey: { type: String, required: true }, // the signed-in person's email, which is one account everywhere
+  },
+  { timestamps: true },
+);
+startupLikeSchema.index({ startupId: 1, userKey: 1 }, { unique: true });
+export const StartupLike = model('StartupLike', startupLikeSchema);
+export const StartupStat = model('StartupStat', new Schema({
+  startupId: { type: Schema.Types.ObjectId, ref: 'Startup', required: true, unique: true },
+  videoClicks: { type: Number, default: 0 },
+  websiteClicks: { type: Number, default: 0 },
+}));
+export const ShowcaseSettings = model('ShowcaseSettings', new Schema(
+  {
+    key: { type: String, default: 'main', unique: true },
+    enabled: { type: Boolean, default: true },
+    heading: { type: String, default: 'AI Startup Showcase' },
+    description: { type: String, default: 'Discover innovative AI startups, watch founder pitches and explore the technologies shaping our future.' },
+    showLikes: { type: Boolean, default: true },
+    likesEnabled: { type: Boolean, default: true },
+    hiddenEvents: [{ type: Schema.Types.ObjectId, ref: 'TempEvent' }],
+  },
+  { timestamps: true },
+));

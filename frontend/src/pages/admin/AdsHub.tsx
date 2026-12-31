@@ -1,3 +1,4 @@
+import { BASE } from '../../services/base';
 import { useMemo, useState } from 'react';
 import { PageHead } from '../../components/admin';
 import AdLayoutMap, { ZoneInfo } from '../../components/adminads/AdLayoutMap';
@@ -42,7 +43,7 @@ function LayoutTab() {
       <div className="mb-5 flex flex-wrap gap-2 text-sm">
         <span className="rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">{totalLive} live ad{totalLive === 1 ? '' : 's'}</span>
         {waiting > 0 && <span className="rounded-full border border-amber-300 bg-amber-50 px-3 py-1 font-semibold text-amber-800">{waiting} area{waiting === 1 ? '' : 's'} not live yet</span>}
-        <a className="btn-sm" href="/" target="_blank" rel="noopener noreferrer">View website ↗</a>
+        <a className="btn-sm" href={`${BASE}/`} target="_blank" rel="noopener noreferrer">View website ↗</a>
       </div>
       <div className="mx-auto max-w-3xl"><AdLayoutMap zones={zones} labels={labels} onPick={setOpen} /></div>
       {placement && (
